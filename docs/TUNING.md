@@ -50,6 +50,13 @@ fresh sender session before every arm, including the reference. The
 default restarts only when the settings need it. Receipts record the
 choice and the sender stream observed during each arm. Enter individual
 numbers and inclusive ranges together, for example `23-26, 28`.
+To compare specific mixtures, choose **Run a custom sequence** and enter
+an ordered JSON list such as `[{"fe":23}, {}, {"fe":25,"phase_margin_us":700}]`
+with the compact lab as your base. The sweep plays the base first, then
+applies each entry independently to that base. The empty object repeats
+it. This keeps deliberate repeats and skips unscheduled combinations.
+[Local automation guide](AUTOMATION.md)
+
 The results table starts with the latest 50 recorded arms. **Earlier
 results** steps back through the current run. **Follow latest** resumes
 the live view. **Save sweep data** exports the complete finished run.

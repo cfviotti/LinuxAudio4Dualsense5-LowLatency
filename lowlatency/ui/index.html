@@ -194,9 +194,21 @@
           <h2>Compare profiles</h2>
           <p id="sweep-base">Reading the saved headphone settings</p>
           <form id="sweep-form">
-            <div id="sweep-axes" aria-label="Settings to vary"></div>
-            <button id="add-sweep-axis" type="button" class="secondary">Add setting</button>
-            <p id="sweep-help">Choose the values to try for each setting. The sweep measures the base recipe first and uses the Harness probe settings for each comparison.</p>
+            <label for="sweep-design">Comparison order</label>
+            <select id="sweep-design" aria-describedby="sweep-help">
+              <option value="grid">Try every combination</option>
+              <option value="ordered">Run a custom sequence</option>
+            </select>
+            <p id="sweep-help">Each sweep measures the base recipe first and uses the same Harness probe settings for every arm.</p>
+            <div id="sweep-grid">
+              <div id="sweep-axes" aria-label="Settings to vary"></div>
+              <button id="add-sweep-axis" type="button" class="secondary">Add setting</button>
+            </div>
+            <div id="sweep-ordered" hidden>
+              <label for="sweep-variants">Recipe changes in order (JSON)</label>
+              <textarea id="sweep-variants" rows="5" spellcheck="false" aria-describedby="sweep-variants-help" placeholder='[{"fe":23},{},{"fe":25,"phase_margin_us":700}]'></textarea>
+              <p id="sweep-variants-help" class="muted">Each object changes the base recipe for one arm. Use <code>{}</code> to repeat the base between candidates.</p>
+            </div>
             <label for="sweep-switch">Between comparisons</label>
             <select id="sweep-switch" aria-describedby="sweep-switch-help">
               <option value="profile">Restart only when a setting requires it</option>

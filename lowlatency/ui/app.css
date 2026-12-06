@@ -49,8 +49,9 @@ nav a[aria-current] { color: var(--accent); border-bottom-color: var(--accent); 
 .value span { color: var(--muted); }
 .value strong { overflow-wrap: anywhere; }
 label { display: block; margin-top: .85rem; margin-bottom: .3rem; }
-input, select, button, .file { font: inherit; border: 1px solid #657259; border-radius: .42rem; padding: .55rem .8rem; min-height: 2.65rem; }
-input, select { width: 100%; background: #141910; color: inherit; }
+input, select, textarea, button, .file { font: inherit; border: 1px solid #657259; border-radius: .42rem; padding: .55rem .8rem; min-height: 2.65rem; }
+input, select, textarea { width: 100%; background: #141910; color: inherit; }
+#sweep-variants { font-family: ui-monospace, monospace; resize: vertical; }
 button, .file { background: var(--accent); color: #152004; font-weight: 650; cursor: pointer; }
 .secondary { background: transparent; color: inherit; }
 .file { margin: 0; position: relative; }

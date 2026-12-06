@@ -89,6 +89,11 @@ settings interface. The milestones below are part of the same release project.
   reference starts a new stream even when its settings match the active
   sender, each arm records a new acknowledged stream, and cancellation
   returns playback to the saved profile.
+- Preview and start a custom sequence with two different multi-setting arms
+  and a repeated reference between them. Check exact order and count in the
+  panel and receipt. Repeat through the local API and verify that the panel
+  follows that run live. Check that preview leaves the current sender alone
+  and that malformed rows or an incompatible setting never start a sweep.
 - In a sweep with more than 50 arms, verify numeric ranges, earlier arm
   pages, and returning to Follow latest while an earlier request is
   pending. Check restored pages after the service restarts and that a new

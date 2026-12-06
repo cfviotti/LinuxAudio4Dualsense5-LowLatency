@@ -22,8 +22,11 @@ MAX_RECEIPT = 2 * 1024 * 1024
 
 def plan(request):
     required = {"base", "axes", "capture"}
+    ordered = isinstance(request, dict) and "variants" in request
+    if ordered:
+        required = {"base", "variants", "capture"}
     if not isinstance(request, dict) or not required <= request.keys() <= required | {"restart_each"}:
-        raise ValueError("Provide one base profile, sweep axes and capture settings.")
+        raise ValueError("Provide one base profile, either sweep axes or ordered variants, and capture settings.")
     restart_each = request.get("restart_each", False)
     if type(restart_each) is not bool:
         raise ValueError("Choose whether to restart the sender before every comparison.")
@@ -31,6 +34,20 @@ def plan(request):
     if base["route"] != "jack":
         raise ValueError("This measurement requires the Edge headphone route.")
     capture = capture_settings(request["capture"])
+    if ordered:
+        variants = request["variants"]
+        if not isinstance(variants, list) or not 1 <= len(variants) < MAX_ARMS:
+            raise ValueError(f"Provide 1 to {MAX_ARMS - 1} ordered variants, plus the automatic reference.")
+        points = [base]
+        for number, changes in enumerate(variants, 2):
+            if not isinstance(changes, dict) or changes.keys() - (FIELDS.keys() - {"route"}):
+                raise ValueError(f"Arm {number} must contain only playback settings other than route.")
+            try:
+                points.append(validate(base | changes))
+            except ValueError as error:
+                raise ValueError(f"Arm {number}: {error}") from error
+        return points, capture, restart_each, "ordered"
+
     axes = request["axes"]
     if (not isinstance(axes, dict) or not axes or axes.keys() - FIELDS.keys()
             or any(not isinstance(values, list) or not values for values in axes.values())):
@@ -49,7 +66,7 @@ def plan(request):
             points.append(recipe)
     if len(points) > MAX_ARMS:
         raise ValueError(f"Include the reference within the limit of {MAX_ARMS} comparisons.")
-    return points, capture, restart_each
+    return points, capture, restart_each, "grid"
 
 
 class Sweep:
@@ -64,6 +81,7 @@ class Sweep:
         self.total = 0
         self.index = 0
         self.run = None
+        self.design = None
         self.rows = []
         self.message = "Ready for a profile sweep"
         base = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
@@ -88,6 +106,7 @@ class Sweep:
                        and row["number"] == number for number, row in enumerate(arms, 1)):
                 continue
             self.run = path.stem
+            self.design = "ordered" if receipt.get("design") == "ordered" else "grid"
             self.rows = arms
             self.index = len(arms)
             self.total = receipt.get("total", self.index)
@@ -99,7 +118,7 @@ class Sweep:
             return self.worker is not None and self.worker.is_alive()
 
     def start(self, request):
-        profiles, measure, restart_each = plan(request)
+        profiles, measure, restart_each, design = plan(request)
         recorder()
         if not self.harness.wait(0):
             raise ValueError("Stop the current measurement before starting the sweep.")
@@ -114,6 +133,7 @@ class Sweep:
                 self.total = len(profiles)
                 self.index = 0
                 self.run = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(4)
+                self.design = design
                 self.message = "Starting the sweep"
                 self.worker = threading.Thread(target=self._run, args=(profiles, measure, reservation, restart_each),
                                                daemon=True)
@@ -136,7 +156,7 @@ class Sweep:
     def status(self):
         with self.lock:
             return {"active": bool(self.worker and self.worker.is_alive()),
-                    "message": self.message, "index": self.index, "total": self.total,
+                    "message": self.message, "index": self.index, "total": self.total, "design": self.design,
                     **self._page()}
 
     def _page(self, before=None):
@@ -197,7 +217,8 @@ class Sweep:
 
     def _run(self, profiles, options, reservation, restart_each):
         all_rows = []
-        receipt = {"capture_settings": options, "total": len(profiles), "restart_each": restart_each, "arms": all_rows}
+        receipt = {"capture_settings": options, "total": len(profiles), "restart_each": restart_each,
+                   "design": self.design, "arms": all_rows}
         message = "Sweep finished. Returning to the saved profile."
         path = self.out / (self.run + ".json")
         reference = None

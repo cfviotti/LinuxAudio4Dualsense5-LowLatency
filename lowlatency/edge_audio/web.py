@@ -16,6 +16,7 @@ UI = Path(__file__).resolve().parents[1] / "ui"
 FILES = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"),
          "/app.js": ("app.js", "text/javascript")}
 MAX_BODY = 4096
+MAX_SWEEP_BODY = 32 * 1024
 PORT = 43131
 HOST = f"127.0.0.1:{PORT}"
 ORIGIN = "http://" + HOST
@@ -121,8 +122,9 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                 return
             try:
                 size = int(self.headers.get("Content-Length", "0"))
-                if (not 0 < size <= MAX_BODY or self.headers.get_content_type() != "application/json"):
-                    raise ValueError("Expected a small JSON profile.")
+                limit = MAX_SWEEP_BODY if self.path in ("/api/sweep/preview", "/api/sweep/start") else MAX_BODY
+                if (not 0 < size <= limit or self.headers.get_content_type() != "application/json"):
+                    raise ValueError(f"Expected an application/json body of up to {limit} bytes.")
                 payload = json.loads(self.rfile.read(size))
                 if self.path == "/api/preview":
                     self.send_json(200, preview(payload, library))
@@ -133,8 +135,9 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                     self.send_json(200, draft(payload["id"]))
                     return
                 if self.path == "/api/sweep/preview":
-                    profiles, capture, restart_each = plan(payload)
-                    self.send_json(200, {"profiles": len(profiles), "capture": capture, "restart_each": restart_each})
+                    profiles, capture, restart_each, design = plan(payload)
+                    self.send_json(200, {"profiles": len(profiles), "capture": capture, "restart_each": restart_each,
+                                         "design": design})
                     return
                 with actions:
                     status, response = self.mutate(payload)

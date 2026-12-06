@@ -632,9 +632,12 @@ function drawSweep(sweep) {
   }
   latestSweep = sweep;
   el("sweep-base").textContent = "Base profile " + label(sweepBase());
-  el("sweep-run").textContent = sweep.run || "Waiting for a sweep";
+  const design = sweep.design === "ordered" ? "Custom sequence" : "Settings grid";
+  el("sweep-run").textContent = sweep.run ? design + " · " + sweep.run : "Waiting for a sweep";
   for (const control of el("sweep-axes").querySelectorAll("input, select, button")) control.disabled = sweep.active;
   el("add-sweep-axis").disabled = sweep.active;
+  el("sweep-design").disabled = sweep.active;
+  el("sweep-variants").disabled = sweep.active;
   el("sweep-switch").disabled = sweep.active;
   el("preview-sweep").disabled = sweep.active || sweepActionPending;
   el("start-sweep").disabled = sweep.active || sweepActionPending || sweepPreview === undefined || snapshot.external_capture;
@@ -662,7 +665,7 @@ function drawSweepPage() {
     const stats = result.summary?.delay_ms;
     const changes = Object.entries(row.changes).map(([key, value]) => (options.fields[key]?.label || key) + " " + value);
     const timing = (reading) => reading ? reading.median_ms + " / " + reading.p90_ms + " ms" : "Unavailable";
-    const cells = [row.number, changes.length ? changes.join(" · ") : "Reference",
+    const cells = [row.number, changes.length ? changes.join(" · ") : row.number === 1 ? "Reference" : "Reference repeat",
       timing(result.summary?.deck_ms), timing(result.summary?.edge_ms), timing(stats),
       result.summary ? (stats?.count ?? 0) + " of " + result.summary.windows : "—",
       pageScanLabel(result.context?.first?.page_scan),
@@ -711,6 +714,17 @@ function setupSweeps() {
   }
 
   function draft() {
+    const base = { base: sweepBase(), capture: captureOptions(),
+      restart_each: el("sweep-switch").value === "restart" };
+    if (el("sweep-design").value === "ordered") {
+      let variants;
+      try {
+        variants = JSON.parse(el("sweep-variants").value);
+      } catch {
+        throw new Error('Enter a JSON list of recipe changes, such as [{"fe":23}, {}].');
+      }
+      return { ...base, variants };
+    }
     const matrix = {};
     for (const row of axes.children) {
       const key = row.querySelector("select").value;
@@ -720,8 +734,7 @@ function setupSweeps() {
       if (!values.length) throw new Error("Select a value for " + options.fields[key].label + ".");
       matrix[key] = [...new Set(values)];
     }
-    return { base: sweepBase(), axes: matrix, capture: captureOptions(),
-      restart_each: el("sweep-switch").value === "restart" };
+    return { ...base, axes: matrix };
   }
 
   function invalidate() {
@@ -788,6 +801,13 @@ function setupSweeps() {
 
   el("capture-form").addEventListener("change", invalidate);
   el("sweep-switch").addEventListener("change", invalidate);
+  el("sweep-design").addEventListener("change", () => {
+    const ordered = el("sweep-design").value === "ordered";
+    el("sweep-grid").hidden = ordered;
+    el("sweep-ordered").hidden = !ordered;
+    invalidate();
+  });
+  el("sweep-variants").addEventListener("input", invalidate);
   axes.addEventListener("input", invalidate);
   el("add-sweep-axis").addEventListener("click", () => {
     addAxis();

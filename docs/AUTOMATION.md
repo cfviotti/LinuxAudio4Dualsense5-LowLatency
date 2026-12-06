@@ -1,0 +1,74 @@
+# Automate comparisons through the local panel
+
+Scripts and the browser use the same service at `http://127.0.0.1:43131`.
+Run a script on the Deck or forward this port to the same local port over
+SSH. Read `/api/options` for the current settings, capture choices and a
+per-service token. POST requests use the `Origin`, `X-Edge-Control` and
+`Content-Type` headers shown below. Refresh the token after restarting
+the service.
+
+## Preview an ordered comparison
+
+This example only validates the plan. Starting a sweep also needs a
+[configured two-channel recorder](../research/RECORDER.md) and the Edge
+headphone output. A started sweep plays the selected probe while it measures.
+
+```python
+import json
+from urllib.request import Request, urlopen
+
+origin = "http://127.0.0.1:43131"
+
+def get(path):
+    with urlopen(origin + path, timeout=10) as response:
+        return json.load(response)
+
+options = get("/api/options")
+
+def post(path, body):
+    headers = {"Origin": origin, "X-Edge-Control": options["token"],
+               "Content-Type": "application/json"}
+    request = Request(origin + path, json.dumps(body).encode(), headers)
+    with urlopen(request, timeout=10) as response:
+        return json.load(response)
+
+plan = {
+    "base": options["default"] | {"mode": "adjustable"},
+    "variants": [{"fe": 23}, {}, {"fe": 25, "phase_margin_us": 700}],
+    "capture": {"probe": "program", "duration_s": 6},
+    "restart_each": True,
+}
+print(json.dumps(post("/api/sweep/preview", plan), indent=2))
+```
+
+The example previews four arms. The service adds the base first, then
+applies each variant to that base. An empty variant repeats it. For a grid,
+replace `variants` with `axes`, such as `{"fe": [23, 24, 25]}`. The grid
+tries all combinations and deduplicates equivalent recipes. The API allows
+256 total arms and up to 32 KiB per sweep request. Read `fields` from
+`/api/options` for allowed types and dependencies. The reference and all
+candidates use the Bluetooth headphone route.
+
+## Start, follow and save a run
+
+| Request | What it returns or changes |
+|---|---|
+| `POST /api/sweep/start` with the previewed plan | Starts the run and returns its `run` ID. The panel follows it live. |
+| `GET /api/sweep` | Returns the current sweep ID, design, status, progress and up to 50 arm records, newest first. |
+| `GET /api/sweep?run=<id>&before=<earlier_before>` | Returns an earlier page for the same run. Use the cursor from the preceding response. |
+| `GET /api/harness` | Returns recent live probe measurements and recorder ownership. A blank value indicates unavailable timing. |
+| `POST /api/sweep/stop` with `{}` | Requests cancellation. Wait for `active` to clear and check the playback state. |
+| `GET /api/sweep/receipt` | Returns the current run's complete saved result after it stops. Older receipts remain on disk in `dualsense-edge-lowlatency/sweeps` under `XDG_STATE_HOME` or `~/.local/state`. |
+
+The run keeps recipes temporary. When it ends, the service requests the
+saved profile again. Poll `/api/state` to see the saved `settings`,
+`playback.running`, `playback.output_ready`, and `playback.confirmed_settings`.
+A sender change takes effect asynchronously. A configured value and a fresh
+sender readback may arrive in different polls. A completed short arm is a
+screening result. Compare matched coverage, interruption counts, window
+flags and reference conditions before promoting a candidate.
+
+If a write returns `409`, refresh state and resolve the conflict before
+retrying. The panel and API share the same recorder and audio controls.
+Avoid retrying a start after a connection loss until you have checked
+whether it already created a run. [Capture formats](../research/CAPTURE-FORMAT.md)
