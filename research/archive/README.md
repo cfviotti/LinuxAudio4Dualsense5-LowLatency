@@ -42,6 +42,50 @@ It uses a local pipe and clock values. The full writer also requires
 the historical vDS generator, Opus and the B rig.
 [Physical comparison](../ALTERNATE-PATHS.md#vds-audio-component)
 
+## vDS ownership rehearsal
+
+The archived [rollback model](analysis/full-vds-b-safety-gate/dry_run.py)
+and [lease primitive](analysis/vds-pilot-lease/lease.py) preserve two
+independent offline checks. These commands use generated resources and
+disposable directories. They require Python 3.10 or later on Linux.
+
+```sh
+python3 -I -B research/archive/analysis/full-vds-b-safety-gate/test_dry_run.py
+python3 -I -B research/archive/analysis/vds-pilot-lease/test_lease.py
+```
+
+The rollback model's real-source preflight still names private or
+separately staged historical inputs. Its included controls supply generated
+values for that check. The lease controls use two local processes and do
+not manage the installed service. [Historical scope and results](../VDS-LIFECYCLE.md#cleanup-and-the-bluetooth-handoff)
+
+## vDS combined queue timing
+
+The [queue-timing generator](analysis/vds-combined-queue-age/prepare.py)
+takes the combined candidate's uninstrumented `vdsd.cc` and an output
+path for the transformed file. The expected input SHA-256 is
+`f2bb54ca264c5ccc2be9d52752c5537e11d67532fbf5f211ef34661dc025fdc0`.
+The historical target had SHA-256
+`3a0ed826670c63de832593d47d1929bc3b114616ce5e2476e30bb422f0ebaed2`.
+The pinned input belongs to a separately retained experimental vDS
+checkout and is not required to build this release. The generator by itself
+cannot reproduce the whole daemon or the guest environment.
+[Instrumentation methods and limits](../VDS-LIFECYCLE.md#full-daemon-queue-timing)
+
+## Neo route restore decision
+
+The [pure decision function](analysis/v0-pulse-restore/decision.py) is an
+uninstalled prototype. These generated controls check stream identity
+and snapshot choices using Python's standard library.
+
+```sh
+python3 -I -B research/archive/analysis/v0-pulse-restore/test_decision.py -v
+```
+
+The helper does not move a stream. The full isolated graph used a separate
+container and is not reproduced by this fixture.
+[Observed routing and limits](../ALTERNATE-PATHS.md#reconnect-stream-routing-and-output-readiness)
+
 ## Stock LinuxAudio baselines
 
 From the fork's source checkout, use the unchanged upstream C that

@@ -31,6 +31,7 @@ zero-reanchor criterion even though the saved waveform remained smooth
 through the scored interval. The short component trials leave full
 vDS integration, input, stereo, mic and reconnect open.
 [Archived pacing policy](archive/README.md#vds-feed-pacing)
+· [Full vDS lifecycle experiments](VDS-LIFECYCLE.md)
 
 ## The first integrated Neo service
 
@@ -55,6 +56,38 @@ capture showed the limits of the analysis. A selected 5 ms cut was
 detected by the finer screen, while a selected 1 ms cut and a polarity
 inversion went undetected. These controls explain the choice to report
 observed coverage and detector limits explicitly.
+
+### Reconnect, stream routing and output readiness
+
+After an intentional Bluetooth disconnect, one Fingerbot press restored
+the selected Edge and its Neo output while the service stayed active.
+The Deck's default output stayed unchanged. No app was attached before
+the disconnect. A separate 12-second left-jack capture after a reported
+reconnect measured **45.760 ms median** over the Deck jack across 23 of
+23 matched half-second windows, using FE48 and a 10 ms host buffer. The
+post-startup screen found no 5 ms or 20 ms attenuation candidates. This
+covers a short playback interval on one channel. App migration, real
+game input, stereo and the microphone were outside that check.
+
+On an isolated PipeWire and Pulse graph, replacing a null sink with one
+of the same name did not make every stream return. A manually moved app
+stayed on fallback. One with an explicit target or following the default
+returned to the recreated Edge sink. A later manual alternate choice
+stayed selected. Two matching lab runs also showed that a proposed
+restore action could overwrite a user move made after its final check.
+The [archived decision fixture](archive/README.md#neo-route-restore-decision)
+covers the sampled decision. It does not reproduce that timing race.
+
+A separate isolated audio-server restart left the actual Neo process
+alive without its output, although a new control sink worked. The third
+run corrected the fake HID socket path and reproduced the result. Process
+liveness alone was insufficient to establish output readiness in that
+test. The graph had no host audio devices or physical controller.
+An uninstalled watchdog later re-created the output in one corrected
+isolated run after reaping the prior writer. The fixture recreated and
+selected the fallback itself. This tested output recreation. Its lookup
+still relied on the sink name, and persistent listing errors could delay
+recovery indefinitely.
 
 ## Upstream with a single control-byte change
 

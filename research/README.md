@@ -53,6 +53,7 @@ the detected event and cannot establish run-wide continuity by itself.
 
 - [History and findings](HISTORY.md) traces the experiments, unsuccessful approaches and qualification.
 - [Alternate sender paths](ALTERNATE-PATHS.md) records the vDS, Neo and stock LinuxAudio comparisons and their evidence limits.
+- [Full vDS lifecycle](VDS-LIFECYCLE.md) traces the virtual USB ownership, guest audio and input, Bluetooth handoff and queue timing experiments.
 - [Measurement history](MEASUREMENT-HISTORY.md) explains the tapping experiment, game transition results, and the effect of recorder timing.
 - [Detector controls](DETECTOR-CONTROLS.md) explains why the early acoustic flags could not measure crackles and preserves the original synthetic benchmarks.
 - [Failed candidates](FAILED-CANDIDATES.md) explains negative relative readings, repeated cuts and the controls that separated startup drift from game transitions.

@@ -551,7 +551,11 @@
       ],
       "scored_seconds_per_condition": 84,
       "paired_windows_per_condition": 335,
-      "edge_minus_deck_p90_ms_in_sequence": [7.0, 6.88, 6.5],
+      "edge_minus_deck_p90_ms_in_sequence": [
+        7.0,
+        6.88,
+        6.5
+      ],
       "edge_only_clusters_across_both_switches": 0
     },
     {
@@ -592,8 +596,14 @@
           "blob": "241cccd4c947952ae3a1ee707192e0f680f0c1fa"
         }
       ],
-      "held_out_all_report_p90_error_ms": {"paired": 0.284, "edge": 0.472},
-      "mean_delay_slope_change_ms_per_second_for_160_ppm": {"paired": 0.21695, "edge": 0.17345}
+      "held_out_all_report_p90_error_ms": {
+        "paired": 0.284,
+        "edge": 0.472
+      },
+      "mean_delay_slope_change_ms_per_second_for_160_ppm": {
+        "paired": 0.21695,
+        "edge": 0.17345
+      }
     },
     {
       "id": "fe24-byte65-counterfactual",
@@ -1308,6 +1318,213 @@
           "path": "analysis/fe24-frozen-ruler/game_phases.py",
           "last_revision": "3bec55c506eb1d2f36ad8c32860e4ca4f95e0a80",
           "blob": "4a11385a3025ef6e19b291e06b3a815de0695665"
+        }
+      ]
+    },
+    {
+      "id": "full-vds-port-release-overlap",
+      "date": "2026-11-09",
+      "name": "Virtual-port release and independent open in a Deck-kernel guest",
+      "evidence_kind": "isolated guest with forced overlap",
+      "archive": "VDS-LIFECYCLE.md#virtual-port-close-and-reopen",
+      "provenance": [
+        {
+          "path": "notes/vds-release-ownership-guest.md",
+          "last_revision": "aa3abe6a2714cf569b2c8f0fdcb8a8d865075e1d",
+          "blob": "ff1aa6132c797309ebab93ac11892aa2179103c0"
+        }
+      ]
+    },
+    {
+      "id": "full-vds-rollback-model",
+      "date": "2026-11-10",
+      "name": "Generated resource failures and ownership-aware rollback rehearsal",
+      "evidence_kind": "generated inventories and fake resources",
+      "archive": "VDS-LIFECYCLE.md#cleanup-and-the-bluetooth-handoff",
+      "provenance": [
+        {
+          "path": "notes/full-vds-b-source-and-rollback-dry-run-20261110.md",
+          "last_revision": "e9cf8d98e6bd5b7b1964f743b571f2dacbe28b50",
+          "blob": "6e4ce890198c32b5cba165e3f3fcda494d8d9ea4"
+        },
+        {
+          "path": "analysis/full-vds-b-safety-gate/dry_run.py",
+          "last_revision": "9937e5d01a892d8c61e0b8537a1f781df5cce5b0",
+          "blob": "dd013f2987e35942c93488a6b177e82b2f76f388",
+          "exact_copy": "archive/analysis/full-vds-b-safety-gate/dry_run.py"
+        },
+        {
+          "path": "analysis/full-vds-b-safety-gate/test_dry_run.py",
+          "last_revision": "9937e5d01a892d8c61e0b8537a1f781df5cce5b0",
+          "blob": "9a94c600cd1660a51738f76868f00d5f9b60e496",
+          "exact_copy": "archive/analysis/full-vds-b-safety-gate/test_dry_run.py"
+        }
+      ]
+    },
+    {
+      "id": "full-vds-combined-two-cycles",
+      "date": "2026-11-10",
+      "name": "Combined vDS virtual USB audio and input across two guest lifecycles",
+      "evidence_kind": "isolated guest with fake transport",
+      "archive": "VDS-LIFECYCLE.md#combined-guest-lifecycle",
+      "provenance": [
+        {
+          "path": "notes/full-vds-b-combined-source-build-20261110.md",
+          "last_revision": "f0a829673c4c135f79efc6cc44ba0a66ed76aa49",
+          "blob": "8e4b008bfc76188adec767b9edc91a20192ef652"
+        },
+        {
+          "path": "notes/full-vds-combined-guest-two-cycle-20261110.md",
+          "last_revision": "c468096771e1dedcfa74a0e1d240e204b10359fb",
+          "blob": "f30ceb7e98ad8d5aaeecfbe5944335fd62c14e73"
+        }
+      ]
+    },
+    {
+      "id": "full-vds-guardian-owner-death",
+      "date": "2026-11-10",
+      "name": "Guest module guardian cleanup after synthetic owner death",
+      "evidence_kind": "isolated guest with synthetic owner",
+      "archive": "VDS-LIFECYCLE.md#cleanup-and-the-bluetooth-handoff",
+      "provenance": [
+        {
+          "path": "notes/full-vds-module-owner-sigkill-guest-20261110.md",
+          "last_revision": "0d31835d69d607b03bf295a4494c92cbac5930f1",
+          "blob": "39fc1be4afae0d8401f1cbac9c702b416f1a08ce"
+        }
+      ]
+    },
+    {
+      "id": "full-vds-bluez-manager-unavailable",
+      "date": "2026-11-11",
+      "name": "Retained BlueZ guest inventory and attempted builder",
+      "evidence_kind": "historical inventory and build failure",
+      "archive": "VDS-LIFECYCLE.md#cleanup-and-the-bluetooth-handoff",
+      "provenance": [
+        {
+          "path": "notes/full-vds-bluez-real-manager-guest-blocker-20261111.md",
+          "last_revision": "04e04149e191f91418e78b9b6c0b0fc0abca8be7",
+          "blob": "f4979e8c3857d17172aed98dcb74a134976dcc75"
+        },
+        {
+          "path": "notes/bluez-guest-builder-failure-evidence-20261111.md",
+          "last_revision": "478e94f5cd282b994e876939307e8b10be3bafb6",
+          "blob": "6b7cc0daa9f3e41a60a16bf0b4d1447dc3db16bf"
+        }
+      ]
+    },
+    {
+      "id": "full-vds-pilot-handoff-lease",
+      "date": "2026-11-11",
+      "name": "Cooperative V0 writer exclusivity and full-daemon handoff limits",
+      "evidence_kind": "source review and generated lock controls",
+      "archive": "VDS-LIFECYCLE.md#cleanup-and-the-bluetooth-handoff",
+      "provenance": [
+        {
+          "path": "notes/full-vds-shortest-handoff-after-v0-20261111.md",
+          "last_revision": "26ab355d7498e12d590ff6f6180f018ea4912ec6",
+          "blob": "8e7061052632ec9b0dfe8a96dc0759a3b96a9758"
+        },
+        {
+          "path": "analysis/vds-pilot-lease/lease.py",
+          "last_revision": "128d9116366a6fe8c6ca6222dd069d03b5b9cfb7",
+          "blob": "11018706700fb12947f28b843bb43e1537386bdf",
+          "exact_copy": "archive/analysis/vds-pilot-lease/lease.py"
+        },
+        {
+          "path": "analysis/vds-pilot-lease/test_lease.py",
+          "last_revision": "128d9116366a6fe8c6ca6222dd069d03b5b9cfb7",
+          "blob": "b4291e6a77feb61ee1208a73dcf8c4671904f8c8",
+          "exact_copy": "archive/analysis/vds-pilot-lease/test_lease.py"
+        }
+      ]
+    },
+    {
+      "id": "full-vds-combined-queue-timing",
+      "date": "2026-11-11",
+      "name": "Queue age instrumentation and timed full-daemon build",
+      "evidence_kind": "fake sockets, source build and isolated guest",
+      "archive": "VDS-LIFECYCLE.md#full-daemon-queue-timing",
+      "provenance": [
+        {
+          "path": "notes/vds-combined-daemon-queue-age-candidate-20261111.md",
+          "last_revision": "d771ac06f9cc3cad63d1f5a7a00d0c5f1123d528",
+          "blob": "f2011b41cf136e33c9ec04ee05ca6169e463644f"
+        },
+        {
+          "path": "analysis/vds-combined-queue-age/prepare.py",
+          "last_revision": "2f5df8666919963cb85e3aa8603d08e03536927a",
+          "blob": "49baedb6b4599e3730d04d80c7f90c849d9e49ea",
+          "exact_copy": "archive/analysis/vds-combined-queue-age/prepare.py"
+        }
+      ]
+    },
+    {
+      "id": "neo-v0-physical-reconnect",
+      "date": "2026-11-11",
+      "name": "Neo V0 reconnect and separate post-reconnect left-jack measurement",
+      "evidence_kind": "physical Bluetooth observation and paired analog capture",
+      "archive": "ALTERNATE-PATHS.md#reconnect-stream-routing-and-output-readiness",
+      "provenance": [
+        {
+          "path": "notes/v0-fingerbot-reconnect-20261111.md",
+          "last_revision": "53459a8689a1a8cbfc24e4c4df0c2e8c316253a1",
+          "blob": "5d684197e9b7e4b20f73a3a0e020ffec15b77336"
+        },
+        {
+          "path": "notes/v0-post-reconnect-b-review-20261111.md",
+          "last_revision": "f8ff49f76fe2fbbc65e74684bbcd3329c2de188f",
+          "blob": "3099b25979c9577c40d18de642e8ac28ef077bf8"
+        }
+      ]
+    },
+    {
+      "id": "neo-v0-application-route-choice",
+      "date": "2026-11-11",
+      "name": "Effect of route choice on app recovery after sink recreation",
+      "evidence_kind": "isolated PipeWire and Pulse graph plus generated decisions",
+      "archive": "ALTERNATE-PATHS.md#reconnect-stream-routing-and-output-readiness",
+      "provenance": [
+        {
+          "path": "notes/v0-pulse-stream-reconnect-private-20261111.md",
+          "last_revision": "5c794bb5db931a496f1a1772fa5cde7da01c88a3",
+          "blob": "d795dbb6b3802d876f6eec72794a9a192b1594e2"
+        },
+        {
+          "path": "notes/v0-selected-stream-restore-private-20261111.md",
+          "last_revision": "1f01ec77462c0d27cf58c84f7ee694b22072b6ea",
+          "blob": "31a5059c4cebca42cfd1917d498b0a1045a4fb14"
+        },
+        {
+          "path": "analysis/v0-pulse-restore/decision.py",
+          "last_revision": "1f01ec77462c0d27cf58c84f7ee694b22072b6ea",
+          "blob": "21d577b4f0e283263bacffa0a9ee58c74396aef6",
+          "exact_copy": "archive/analysis/v0-pulse-restore/decision.py"
+        },
+        {
+          "path": "analysis/v0-pulse-restore/test_decision.py",
+          "last_revision": "1f01ec77462c0d27cf58c84f7ee694b22072b6ea",
+          "blob": "d63b41ad0043db13bcc5c645f5122e321c9a4dd5",
+          "exact_copy": "archive/analysis/v0-pulse-restore/test_decision.py"
+        }
+      ]
+    },
+    {
+      "id": "neo-v0-output-liveness-after-server-restart",
+      "date": "2026-11-11",
+      "name": "Neo child survives private PipeWire restart without its output",
+      "evidence_kind": "isolated real audio graph with fake HID",
+      "archive": "ALTERNATE-PATHS.md#reconnect-stream-routing-and-output-readiness",
+      "provenance": [
+        {
+          "path": "notes/v0-private-pipewire-restart-failure-20261111.md",
+          "last_revision": "91e78f16be2be680dd3078bb116c9f29c28e7f83",
+          "blob": "778bb9cdae95a35c751a9ef20f4f1e20b9d470a9"
+        },
+        {
+          "path": "notes/v0-sink-liveness-candidate-20261111.md",
+          "last_revision": "91e78f16be2be680dd3078bb116c9f29c28e7f83",
+          "blob": "cd620b67ad02ff9d80c0a17272dd23110783c0f5"
         }
       ]
     }
