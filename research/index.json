@@ -1083,6 +1083,89 @@
           "blob": "a1fdd5077bbd8c52e3dead2c68528f06b9f785db"
         }
       ]
+    },
+    {
+      "id": "known-electrical-event-sweep",
+      "date": "2026-11-09",
+      "name": "Generated mutes and repeats across five fixed signals",
+      "evidence_kind": "synthetic waveform intervention",
+      "archive": "DETECTOR-CONTROLS.md",
+      "provenance": [
+        {
+          "path": "notes/electrical-detector-multiseed-sweep.md",
+          "last_revision": "d53fc92f90a17a672a66c292205d4acf637b9d0d",
+          "blob": "5d17f14948627df9dc1e5f9bb4b348dae1212d26"
+        },
+        {
+          "path": "analysis/loopback-audio/loopback_audio.py",
+          "last_revision": "832447e87528759dcb1d5b7ba2ce05d95a8c09c4",
+          "blob": "815154886dc74041556ce71343807cc019e69007",
+          "exact_copy": "archive/analysis/loopback-audio/loopback_audio.py"
+        },
+        {
+          "path": "analysis/loopback-audio/detector_multiseed_sweep.py",
+          "last_revision": "bcf6f4ed48810eab799820c888e6e8cb78b0544a",
+          "blob": "19657fc964276c4f5617531260a27007ec7e4441",
+          "exact_copy": "archive/analysis/loopback-audio/detector_multiseed_sweep.py"
+        }
+      ]
+    },
+    {
+      "id": "known-pilot-event-sweep",
+      "date": "2026-11-09",
+      "name": "Generated Opus pilot controls with fixed mixes and noise",
+      "evidence_kind": "synthetic codec and pilot intervention",
+      "archive": "DETECTOR-CONTROLS.md",
+      "provenance": [
+        {
+          "path": "notes/pilot-continuity-generated-20261109.md",
+          "last_revision": "32ec78314d5c8545a7be0f6e00f7b14e1331ca58",
+          "blob": "7a4dd1ae7928ad97dd43b0f5fd33f53b6bd7787c"
+        },
+        {
+          "path": "analysis/pilot-continuity/result.json",
+          "last_revision": "32ec78314d5c8545a7be0f6e00f7b14e1331ca58",
+          "blob": "d8e3780751c39f1e559d4c4568cd5234001691d2"
+        },
+        {
+          "path": "analysis/pilot-continuity/benchmark.py",
+          "last_revision": "32ec78314d5c8545a7be0f6e00f7b14e1331ca58",
+          "blob": "66f440de059851bb3f579de2fbe7a1060ebbc65d",
+          "exact_copy": "archive/analysis/pilot-continuity/benchmark.py"
+        },
+        {
+          "path": "analysis/pilot-continuity/detector.py",
+          "last_revision": "32ec78314d5c8545a7be0f6e00f7b14e1331ca58",
+          "blob": "e26305927ad5e7241e460c0b6aaead30882b53b7",
+          "exact_copy": "archive/analysis/pilot-continuity/detector.py"
+        },
+        {
+          "path": "analysis/pilot-continuity/test_detector.py",
+          "last_revision": "32ec78314d5c8545a7be0f6e00f7b14e1331ca58",
+          "blob": "a83968a971902e50449bb3a018ba4d54f5d8e5de",
+          "exact_copy": "archive/analysis/pilot-continuity/test_detector.py"
+        },
+        {
+          "path": "analysis/loopback-audio/test_loopback_audio.py",
+          "last_revision": "832447e87528759dcb1d5b7ba2ce05d95a8c09c4",
+          "blob": "6cabf2ec9dbc33bc2dbf4258e4e6363d24a51c1e",
+          "exact_copy": "archive/analysis/loopback-audio/test_loopback_audio.py"
+        }
+      ]
+    },
+    {
+      "id": "known-physical-acoustic-events",
+      "date": "2026-11-09",
+      "name": "Randomized acoustic cut/no-cut control",
+      "evidence_kind": "physical headset and microphone capture",
+      "archive": "DETECTOR-CONTROLS.md",
+      "provenance": [
+        {
+          "path": "notes/randomized-physical-cut-controls-20261109.md",
+          "last_revision": "3f665a79258eaf3d613042eb1f15fa8a5c671b0f",
+          "blob": "579b3fd98977f04bd7a84779a8bba6b97adf42bc"
+        }
+      ]
     }
   ]
 }

@@ -26,6 +26,11 @@ rig measured a different quantity, the electrical arrival of two
 simultaneously recorded signals. Do not pool the tapping and Line In
 results. [Archived tapping prototype](archive/analysis/rhythm-tap-v4/README.md)
 
+The early microphone work included known cut and no-cut controls.
+The high number of flags during no-cut intervals and failed local
+alignment led to the paired electrical capture method.
+[Detector controls](DETECTOR-CONTROLS.md)
+
 ## Following a game launch and exit
 
 The final FE24 qualification kept the same known stereo Program probe
