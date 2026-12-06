@@ -8,6 +8,7 @@ let snapshot;
 let editingRevision;
 let pending = false;
 let controllerPending = false;
+let scanPending = false;
 const groups = new Map();
 const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: "medium" });
 
@@ -157,6 +158,24 @@ function drawController(state) {
   el("controller-picker").hidden = state.available.length === 0 && !state.preferred;
 }
 
+function drawClassicScan(scan) {
+  const observed = scan.observed_at_ms ? timeFormat.format(scan.observed_at_ms) : "Unavailable";
+  const readback = scan.page_scan === null ? "Unavailable" : scan.page_scan ? "Page scan on" : "Page scan off";
+  el("scan-overview").textContent = readback;
+  list(el("classic-scan-readback"), {
+    "Built-in adapter": readback,
+    "Read from adapter at": observed,
+    "Experiment": scan.message,
+  });
+  if (scanPending) return;
+  const control = el("classic-scan-toggle");
+  control.checked = scan.requested;
+  control.disabled = !scan.requested && (!scan.helper_available || scan.state === "restoring");
+  el("classic-scan-note").textContent = scan.helper_available
+    ? "An active hold ends when you unplug the Edge headset, switch outputs, or close the service."
+    : "The optional Deck scan helper is required to enable this experiment.";
+}
+
 function draw() {
   const { playback, settings } = snapshot;
   el("connection").textContent = playback.status;
@@ -164,6 +183,7 @@ function draw() {
   el("saved").textContent = label(settings);
   el("running").textContent = label(playback.running);
   drawController(playback.controller);
+  drawClassicScan(snapshot.classic_scan);
   drawSettings(settings, playback.confirmed_settings);
   const packet = playback.confirmed;
   const audioActive = Number.isInteger(packet.block_observed) && packet.block_observed > 0 && packet.sent > 0;
@@ -651,6 +671,23 @@ async function init() {
   list(el("fixed"), options.fixed);
   await refresh();
   setupSweeps();
+  el("classic-scan-toggle").addEventListener("change", async (event) => {
+    const control = event.target;
+    const result = el("classic-scan-error");
+    const enabled = control.checked;
+    scanPending = true;
+    control.disabled = true;
+    result.hidden = true;
+    try {
+      await post("/api/radio/classic-scan", { enabled });
+    } catch (error) {
+      result.textContent = error.message;
+      result.hidden = false;
+    } finally {
+      scanPending = false;
+      await refresh();
+    }
+  });
   el("controller").addEventListener("change", async (event) => {
     const control = event.target;
     const result = el("controller-result");

@@ -49,6 +49,11 @@ leaves Bluetooth scanning under normal system control. Stop an older
 DualSense Bluetooth audio sender before installing this service.
 [Research picker migration](MIGRATION.md)
 
+**Diagnostics → Classic Bluetooth page scan** reports the built-in adapter's
+actual scan state when SteamOS exposes it. An optional Deck-only helper lets
+you pause page scan for a selected Edge headset. Everyday installation and
+playback require no helper. [Scan setup, removal and evidence](RADIO.md)
+
 The optional playback lab enables the controller speaker, audio-driven bass
 vibration, reactive LEDs, spectrum and an experimental controller microphone.
 Speaker, bass and mic can switch to the larger Bluetooth report. The mode

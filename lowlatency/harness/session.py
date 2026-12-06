@@ -131,6 +131,19 @@ class Harness:
         self.sender_at_start = None
         self.input_rate = None
         self.probe_hash = None
+        self.capture_owned = False
+
+    def external_capture_active(self):
+        with self.lock:
+            if self.capture_owned:
+                return False
+            path = Path(os.environ["XDG_RUNTIME_DIR"]) / "edge-paired-pcm.lock"
+            with path.open("a") as lock:
+                try:
+                    fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                    return False
+                except BlockingIOError:
+                    return True
 
     def start(self, options, *, expected_profile=None):
         settings = capture_settings(options)
@@ -211,17 +224,24 @@ class Harness:
         try:
             locks = Path(os.environ["XDG_RUNTIME_DIR"]) / "edge-paired-pcm.lock"
             with locks.open("a") as owned:
-                try:
-                    fcntl.flock(owned, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                except BlockingIOError as error:
-                    raise ValueError("Another measurement has the recording rig.") from error
-                wired, output = targets(OUTPUT, bluetooth_only=expected_profile is not None)
                 with self.lock:
-                    self.route = "Bluetooth" if output == OUTPUT else "Native USB"
-                scratch = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "dualsense-edge-lowlatency"
-                scratch.mkdir(mode=0o700, exist_ok=True)
-                with TemporaryDirectory(prefix="harness-", dir=scratch) as work:
-                    self._collect(settings, endpoint, wired, output, Path(work), expected_profile)
+                    try:
+                        fcntl.flock(owned, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    except BlockingIOError as error:
+                        raise ValueError("Another measurement has the recording rig.") from error
+                    self.capture_owned = True
+                try:
+                    wired, output = targets(OUTPUT, bluetooth_only=expected_profile is not None)
+                    with self.lock:
+                        self.route = "Bluetooth" if output == OUTPUT else "Native USB"
+                    scratch = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "dualsense-edge-lowlatency"
+                    scratch.mkdir(mode=0o700, exist_ok=True)
+                    with TemporaryDirectory(prefix="harness-", dir=scratch) as work:
+                        self._collect(settings, endpoint, wired, output, Path(work), expected_profile)
+                finally:
+                    with self.lock:
+                        fcntl.flock(owned, fcntl.LOCK_UN)
+                        self.capture_owned = False
             self._set_state("idle", "Stopped. The chart retains the results.")
         except SweepUnconfirmed as error:
             self._set_state("unconfirmed", str(error))

@@ -18,7 +18,7 @@ HOST = f"127.0.0.1:{PORT}"
 ORIGIN = "http://" + HOST
 
 
-def serve(config, playback, harness, sweep, ready):
+def serve(config, playback, harness, sweep, radio, ready):
     from session import CHOICES, DEFAULT as HARNESS_DEFAULT
     from sweep import plan
 
@@ -44,7 +44,7 @@ def serve(config, playback, harness, sweep, ready):
             if self.headers.get("Host") != HOST:
                 self.send_error(403)
             elif self.path == "/api/state":
-                self.send_json(200, config.read() | {"playback": playback.state()})
+                self.send_json(200, config.read() | {"playback": playback.state(), "classic_scan": radio.status()})
             elif self.path == "/api/options":
                 self.send_json(200, {"default": DEFAULT, "fields": FIELDS, "fixed": FIXED,
                                      "modes": {key: value["name"] for key, value in MODES.items()},
@@ -73,7 +73,7 @@ def serve(config, playback, harness, sweep, ready):
                 return
             if self.path not in ("/api/profile", "/api/preview", "/api/harness/start", "/api/harness/stop",
                                  "/api/sweep/preview", "/api/sweep/start", "/api/sweep/stop", "/api/reprime",
-                                 "/api/controller"):
+                                 "/api/controller", "/api/radio/classic-scan"):
                 self.send_error(404)
                 return
             try:
@@ -110,6 +110,12 @@ def serve(config, playback, harness, sweep, ready):
                 if sweep.active():
                     sweep.stop()
                 return 202, sweep.status()
+            if path == "/api/radio/classic-scan":
+                if not isinstance(payload, dict) or payload.keys() != {"enabled"} or type(payload["enabled"]) is not bool:
+                    raise ValueError("Choose whether the experiment is enabled.")
+                if payload["enabled"] and (sweep.active() or not harness.wait(0)):
+                    raise RevisionMismatch("Stop the current measurement before enabling the scan experiment.")
+                return 202, radio.request(payload["enabled"])
             if sweep.active():
                 raise RevisionMismatch("The sweep currently owns the audio profile and capture.")
             if path == "/api/controller":

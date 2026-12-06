@@ -524,6 +524,30 @@
         0.99607,
         0.997
       ]
+    },
+    {
+      "id": "fe24-scan-bracket",
+      "date": "2026-11-28",
+      "name": "One FE24 stream with Classic page scan held, ordinary and held",
+      "evidence_kind": "paired analog",
+      "archive": "SYSTEM-POLICY.md#the-physical-scan-bracket",
+      "provenance": [
+        {
+          "path": "analysis/fe24-scan-bracket/README.md",
+          "last_revision": "c884841dd4c758e1544d680596f8dd83c2014492",
+          "blob": "62098928aceb4fe1afbe7c16fcc4fb11c9cab740"
+        },
+        {
+          "path": "analysis/fe24-scan-bracket/scan-bracket-20261128.json",
+          "last_revision": "c884841dd4c758e1544d680596f8dd83c2014492",
+          "blob": "cc111e58c710aad9b0f71212978cdf45955fc00c",
+          "exact_copy": "examples/fe24-scan-bracket-20261128.json"
+        }
+      ],
+      "scored_seconds_per_condition": 84,
+      "paired_windows_per_condition": 335,
+      "edge_minus_deck_p90_ms_in_sequence": [7.0, 6.88, 6.5],
+      "edge_only_clusters_across_both_switches": 0
     }
   ]
 }

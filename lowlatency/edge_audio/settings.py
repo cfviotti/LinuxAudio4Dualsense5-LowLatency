@@ -78,7 +78,7 @@ FIELDS.update({
 DEFAULT = {"mode": "final", **{key: field["default"] for key, field in FIELDS.items()}}
 FIXED = {
     "Input rate": "48 kHz", "PipeWire block": "512 frames", "Opus frame": "480 samples",
-    "Channels": "Stereo on headphones", "Page scanning": "System default",
+    "Channels": "Stereo on headphones",
 }
 
 

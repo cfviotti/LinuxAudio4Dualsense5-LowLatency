@@ -21,6 +21,7 @@ SOURCE_TREES = {
     "lowlatency/edge_audio": "edge_audio",
     "lowlatency/ui": "ui",
     "lowlatency/harness": "harness",
+    "lowlatency/radio": "radio",
     "lowlatency/sender": "lowlatency/sender",
 }
 

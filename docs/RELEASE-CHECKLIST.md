@@ -57,6 +57,11 @@ settings interface. The milestones below are part of the same release project.
   streamed game transitions. Report both absolute readings and paired delay
   with recorder and coverage details. Check upstream and optional modes
   against the same reference before adding performance claims.
+- Verify optional page scan helper install and removal on the supported
+  Deck account. Check physical readback when enabling, changing outputs,
+  removing the jack, disconnecting, closing the service, and renewing a
+  lease. Check the restoration path after an interrupted process and the
+  behavior when an external capture holds the rig lock. [Scan experiment](RADIO.md)
 - Review the status and documentation of microphone, speaker, bass, LEDs,
   spectrum, headset types and regular DualSense separately.
 

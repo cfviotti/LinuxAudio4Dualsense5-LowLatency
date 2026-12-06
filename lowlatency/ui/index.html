@@ -47,6 +47,7 @@
             <dt>Running profile</dt><dd id="running">Checking</dd>
             <dt>Connected audio controller</dt><dd id="attached-controller">Checking</dd>
             <dt>Sender readback</dt><dd id="verified">Waiting for playback</dd>
+            <dt>Built-in Classic page scan</dt><dd id="scan-overview">Checking</dd>
           </dl>
           <button class="secondary restore" type="button" disabled>Restore tested FE24</button>
         </article>
@@ -168,6 +169,14 @@
           <dl class="readback" id="levels"></dl>
         </article>
       </div>
+      <article class="card event-card">
+        <h2>Classic Bluetooth page scan</h2>
+        <p>Page scan lets nearby Classic Bluetooth devices initiate a connection. Pausing it may delay those connections.</p>
+        <dl class="readback" id="classic-scan-readback"></dl>
+        <label><input id="classic-scan-toggle" type="checkbox" disabled> Pause page scan while Edge headphones are selected</label>
+        <p id="classic-scan-note" class="muted">The experiment requires a plugged-in Edge headset and the optional Deck helper.</p>
+        <p id="classic-scan-error" role="status" hidden></p>
+      </article>
       <article class="card event-card">
         <h2>Output events</h2>
         <ol id="events" class="events" aria-label="Most recent events first"></ol>

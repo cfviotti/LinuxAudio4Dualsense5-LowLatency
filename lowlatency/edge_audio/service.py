@@ -166,6 +166,14 @@ class Playback:
     def controller_id(self, address):
         return blake2s(address.encode("ascii"), key=self.controller_key, digest_size=12).hexdigest()
 
+    def onboard_headphones(self):
+        with self.lock:
+            active = self.info["running"]
+            if not self.info["output_ready"] or not active or active["route"] != "jack":
+                return None
+            return next((address for _, address, adapter in self.connected
+                         if address == self.observed_controller and adapter == '/org/bluez/hci0'), None)
+
     @staticmethod
     def controller_label(address):
         return "DualSense Edge · " + address[-5:].upper()
@@ -454,6 +462,7 @@ class Playback:
 
 def main():
     from web import serve
+    from radio import ClassicScan
 
     # Only the release bundle includes the recorder together with its probe helper.
     sys.path.insert(0, str(ROOT / "harness"))
@@ -467,7 +476,9 @@ def main():
     playback = Playback(config, runtime)
     harness = Harness(playback)
     sweep = Sweep(config, playback, harness)
+    radio = ClassicScan(playback, harness, SINK)
     worker = threading.Thread(target=playback.run, daemon=True)
+    radio_worker = threading.Thread(target=radio.run, name="classic-scan", daemon=True)
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: playback.stop.set())
 
@@ -475,6 +486,7 @@ def main():
         if playback.stop.is_set():
             return
         worker.start()
+        radio_worker.start()
         endpoint = os.environ.get("NOTIFY_SOCKET")
         if endpoint:
             if endpoint.startswith("@"):
@@ -483,13 +495,16 @@ def main():
                 notifier.sendto(b"READY=1", endpoint)
 
     try:
-        serve(config, playback, harness, sweep, ready)
+        serve(config, playback, harness, sweep, radio, ready)
     finally:
+        radio_deadline = time.monotonic() + 38
         playback.stop.set()
         sweep.close()
         harness.close()
         if worker.ident is not None:
             worker.join(timeout=25)
+        if radio_worker.ident is not None:
+            radio_worker.join(timeout=max(0, radio_deadline - time.monotonic()))
 
 
 if __name__ == "__main__":

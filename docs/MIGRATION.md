@@ -14,7 +14,7 @@ A measurement from an older executable still belongs to that executable.
 | Advanced speaker, bass, LEDs, spectrum and microphone | **Optional playback and mic lab** supplies these controls. Speaker, bass and microphone may use the larger report. Hardware validation and ordinary game haptics remain separate checks. |
 | Live harness on the Bluetooth or USB jack | **Harness** runs one probe and draws separate Deck, Edge and paired-delay series. The release port uses the user-configured Windows Line In recorder. Revalidate timing with the new package before comparing old and new results. |
 | Quick Scan, multi-setting tests and newest-first log | **Sweeps** applies transient Bluetooth headphone recipes, displays the current capture, and writes per-arm receipts to disk. Exact historical diagnostics used their own fixtures and still require source review. |
-| Classic page scan hold and HCI diagnostics | The standard package uses ordinary SteamOS policy. The privilege setup, scoped scan experiment and its effect belong to the research archive. [Radio policy](../research/SYSTEM-POLICY.md) |
+| Classic page scan hold and HCI diagnostics | Diagnostics shows readback and the optional page scan pause. SteamOS controls scan by default. The broader HCI traces and original comparisons remain research workflows. [Scan experiment](RADIO.md) · [Radio evidence](../research/SYSTEM-POLICY.md) |
 | SteamOS output and normal controller input | Select **DualSense Edge headphones (BT-LL)** for controller audio. The user service monitors the jack and SteamOS owns the system output choice. Native USB remains a distinct device. |
 
 Stop playback in the old sender before starting the new one. Keep the
