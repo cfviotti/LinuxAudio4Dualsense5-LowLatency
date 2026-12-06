@@ -83,6 +83,11 @@ ordinary playback.
 | Generated direct TRS wiring illustration | The private handoff records a ChatGPT Library reference. The image is still unavailable in the release checkout. |
 | DIY breakout photograph and Windows Line In wiring reference | The handoff records the photo orientation. The original photo still needs recovery and visual review. The measured channel map is shown above. |
 
+The [asset inventory](assets/manifest.json) tracks each original and its
+reconstructed signal path. The Library lookup in the available browser
+session required sign-in. The capture chat and downloaded Markdown expose
+the description rather than the image files.
+
 ## What each observation establishes
 
 | Observation | What it measures |

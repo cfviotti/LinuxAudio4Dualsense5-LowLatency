@@ -28,6 +28,11 @@ The [FE24 source record](../lowlatency/sender/README.md) lists the
 historical binary hash. Compare it with the packaged hash before using
 the historical latency figures to describe a release build.
 
+Run `python3 -B install.py check` from the extracted package to compare
+the playback binaries' recorded glibc requirement with the target Deck
+and check the local playback dependencies. A successful check describes
+host readiness. Hardware playback is part of release qualification.
+
 For release validation, install the candidate on a clean SteamOS system
 with the normal user account. Collect the OS and Steam versions, package
 and sender hashes, the input and output routes, scanning policy and

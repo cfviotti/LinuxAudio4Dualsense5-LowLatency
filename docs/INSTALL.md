@@ -7,7 +7,18 @@ directory. Open a terminal there and verify the archive.
 sha256sum -c dualsense-edge-lowlatency-x86_64.tar.gz.sha256
 ```
 
-Extract the verified archive and run the installer from its directory.
+Extract the verified archive and open its directory in a regular SteamOS
+user terminal. Run the read-only check first if you want to see readiness
+and optional recorder dependencies before installing.
+
+```sh
+python3 -B install.py check
+```
+
+The check verifies package files, the x86-64 sender, the recorded glibc
+requirement when available, and access to the session sound server and user
+service manager. It works before pairing. The installer repeats playback
+checks before staging files or switching the service.
 
 ```sh
 python3 -B install.py install
@@ -40,8 +51,8 @@ version, or `python3 -B install.py uninstall` to remove the program.
 The active profile and **My recipes** are kept in the SteamOS user's
 configuration directory for reinstall. During an update the installer waits
 for the new control panel to start. If startup fails, it restores the
-previous package and its systemd unit. Playback checks still need a
-connected Edge and headset. [Build details](BUILD.md)
+previous package, service file, and prior running and boot-start settings.
+Confirm playback after connecting an Edge and headset. [Build details](BUILD.md)
 
 The installer targets the normal SteamOS user account. It uses stock
 HID access, PipeWire, BlueZ and the user's systemd session. The default

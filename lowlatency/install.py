@@ -2,14 +2,17 @@
 
 import argparse
 import ast
+import ctypes
 import fcntl
 from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 
 
@@ -19,6 +22,8 @@ ROOT = Path.home() / ".local/share" / NAME
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 UNIT_PATH = CONFIG / "systemd/user" / UNIT
 HERE = Path(__file__).resolve().parent
+PLAYBACK_LIBS = ("libpipewire-0.3.so.0", "libopus.so.0", "libz.so.1")
+HARNESS_LIBS = ("libsamplerate.so.0", "libfftw3.so.3")
 
 
 def systemctl(*args, check=True):
@@ -64,15 +69,13 @@ def installed(name):
     return link.resolve() if link.is_symlink() else None
 
 
-def unit_for(target):
-    if not re.fullmatch(r"[0-9a-f]{64}", target.name) or manifest(target) != target.name:
-        raise ValueError("The installed package does not match its manifest.")
-    unit = target / UNIT
+def read_unit(directory):
+    unit = directory / UNIT
     if unit.exists():
         return unit.read_bytes()
     # Preview packages stored their unit as a literal in the verified installer.
     try:
-        source = ast.parse((target / "install.py").read_bytes())
+        source = ast.parse((directory / "install.py").read_bytes())
     except SyntaxError as error:
         raise ValueError("The preview package does not contain a usable service unit.") from error
     for node in source.body:
@@ -81,6 +84,12 @@ def unit_for(target):
                 and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str)):
             return node.value.value.encode("utf-8")
     raise ValueError("The package does not contain a service unit.")
+
+
+def unit_for(target):
+    if not re.fullmatch(r"[0-9a-f]{64}", target.name) or manifest(target) != target.name:
+        raise ValueError("The installed package does not match its manifest.")
+    return read_unit(target)
 
 
 def set_unit(content):
@@ -96,26 +105,95 @@ def set_unit(content):
 
 
 def manifest(directory):
+    if directory.is_symlink() or (directory / "MANIFEST.json").is_symlink():
+        raise ValueError("Use an ordinary extracted package directory and manifest.")
     raw = (directory / "MANIFEST.json").read_bytes()
     record = json.loads(raw)
     files = record.get("sha256") if isinstance(record, dict) else None
     if not isinstance(files, dict) or not files:
         raise ValueError("The package needs a file manifest.")
-    actual = {path.relative_to(directory).as_posix() for path in directory.rglob("*")
-              if path.is_file() and path != directory / "MANIFEST.json"}
+    actual = set()
+    for path in directory.rglob("*"):
+        if path.is_symlink() or not (path.is_file() or path.is_dir()):
+            raise ValueError("Package entries must be ordinary files or directories.")
+        if path.is_file() and path != directory / "MANIFEST.json":
+            actual.add(path.relative_to(directory).as_posix())
     if actual != files.keys():
         raise ValueError("Package contents do not match the manifest.")
     for relative, digest in files.items():
         file = directory / relative
-        if file.is_symlink() or not file.resolve().is_relative_to(directory):
+        if not file.resolve().is_relative_to(directory.resolve()):
             raise ValueError("Package files must use ordinary local paths.")
         if sha256(file.read_bytes()).hexdigest() != digest:
             raise ValueError(f"Checksum mismatch for {relative}.")
     return sha256(raw).hexdigest()
 
 
-def stage():
-    key = manifest(HERE)
+def probe(args):
+    try:
+        return subprocess.run(args, capture_output=True, text=True, timeout=5, check=True).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def library_missing(names):
+    missing = []
+    for soname in names:
+        try:
+            ctypes.CDLL(soname)
+        except OSError:
+            missing.append(soname)
+    return missing
+
+
+def required_glibc(directory):
+    path = directory / "BUILD.json"
+    if not path.is_file():
+        return ()
+    try:
+        record = json.loads(path.read_bytes())["elf_dependencies"]
+        versions = [tuple(map(int, value.removeprefix("GLIBC_").split(".")))
+                    for binary in ("sender-bin", "sender-adjustable", "sender-optional")
+                    for value in record[binary]["glibc_versions"]]
+        return max(versions, default=())
+    except (KeyError, TypeError, ValueError, AttributeError) as error:
+        raise ValueError("The package has an invalid ELF dependency receipt.") from error
+
+
+def preflight(directory, *, report=False):
+    key = manifest(directory)
+    read_unit(directory)
+    sender = directory / "bin/sender-bin"
+    with sender.open("rb") as binary:
+        header = binary.read(20)
+    if (platform.system() != "Linux" or platform.machine() != "x86_64" or not os.access(sender, os.X_OK)
+            or not header.startswith(b"\x7fELF\x02\x01\x01") or header[18:20] != b"\x3e\x00"):
+        raise ValueError("This package needs the executable x86-64 sender and an x86-64 system.")
+    minimum = required_glibc(directory)
+    runtime = os.confstr("CS_GNU_LIBC_VERSION") or ""
+    version = re.fullmatch(r"glibc (\d+(?:\.\d+)+)", runtime)
+    if minimum and (version is None or tuple(map(int, version[1].split("."))) < minimum):
+        raise RuntimeError(f"This build needs glibc {'.'.join(map(str, minimum))}; detected {runtime or 'unavailable'}.")
+    missing = [name for name in ("systemctl", "busctl", "pactl") if not shutil.which(name)]
+    missing.extend(library_missing(PLAYBACK_LIBS))
+    if missing:
+        raise RuntimeError("Missing playback dependencies: " + ", ".join(missing))
+    if probe(["systemctl", "--user", "show", "-p", "Version", "--value"]) is None:
+        raise RuntimeError("Open the installer in your regular SteamOS session so its user services are reachable.")
+    if probe(["pactl", "info"]) is None:
+        raise RuntimeError("The session sound server is unavailable. Check SteamOS audio and retry.")
+    if report:
+        print("Package checksums, x86-64 sender, user service manager and audio dependencies are ready.")
+        print(f"Host C library: {runtime or 'unavailable'}. Playback requirement: "
+              + (".".join(map(str, minimum)) if minimum else "unrecorded") + ".")
+        lab = [name for name in ("ssh", "pw-dump", "pw-top", "pw-link") if not shutil.which(name)]
+        lab.extend(library_missing(HARNESS_LIBS))
+        print("Optional recorder tools missing: " + ", ".join(lab) + "." if lab
+              else "Optional local recorder tools found. The Windows recorder has its own setup.")
+    return key
+
+
+def stage(key):
     versions = ROOT / "versions"
     if versions.is_symlink():
         raise RuntimeError("The versions directory is a symlink.")
@@ -134,34 +212,56 @@ def stage():
     return target
 
 
+def unit_state():
+    result = probe(["systemctl", "--user", "show", UNIT, "-p", "UnitFileState", "-p", "ActiveState"])
+    fields = dict(line.split("=", 1) for line in (result or "").splitlines() if "=" in line)
+    enabled, active = fields.get("UnitFileState"), fields.get("ActiveState")
+    if enabled not in {"enabled", "enabled-runtime", "disabled"} or not active:
+        raise RuntimeError("The existing service's enablement or runtime state could not be read.")
+    return enabled, active in {"active", "activating", "reloading"}
+
+
+def restore_activation(before, current, rollback, enabled, active):
+    try:
+        systemctl("stop", UNIT, check=False)
+        cleanup_failed = (UNIT_PATH.is_file()
+                          and systemctl("disable", UNIT, check=False).returncode != 0)
+    except (OSError, subprocess.SubprocessError):
+        cleanup_failed = True
+    set_link("current", current)
+    set_link("previous", rollback)
+    set_unit(before)
+    systemctl("daemon-reload")
+    if enabled != "disabled":
+        systemctl("enable", *(["--runtime"] if enabled == "enabled-runtime" else []), UNIT)
+    if active:
+        systemctl("start", UNIT)
+    if cleanup_failed or (before is not None and unit_state() != (enabled, active)):
+        raise RuntimeError("The prior service state did not return.")
+
+
 def activate(target):
     previous = installed("current")
     former_rollback = installed("previous")
     before = UNIT_PATH.read_bytes() if UNIT_PATH.exists() else None
     desired = unit_for(target)
-    if target == previous and before == desired:
-        systemctl("enable", "--now", UNIT)
-        return
+    enabled, active = unit_state() if before is not None else ("disabled", False)
     try:
-        if before is not None:
-            systemctl("stop", UNIT)
-        # Preserve a usable rollback target before changing what systemd starts.
-        set_link("previous", previous)
-        set_link("current", target)
-        if before != desired:
-            set_unit(desired)
-        systemctl("daemon-reload")
+        if target != previous or before != desired:
+            if before is not None:
+                systemctl("stop", UNIT)
+            # Preserve a usable rollback target before changing what systemd starts.
+            set_link("previous", previous)
+            set_link("current", target)
+            if before != desired:
+                set_unit(desired)
+            systemctl("daemon-reload")
         systemctl("enable", "--now", UNIT)
     except (OSError, subprocess.SubprocessError, KeyboardInterrupt):
-        systemctl("stop", UNIT, check=False)
-        set_link("current", previous)
-        set_link("previous", former_rollback)
-        if before is None:
-            systemctl("disable", UNIT, check=False)
-        set_unit(before)
-        systemctl("daemon-reload", check=False)
-        if before is not None and previous:
-            systemctl("start", UNIT, check=False)
+        try:
+            restore_activation(before, previous, former_rollback, enabled, active)
+        except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+            raise RuntimeError("Activation failed and restoration of the previous service could not be confirmed.") from error
         raise
 
 
@@ -186,30 +286,40 @@ def uninstall():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["install", "update", "rollback", "status", "uninstall"])
+    parser.add_argument("action", choices=["check", "install", "update", "rollback", "status", "uninstall"])
     args = parser.parse_args()
     if args.action == "status":
         return systemctl("status", UNIT, check=False).returncode
     if os.geteuid() == 0:
         raise SystemExit("Run as your regular SteamOS user.")
+    if sys.version_info < (3, 10):
+        raise SystemExit("This package needs Python 3.10 or later.")
     runtime = os.environ.get("XDG_RUNTIME_DIR")
-    if not runtime:
+    if not runtime or not Path(runtime).is_dir() or Path(runtime).stat().st_uid != os.getuid():
         raise SystemExit("Run the installer from a terminal in your SteamOS user session.")
+    if args.action == "check":
+        check_ownership()
+        preflight(HERE, report=True)
+        return 0
     with (Path(runtime) / (NAME + "-installer.lock")).open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         check_ownership()
+        package_id = preflight(HERE) if args.action in ("install", "update") else None
         ROOT.mkdir(parents=True, mode=0o700, exist_ok=True)
         if args.action == "rollback":
             target = installed("previous")
-            if not target or manifest(target) != target.name:
+            if not target or preflight(target) != target.name:
                 raise SystemExit("No intact previous version is installed.")
             activate(target)
         elif args.action == "uninstall":
             uninstall()
         else:
-            activate(stage())
+            activate(stage(package_id))
         return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+        raise SystemExit(f"LowLatency setup could not finish: {error}") from None

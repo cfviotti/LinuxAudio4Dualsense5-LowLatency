@@ -33,11 +33,17 @@ settings interface. The milestones below are part of the same release project.
 - On clean SteamOS, exercise installation before pairing, volume, normal
   audio outputs, controller input, jack changes, sleep/reconnect, updates,
   rollback, reboot and uninstall. Use the regular logged-in account.
+- Exercise the read-only package check with a clean Deck and before pairing.
+  Use a disposable copy to verify checksum errors and invalid package
+  entries. Confirm installer failure happens before file staging or a service
+  change when a playback prerequisite is missing.
 - During an update on the verification system, occupy the panel's port
   temporarily. Verify the installer reports the launch error and returns
   the previous install. Release the port and verify a normal update.
 - Verify that rollback restores the previous package and unit after an
-  update with a unit change, and that a locally edited unit is preserved.
+  update with a unit change, preserves a locally edited unit, and restores
+  the previous enablement and running state after a failed update. Cover an
+  existing disabled service and an existing enabled but stopped service.
 - Connect two Edges and verify that **Automatic** waits. Select each Edge
   in turn, then disconnect and reconnect the preferred one. Verify the
   output has one sender at a time, never follows the other controller

@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "items": [
+    {
+      "id": "direct-stereo-original",
+      "kind": "generated wiring illustration",
+      "source": "The Windows capture handoff links to the original ChatGPT Library image.",
+      "status": "unavailable",
+      "recovery": "The Library link requires the account with access. The accessible handoff is text, and the capture chat exposes no downloadable attachments.",
+      "reconstruction": "../RIG.md#check-the-edge-jack-in-stereo"
+    },
+    {
+      "id": "paired-breakout-photo",
+      "kind": "photograph of the DIY breakout",
+      "source": "The Windows capture handoff identifies the two source plugs and the output plug by their positions in the photograph.",
+      "status": "unavailable",
+      "recovery": "The available Markdown describes the photograph without embedding the file. The historical text reverses the verified Windows channel map.",
+      "reconstruction": "../RIG.md#paired-timing-measurement"
+    }
+  ]
+}
