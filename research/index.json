@@ -1663,6 +1663,179 @@
           "exact_copy": "archive/analysis/windows-wasapi-independent/test_independent_pair.py"
         }
       ]
+    },
+    {
+      "id": "fe24-optional-compact-short-comparison",
+      "date": "2026-11-30",
+      "name": "Reference and optional senders with compact playback and extras off",
+      "evidence_kind": "physical paired analog capture",
+      "archive": "OPTIONAL-AUDIO.md#compact-playback-with-the-optional-build",
+      "reference_delay_median_p90_ms": [
+        4.12,
+        6.62
+      ],
+      "optional_delay_median_p90_ms": [
+        4.38,
+        7.12
+      ],
+      "matched_windows_per_arm": 225,
+      "provenance": [
+        {
+          "path": "notes/fe24-optional-physical-aggregate-20261130.json",
+          "last_revision": "5e46d9bceaf2fda051509e2e543756b791ac65cf",
+          "blob": "441f4d38640e8b5ec81db4504402471c94fbba45"
+        },
+        {
+          "path": "notes/linuxaudio4dualsense5-lowlatency-release-plan.md",
+          "last_revision": "761631f7d3f59c16728f4524d873094856dc55b4",
+          "blob": "09214e2e59cd81e82e1ef24ea011af32ee19b49d"
+        }
+      ]
+    },
+    {
+      "id": "fe24-optional-right-pulse",
+      "date": "2026-11-30",
+      "name": "Paired headphone timing with separate right-channel bass pulses",
+      "evidence_kind": "physical paired analog capture and outgoing sender meter",
+      "archive": "OPTIONAL-AUDIO.md#bass-leds-spectrum-and-speaker",
+      "duration_s": 24,
+      "matched_windows": 92,
+      "delay_median_p90_ms": [
+        6.38,
+        8.25
+      ],
+      "flagged_gap_windows": 0,
+      "outgoing_bass_meter_peak": 53,
+      "provenance": [
+        {
+          "path": "notes/fe24-optional-physical-aggregate-20261130.json",
+          "last_revision": "5e46d9bceaf2fda051509e2e543756b791ac65cf",
+          "blob": "441f4d38640e8b5ec81db4504402471c94fbba45"
+        },
+        {
+          "path": "notes/linuxaudio4dualsense5-lowlatency-release-plan.md",
+          "last_revision": "761631f7d3f59c16728f4524d873094856dc55b4",
+          "blob": "09214e2e59cd81e82e1ef24ea011af32ee19b49d"
+        }
+      ]
+    },
+    {
+      "id": "fe24-optional-speaker-routing-fixture",
+      "date": "2026-11-29",
+      "name": "Generated speaker routing and right-channel bass controls",
+      "evidence_kind": "generated PCM and fake writer",
+      "archive": "OPTIONAL-AUDIO.md#bass-leds-spectrum-and-speaker",
+      "provenance": [
+        {
+          "path": "analysis/fe24-optional-features/README.md",
+          "last_revision": "84d603920c357aad5032ee91d167cb92078a8899",
+          "blob": "d22e85fde8999b99f580eb1d549066d1fa54d6b1"
+        },
+        {
+          "path": "analysis/fe24-optional-features/speaker_test.py",
+          "last_revision": "84d603920c357aad5032ee91d167cb92078a8899",
+          "blob": "d9e8dd43558f6a32034bfce1eb742f593a898ebb"
+        }
+      ]
+    },
+    {
+      "id": "fe24-optional-synthetic-mic",
+      "date": "2026-11-29",
+      "name": "Combined FE24 optional sender decodes a generated microphone tone",
+      "evidence_kind": "private PipeWire graph and simulated controller",
+      "archive": "OPTIONAL-AUDIO.md#microphone-output-and-coexistence",
+      "valid_generated_reports": 100,
+      "corrupt_generated_reports": 100,
+      "matching_recorded_windows": 91,
+      "provenance": [
+        {
+          "path": "analysis/fe24-optional-features/mic-evidence.md",
+          "last_revision": "39ab98ee42ce9997102174bfec7628da4320e247",
+          "blob": "e90abad4d561ca33ae2a991c28995e22687b1288"
+        },
+        {
+          "path": "analysis/fe24-optional-features/mic_fixture.c",
+          "last_revision": "39ab98ee42ce9997102174bfec7628da4320e247",
+          "blob": "1d5962e511b40d00e0ea9c8fdbd882ab371b43b6",
+          "exact_copy": "archive/analysis/fe24-optional-features/mic_fixture.c"
+        }
+      ]
+    },
+    {
+      "id": "fe24-optional-physical-mic-stop",
+      "date": "2026-11-30",
+      "name": "Physical microphone attempt ended before matched playback",
+      "evidence_kind": "physical sender readback and reported Steam action",
+      "archive": "OPTIONAL-AUDIO.md#microphone-output-and-coexistence",
+      "decoded_frames_reported": 34,
+      "matched_playback_windows": 0,
+      "provenance": [
+        {
+          "path": "notes/fe24-optional-physical-aggregate-20261130.json",
+          "last_revision": "5e46d9bceaf2fda051509e2e543756b791ac65cf",
+          "blob": "441f4d38640e8b5ec81db4504402471c94fbba45"
+        },
+        {
+          "path": "notes/linuxaudio4dualsense5-lowlatency-release-plan.md",
+          "last_revision": "761631f7d3f59c16728f4524d873094856dc55b4",
+          "blob": "09214e2e59cd81e82e1ef24ea011af32ee19b49d"
+        }
+      ]
+    },
+    {
+      "id": "edge-mic-generated-boundary",
+      "date": "2026-11-09",
+      "name": "Generated microphone CRC and Opus boundary check across senders",
+      "evidence_kind": "source review and generated audio",
+      "archive": "OPTIONAL-AUDIO.md#earlier-microphone-checks-across-senders",
+      "pcm_samples_changed_with_trailer": 47998,
+      "pcm_samples": 48000,
+      "provenance": [
+        {
+          "path": "notes/controller-mic-framing-synthetic.md",
+          "last_revision": "5289323604a26fe65db6759bccd3aa9cd3437e2c",
+          "blob": "8f5a4e3a43baf8c0ba05a0970ed272197bc503b9"
+        },
+        {
+          "path": "notes/edge-microphone-current-matrix-20261110.md",
+          "last_revision": "ad17466e1a30722b1001c67173d7490df14d4313",
+          "blob": "8a3b0cadaccf32c41ca383b66c2d4fb482515a80"
+        }
+      ]
+    },
+    {
+      "id": "edge-mic-passive-unknown-subtypes",
+      "date": "2026-11-09",
+      "name": "Passive physical report classification lacks subtype coverage",
+      "evidence_kind": "read-only physical Edge report counts",
+      "archive": "OPTIONAL-AUDIO.md#earlier-microphone-checks-across-senders",
+      "unknown_subtype_reports": 933,
+      "provenance": [
+        {
+          "path": "notes/edge-mic-bluez-exec-observer.md",
+          "last_revision": "802b7443eb5573c387cd4610befdd6e010863290",
+          "blob": "0c97a547c5199dddd6927f324e3244b52f9d6507"
+        }
+      ]
+    },
+    {
+      "id": "edge-mic-phantom-input-guest",
+      "date": "2026-11-09",
+      "name": "Generated mic-shaped reports and guest gamepad coexistence",
+      "evidence_kind": "isolated Deck-kernel guest with simulated input",
+      "archive": "OPTIONAL-AUDIO.md#earlier-microphone-checks-across-senders",
+      "provenance": [
+        {
+          "path": "notes/edge-mic-opus-phantom-input-guest.md",
+          "last_revision": "393c10491100e5a95df439c73a8289c00bafb7c7",
+          "blob": "0e008b5df91f8866c56b4b62d56e9c7c935c7d2b"
+        },
+        {
+          "path": "notes/edge-mic-opus-phantom-independent-review.md",
+          "last_revision": "a289ffd461715a97e9d720ac7e85166de5cacf9b",
+          "blob": "8fc22aa4f63939782b5d8d6c559100791da82b73"
+        }
+      ]
     }
   ]
 }

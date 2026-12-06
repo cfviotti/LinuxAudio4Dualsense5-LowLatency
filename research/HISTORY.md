@@ -122,6 +122,7 @@ seen. The bass sender reported outgoing vibration during right-channel
 pulses, which left physical motor response in that run unconfirmed.
 A mic-on attempt decoded 34 mic frames before Steam requested
 disconnect. A valid mic-on headphone latency measurement remains open.
+[Optional audio experiments](OPTIONAL-AUDIO.md)
 
 ## 5. Remaining comparisons
 

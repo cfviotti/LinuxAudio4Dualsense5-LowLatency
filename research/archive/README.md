@@ -130,6 +130,23 @@ python3 -B research/archive/analysis/windows-wasapi-independent/test_independent
 
 [Observed analog and host results](../RIG-CALIBRATION.md#a-shared-gap-can-cancel-from-relative-timing)
 
+## Generated microphone tone reports
+
+The [optional sender's original tone fixture](analysis/fe24-optional-features/mic_fixture.c)
+builds a device-free 1 kHz test stream using Opus and zlib. It writes 100
+synthetic 78-byte reports to stdout. It opens no audio or controller devices.
+The historical private PipeWire harness used this input with a fake writer
+and a local recording client. The fixture itself does not run that harness.
+
+```sh
+mkdir -p dist/research
+cc research/archive/analysis/fe24-optional-features/mic_fixture.c \
+  -o dist/research/mic-fixture $(pkg-config --cflags --libs opus zlib) -lm
+dist/research/mic-fixture > dist/research/generated-mic-reports.bin
+```
+
+[Synthetic and physical results](../OPTIONAL-AUDIO.md#microphone-output-and-coexistence)
+
 ## Stock LinuxAudio baselines
 
 From the fork's source checkout, use the unchanged upstream C that

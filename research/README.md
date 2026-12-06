@@ -56,6 +56,7 @@ the detected event and cannot establish run-wide continuity by itself.
 - [Full vDS lifecycle](VDS-LIFECYCLE.md) traces the virtual USB ownership, guest audio and input, Bluetooth handoff and queue timing experiments.
 - [Measurement history](MEASUREMENT-HISTORY.md) explains the tapping experiment, game transition results, and the effect of recorder timing.
 - [Capture rig calibration](RIG-CALIBRATION.md) records the channel map, charger controls, and how the inline device affects comparisons.
+- [Optional audio experiments](OPTIONAL-AUDIO.md) records headset timing, bass packet readback, speaker controls and microphone limitations.
 - [Detector controls](DETECTOR-CONTROLS.md) explains why the early acoustic flags could not measure crackles and preserves the original synthetic benchmarks.
 - [Failed candidates](FAILED-CANDIDATES.md) explains negative relative readings, repeated cuts and the controls that separated startup drift from game transitions.
 - [Controller feedback and clock replay](FEEDBACK.md) traces the byte-65 observation, the physical rate response, and the controls that led to the final FE24 sender.

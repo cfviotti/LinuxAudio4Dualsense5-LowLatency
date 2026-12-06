@@ -19,3 +19,4 @@ release package still needs its own hardware checks.
 Read the [research measurements](../research/README.md) for the exact
 conditions and the [tuning guide](TUNING.md) before applying experimental
 settings. **Restore tested FE24** returns to the reference recipe.
+[Optional audio experiments](../research/OPTIONAL-AUDIO.md)
