@@ -80,6 +80,10 @@ settings interface. The milestones below are part of the same release project.
   reference starts a new stream even when its settings match the active
   sender, each arm records a new acknowledged stream, and cancellation
   returns playback to the saved profile.
+- In a sweep with more than 50 arms, verify numeric ranges, earlier arm
+  pages, and returning to Follow latest while an earlier request is
+  pending. Check restored pages after the service restarts and that a new
+  sweep replaces the previous run in the live view.
 - During a manual capture, change a live sender setting and verify the
   window export marks the observed change without assigning it to an exact
   ADC frame. Check the unavailable readback case and verify that the sweep
@@ -90,6 +94,10 @@ settings interface. The milestones below are part of the same release project.
   still holds the lock, and a retained finished chart. Verify ownership
   conflicts in both directions, including between sweep arms, and confirm
   the panel can start and export a new local run after the lock is released.
+- Verify the latest-window readout during a local matched window and
+  a quiet or clipped branch. Confirm the timestamp of the latest absolute
+  timing uncertainty and that a scalar-only feed keeps unavailable details
+  out of its readout.
 - Export live Program windows and replay their timing and event coverage.
   Match a stereo PCM copy independently and compare the paired delay over
   the same capture interval. Use the direct stereo calibration to check the

@@ -20,11 +20,12 @@ PORT = 43131
 HOST = f"127.0.0.1:{PORT}"
 ORIGIN = "http://" + HOST
 PACKETS = re.compile(r"/api/packets(?:\?after=([0-9]{1,12}))?\Z")
+SWEEP_PAGE = re.compile(r"/api/sweep\?run=([0-9]{8}T[0-9]{6}Z-[0-9a-f]{8})&before=([1-9][0-9]{0,2})\Z")
 
 
 def serve(config, playback, harness, sweep, radio, trace, ready):
     from session import CHOICES, DEFAULT as HARNESS_DEFAULT, RecorderBusy
-    from sweep import plan
+    from sweep import MAX_ARMS, plan
 
     token = secrets.token_urlsafe(24)
     actions = Lock()
@@ -70,6 +71,7 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                 self.send_json(200, {"default": DEFAULT, "fields": FIELDS, "fixed": FIXED,
                                      "modes": {key: value["name"] for key, value in MODES.items()},
                                      "harness": {"choices": CHOICES, "defaults": HARNESS_DEFAULT},
+                                     "sweep_max_arms": MAX_ARMS,
                                      "token": token})
             elif self.path == "/api/harness":
                 self.send_json(200, harness.panel_status())
@@ -87,6 +89,12 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                         self.send_json(200, metadata)
             elif self.path == "/api/sweep":
                 self.send_json(200, sweep.status())
+            elif matches := SWEEP_PAGE.fullmatch(self.path):
+                result = sweep.page(matches[1], int(matches[2]))
+                if result is None:
+                    self.send_json(409, {"error": "The sweep changed. Follow the latest results to continue."})
+                else:
+                    self.send_json(200, result)
             elif self.path == "/api/sweep/receipt":
                 receipt = sweep.receipt()
                 if receipt is None:

@@ -295,6 +295,12 @@ const traceSeries = [
 ];
 let captureSnapshot;
 let sweepPreview;
+let latestSweep;
+let earlierSweep;
+let sweepPageRequest;
+let sweepPageError;
+let renderedSweepRange;
+let sweepActionPending = false;
 let packetTrace;
 
 function drawChart(canvas, rows, series, { from, until, min, max, guide, markers = [] }) {
@@ -464,6 +470,19 @@ function setupPacketTrace() {
   pollPackets();
 }
 
+function windowReason(reason) {
+  const common = { matched: "Both probes matched", corroborated: "Consistent matches across windows",
+    confirming: "Waiting for a confirming window", out_of_range: "Outside the supported delay range",
+    weak_match: "Probe match too weak" };
+  const [branch, issue] = (reason || "").split("_");
+  const defects = { clipped: "input clipped", quiet: "input too quiet",
+    ambiguous: "probe match ambiguous", weak: "probe match too weak" };
+  if ((branch === "edge" || branch === "deck") && defects[issue]) {
+    return (branch === "edge" ? "Edge" : "Deck") + " · " + defects[issue];
+  }
+  return common[reason];
+}
+
 function drawCapture(state) {
   captureSnapshot = state;
   const running = isActive(state.state);
@@ -502,9 +521,28 @@ function drawCapture(state) {
       : "");
   }
   const latest = state.samples.at(-1);
+  const latestWindow = state.latest_window;
+  el("capture-window").hidden = !latest;
+  if (latest) {
+    const timed = state.samples.reduce((last, row) => Number.isFinite(row.uncertainty_ms) ? row : last, undefined);
+    const scalar = (value, suffix) => Number.isFinite(value) ? value.toFixed(2) + suffix : "Unavailable";
+    list(el("capture-window-details"), {
+      "Window ends at": scalar(latest.t_s, " s"),
+      "Paired delay": scalar(latest.delay_ms, " ms"),
+      ...(latestWindow ? {
+        "Probe check": windowReason(latestWindow.reason) || "Unavailable",
+        "Deck input": scalar(latestWindow.deck_db, " dBFS"),
+        "Edge input": scalar(latestWindow.edge_db, " dBFS"),
+        "Deck / Edge match": scalar(latestWindow.deck_match, "") + " / " + scalar(latestWindow.edge_match, ""),
+        ...(latestWindow.edge_only ? { "Waveform flag": "Edge-only candidate in this window" } : {}),
+      } : {}),
+      "Latest jack timing uncertainty": timed
+        ? "±" + scalar(timed.uncertainty_ms, " ms") + " at " + scalar(timed.t_s, " s") : "Unavailable",
+    });
+  }
   const reading = !latest ? el("capture-status").textContent : Number.isFinite(latest.delay_ms)
     ? "Edge minus Deck " + latest.delay_ms.toFixed(2) + " ms" + (running ? "" : " · Last reading")
-    : "Latest window has no paired reading";
+    : windowReason(latestWindow?.reason) || "Latest window has no paired reading";
   el("tuning-capture-status").textContent = state.external ? "Standalone · " + reading
     : state.sweep_owned ? "Sweep owns the recorder · " + reading : reading;
   el("tuning-latency-plot").hidden = !latest;
@@ -584,18 +622,40 @@ function sweepBase() {
 }
 
 function drawSweep(sweep) {
+  if (latestSweep?.run !== sweep.run) {
+    sweepPageRequest?.abort();
+    sweepPageRequest = undefined;
+    earlierSweep = undefined;
+    sweepPageError = undefined;
+  }
+  latestSweep = sweep;
   el("sweep-base").textContent = "Base profile " + label(sweepBase());
   el("sweep-run").textContent = sweep.run || "Waiting for a sweep";
   for (const control of el("sweep-axes").querySelectorAll("input, select, button")) control.disabled = sweep.active;
   el("add-sweep-axis").disabled = sweep.active;
   el("sweep-switch").disabled = sweep.active;
-  el("preview-sweep").disabled = sweep.active;
-  el("start-sweep").disabled = sweep.active || sweepPreview === undefined || snapshot.external_capture;
-  el("stop-sweep").disabled = !sweep.active;
+  el("preview-sweep").disabled = sweep.active || sweepActionPending;
+  el("start-sweep").disabled = sweep.active || sweepActionPending || sweepPreview === undefined || snapshot.external_capture;
+  el("stop-sweep").disabled = !sweep.active || sweepActionPending;
   el("export-sweep").disabled = sweep.active || !sweep.recent.length;
   el("sweep-recorder-busy").hidden = !snapshot.external_capture;
   if (sweep.run && (sweep.active || !sweepPreview)) el("sweep-status").textContent = sweep.message;
-  el("sweep-results").replaceChildren(...sweep.recent.map((row) => {
+  drawSweepPage();
+}
+
+function drawSweepPage() {
+  const page = earlierSweep || latestSweep;
+  el("sweep-earlier").disabled = !page?.earlier_before || !!sweepPageRequest;
+  el("sweep-latest").disabled = !earlierSweep && !sweepPageRequest;
+  const rows = page?.recent || [];
+  const range = rows.length ? "Arms " + rows.at(-1).number + "–" + rows[0].number
+    + " of " + latestSweep.completed + " recorded." : "No recorded arms yet.";
+  const message = sweepPageRequest ? "Loading earlier results…" : sweepPageError || range;
+  if (el("sweep-page-status").textContent !== message) el("sweep-page-status").textContent = message;
+  const pageKey = [page?.run, rows[0]?.number, rows.at(-1)?.number].join("/");
+  if (pageKey === renderedSweepRange) return;
+  renderedSweepRange = pageKey;
+  el("sweep-results").replaceChildren(...rows.map((row) => {
     const result = row.capture;
     const stats = result.summary?.delay_ms;
     const changes = Object.entries(row.changes).map(([key, value]) => (options.fields[key]?.label || key) + " " + value);
@@ -617,6 +677,8 @@ function drawSweep(sweep) {
 
 function setupSweeps() {
   let rowNumber = 0;
+  let draftGeneration = 0;
+  let actionGeneration = 0;
   const axes = el("sweep-axes");
   let editedBase;
 
@@ -628,11 +690,22 @@ function setupSweeps() {
   function valuesFor(input, field) {
     if (field.type === "boolean") return [...input.querySelectorAll(":checked")].map((box) => box.value === "true");
     if (field.type === "choice") return [...input.querySelectorAll(":checked")].map((box) => box.value);
-    return input.value.split(",").map((value) => {
-      const clean = value.trim();
-      if (!/^-?\d+$/.test(clean)) throw new Error(field.label + " needs comma-separated whole numbers.");
-      return Number(clean);
-    });
+    const values = new Set();
+    for (const token of input.value.split(",")) {
+      const interval = /^(-?\d+)(?:\s*-\s*(-?\d+))?$/.exec(token.trim());
+      if (!interval) throw new Error(field.label + " needs whole numbers or ranges such as 23-28.");
+      const start = Number(interval[1]);
+      const end = Number(interval[2] ?? interval[1]);
+      if (start < field.min || end > field.max || end < start) {
+        throw new Error(field.label + " ranges must increase within " + field.min + " to " + field.max + ".");
+      }
+      if (end - start >= options.sweep_max_arms) throw new Error("Choose a shorter range.");
+      for (let value = start; value <= end; value += 1) {
+        values.add(value);
+        if (values.size > options.sweep_max_arms) throw new Error("Choose fewer values for this setting.");
+      }
+    }
+    return [...values];
   }
 
   function draft() {
@@ -650,6 +723,7 @@ function setupSweeps() {
   }
 
   function invalidate() {
+    draftGeneration += 1;
     sweepPreview = undefined;
     el("start-sweep").disabled = true;
   }
@@ -688,7 +762,7 @@ function setupSweeps() {
         input.className = "axis-values";
         input.value = (start || [baseline]).join(", ");
         label.htmlFor = input.id;
-        label.textContent = "Values (" + field.min + " to " + field.max + ")";
+        label.textContent = "Values or ranges (" + field.min + " to " + field.max + ")";
         container.replaceChildren(label, input);
       } else {
         const row = document.createElement("div");
@@ -718,41 +792,88 @@ function setupSweeps() {
     invalidate();
   });
   el("preview-sweep").addEventListener("click", async () => {
+    const generation = draftGeneration;
     try {
       const requestBody = draft();
       const plan = await post("/api/sweep/preview", requestBody);
+      if (generation !== draftGeneration) return;
       sweepPreview = requestBody;
       el("sweep-status").textContent = plan.profiles + " comparisons at "
         + plan.capture.duration_s + " seconds each, plus recorder setup."
         + (plan.restart_each ? " The sender restarts before each arm." : "");
-      el("start-sweep").disabled = snapshot.external_capture;
+      el("start-sweep").disabled = snapshot.external_capture || !!latestSweep?.active || sweepActionPending;
     } catch (error) {
+      if (generation !== draftGeneration) return;
       invalidate();
       el("sweep-status").textContent = error.message;
     }
   });
+  async function sweepAction(path, body) {
+    if (sweepActionPending) return;
+    actionGeneration += 1;
+    sweepActionPending = true;
+    el("preview-sweep").disabled = true;
+    el("start-sweep").disabled = true;
+    el("stop-sweep").disabled = true;
+    try {
+      const state = await post(path, body);
+      if (path.endsWith("/start")) invalidate();
+      sweepActionPending = false;
+      drawSweep(state);
+    } catch (error) {
+      sweepActionPending = false;
+      if (latestSweep) drawSweep(latestSweep);
+      el("sweep-status").textContent = error.message;
+    }
+  }
   el("sweep-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!sweepPreview) return;
-    try {
-      if (!sameProfile(sweepPreview.base, sweepBase())) throw new Error("Preview again using the new saved profile.");
-      drawSweep(await post("/api/sweep/start", sweepPreview));
+    if (!sameProfile(sweepPreview.base, sweepBase())) {
       invalidate();
-    } catch (error) {
-      el("sweep-status").textContent = error.message;
+      el("sweep-status").textContent = "Preview again using the new saved profile.";
+      return;
     }
+    await sweepAction("/api/sweep/start", sweepPreview);
   });
   el("stop-sweep").addEventListener("click", async () => {
+    await sweepAction("/api/sweep/stop", {});
+  });
+  el("sweep-earlier").addEventListener("click", async () => {
+    const page = earlierSweep || latestSweep;
+    if (!page?.earlier_before || sweepPageRequest) return;
+    const controller = new AbortController();
+    sweepPageRequest = controller;
+    sweepPageError = undefined;
+    drawSweepPage();
+    const query = new URLSearchParams({ run: page.run, before: page.earlier_before });
+    let errorMessage;
     try {
-      drawSweep(await post("/api/sweep/stop", {}));
+      const response = await request("/api/sweep?" + query, { signal: controller.signal });
+      if (sweepPageRequest === controller && response.run === latestSweep?.run) earlierSweep = response;
     } catch (error) {
-      el("sweep-status").textContent = error.message;
+      errorMessage = error.message;
+    } finally {
+      if (sweepPageRequest === controller) {
+        sweepPageRequest = undefined;
+        sweepPageError = errorMessage;
+        drawSweepPage();
+      }
     }
   });
+  el("sweep-latest").addEventListener("click", () => {
+    sweepPageRequest?.abort();
+    sweepPageRequest = undefined;
+    earlierSweep = undefined;
+    sweepPageError = undefined;
+    drawSweepPage();
+  });
   async function pollSweep() {
+    const generation = actionGeneration;
     try {
-      if (!document.hidden && !el("sweeps").hidden) {
+      if (!document.hidden && !el("sweeps").hidden && !sweepActionPending) {
         const value = await request("/api/sweep");
+        if (actionGeneration !== generation) return;
         const base = sweepBase();
         if (!editedBase || !sameProfile(editedBase, base)) {
           axes.replaceChildren();
@@ -765,7 +886,7 @@ function setupSweeps() {
         drawSweep(value);
       }
     } catch {
-      el("sweep-status").textContent = "Could not read sweep status";
+      if (actionGeneration === generation) el("sweep-status").textContent = "Could not read sweep status";
     } finally {
       setTimeout(pollSweep, 1250);
     }

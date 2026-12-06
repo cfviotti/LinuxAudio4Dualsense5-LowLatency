@@ -19,6 +19,10 @@ A measurement from an older executable still belongs to that executable.
 | Classic page scan hold and HCI diagnostics | Diagnostics shows readback and the optional page scan pause. SteamOS controls scan by default. The broader HCI traces and original comparisons remain research workflows. [Scan experiment](RADIO.md) · [Radio evidence](../research/SYSTEM-POLICY.md) |
 | SteamOS output and normal controller input | Select **DualSense Edge headphones (BT-LL)** for controller audio. The user service monitors the jack and SteamOS owns the system output choice. Native USB remains a distinct device. |
 
+Probe sound, level and scoring settings define a capture. Stop the
+current run and begin a new one to change them. Each saved result keeps
+its own probe and settings.
+
 Keep the old build and its saved settings available while switching
 senders. Use its own stop command for a research install or follow the
 upstream unit handoff for an ordinary LinuxAudio installation.

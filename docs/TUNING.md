@@ -47,7 +47,12 @@ Sweeps keep their profiles in memory while the saved player profile
 remains on disk. Choose **Restart the sender every time** to include a
 fresh sender session before every arm, including the reference. The
 default restarts only when the settings need it. Receipts record the
-choice and the sender stream observed during each arm. Use the measured
+choice and the sender stream observed during each arm. Enter individual
+numbers and inclusive ranges together, for example `23-26, 28`.
+The results table starts with the latest 50 recorded arms. **Earlier
+results** steps back through the current run. **Follow latest** resumes
+the live view. **Save sweep data** exports the complete finished run.
+Use the measured
 jack chart and interruption evidence to judge an experiment.
 Sender telemetry measures host activity and does not
 establish Bluetooth delivery or jack continuity. [Recorder setup](../research/RECORDER.md)
@@ -63,7 +68,10 @@ there is a new window to display.
 
 **Measured jack latency** shows the same three series as **Harness** while
 a probe is running. It identifies an unavailable pair and a stopped
-measurement separately. Use **Mark audible cut** to record what you heard
+measurement separately. Harness also shows the latest window's branch
+levels, probe match scores and rejection reason when the local recorder
+supplies them. The latest absolute timing uncertainty has its own
+window timestamp. Use **Mark audible cut** to record what you heard
 on the sender timeline. The marker uses the Deck's button-receipt time and
 is separate from waveform event detection. **Save trace** exports the last
 minute of host observations and markers. Save the Harness window data as

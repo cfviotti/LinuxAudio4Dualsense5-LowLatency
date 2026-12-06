@@ -313,8 +313,12 @@ class Harness:
         # Keep only chartable scalar measurements in the real-time API.
         chart_rows = [{field: row[field] for field in ("t_s", "deck_ms", "edge_ms", "delay_ms", "uncertainty_ms", "edge_only")
                        if field in row} for row in snapshot[-480:]]
+        latest = ({key: snapshot[-1].get(key) for key in ("t_s", "reason", "edge_db", "deck_db",
+                                                         "edge_match", "deck_match", "edge_only")}
+                  if snapshot else None)
         return {"state": state, "message": message, "available": available, "route": route,
                 "settings": settings, "summary": summary, "samples": chart_rows, "id": recording_id,
+                "latest_window": latest,
                 "sender_at_start": context["first"]["sender"] if context["first"] else None,
                 "context": context}
 

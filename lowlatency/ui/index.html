@@ -174,6 +174,10 @@
           <p class="muted">Individual jack readings include Windows capture timing. The difference uses one ADC clock.</p>
           <button id="export-capture" type="button" class="secondary" disabled>Save window data</button>
           <p id="capture-export-result" role="status" hidden></p>
+          <div id="capture-window" hidden>
+            <h3>Latest window</h3>
+            <dl class="readback" id="capture-window-details"></dl>
+          </div>
         </article>
       </div>
       <article class="card event-card">
@@ -209,9 +213,14 @@
           <p id="sweep-recorder-busy" role="status" hidden>A standalone capture owns the recorder.</p>
         </article>
         <article class="card">
-          <h2>Recent measurements</h2>
+          <h2>Sweep results</h2>
           <p id="sweep-run" class="muted">Waiting for a sweep</p>
-          <button id="export-sweep" type="button" class="secondary" disabled>Save sweep data</button>
+          <div class="actions">
+            <button id="sweep-earlier" type="button" class="secondary" disabled>Earlier results</button>
+            <button id="sweep-latest" type="button" class="secondary" disabled>Follow latest</button>
+            <button id="export-sweep" type="button" class="secondary" disabled>Save sweep data</button>
+          </div>
+          <p id="sweep-page-status" class="muted" role="status"></p>
           <div class="table-scroll">
             <table>
               <caption>Most recent profiles first</caption>

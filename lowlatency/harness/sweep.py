@@ -1,6 +1,5 @@
 """Measure temporary playback profiles through the same two-jack harness."""
 
-from collections import deque
 from datetime import datetime, timezone
 from itertools import product
 import json
@@ -65,7 +64,7 @@ class Sweep:
         self.total = 0
         self.index = 0
         self.run = None
-        self.recent = deque(maxlen=VISIBLE_RESULTS)
+        self.rows = []
         self.message = "Ready for a profile sweep"
         base = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
         self.out = base / "dualsense-edge-lowlatency" / "sweeps"
@@ -86,10 +85,10 @@ class Sweep:
             except (OSError, ValueError, AttributeError):
                 continue
             if not all(isinstance(row, dict) and {"number", "profile", "changes", "capture"} <= row.keys()
-                       for row in arms):
+                       and row["number"] == number for number, row in enumerate(arms, 1)):
                 continue
             self.run = path.stem
-            self.recent.extend(arms[-VISIBLE_RESULTS:])
+            self.rows = arms
             self.index = len(arms)
             self.total = receipt.get("total", self.index)
             self.message = receipt.get("message") or "Recovered measurements from the previous service session."
@@ -111,7 +110,7 @@ class Sweep:
             reservation = self.harness.reserve_sweep()
             try:
                 self.cancel.clear()
-                self.recent.clear()
+                self.rows = []
                 self.total = len(profiles)
                 self.index = 0
                 self.run = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(4)
@@ -136,14 +135,26 @@ class Sweep:
 
     def status(self):
         with self.lock:
-            return {"active": bool(self.worker and self.worker.is_alive()), "run": self.run,
+            return {"active": bool(self.worker and self.worker.is_alive()),
                     "message": self.message, "index": self.index, "total": self.total,
-                    "recent": list(reversed(self.recent))}
+                    **self._page()}
+
+    def _page(self, before=None):
+        end = len(self.rows) if before is None else min(before - 1, len(self.rows))
+        start = max(0, end - VISIBLE_RESULTS)
+        return {"run": self.run, "recent": self.rows[start:end][::-1], "completed": len(self.rows),
+                "earlier_before": start + 1 if start else None}
+
+    def page(self, run, before):
+        with self.lock:
+            if run != self.run:
+                return None
+            return self._page(before)
 
     def receipt(self):
         with self.lock:
             run = self.run
-            if not run or not self.recent or self.worker and self.worker.is_alive():
+            if not run or not self.rows or self.worker and self.worker.is_alive():
                 return None
         try:
             with (self.out / (run + ".json")).open("rb") as file:
@@ -215,7 +226,7 @@ class Sweep:
                 all_rows.append(row)
                 atomic_write(path, json.dumps(receipt, indent=2) + "\n")
                 with self.lock:
-                    self.recent.append(row)
+                    self.rows = all_rows.copy()
                 if result["state"] == "error":
                     message = "Sweep stopped after a capture error. Returning to the saved profile."
                     break
