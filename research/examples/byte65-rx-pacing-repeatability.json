@@ -1,0 +1,86 @@
+{
+  "scope": "Physical pull-clock repeatability check. No client transitions.",
+  "capture_directory": "20261128T215119Z-fe24-pull-clock-repeatability-rate-64ppm-prefix34",
+  "sender_sha256": "90097ebbf4b067c1728b05625ab5f5f2a190c87ad2dd5ee76d068fbf872d5289",
+  "gate": {
+    "passed": false,
+    "reason": "edge_ms p90 failed the 1 ms repeatability gate."
+  },
+  "arms": [
+    {
+      "deck_ms": {
+        "median": 72.96,
+        "p90": 73.44,
+        "n": 119
+      },
+      "edge_ms": {
+        "median": 77.06,
+        "p90": 79.02,
+        "n": 119
+      },
+      "added_same_pairs_ms": {
+        "median": 4.25,
+        "p90": 5.5,
+        "n": 119
+      },
+      "paired_windows": 119,
+      "edge_only_clusters": 0,
+      "unresolved_event_windows": 0,
+      "uncertainty_ms": {
+        "median": 1.75,
+        "p90": 2.01,
+        "n": 119
+      },
+      "full_timed_coverage": true,
+      "native_cleanup": true,
+      "source_rate_vs_nominal_ppm": -64.073
+    },
+    {
+      "deck_ms": {
+        "median": 73.16,
+        "p90": 73.41,
+        "n": 119
+      },
+      "edge_ms": {
+        "median": 77.49,
+        "p90": 80.09,
+        "n": 119
+      },
+      "added_same_pairs_ms": {
+        "median": 4.62,
+        "p90": 7.5,
+        "n": 119
+      },
+      "paired_windows": 119,
+      "edge_only_clusters": 1,
+      "unresolved_event_windows": 1,
+      "uncertainty_ms": {
+        "median": 1.56,
+        "p90": 1.74,
+        "n": 119
+      },
+      "full_timed_coverage": true,
+      "native_cleanup": true,
+      "source_rate_vs_nominal_ppm": -64.167
+    }
+  ],
+  "raw_sha256": {
+    "repeatability/arm1-summary.json": "7e98bca5463264a467ff3af4cdb32f7c15184d53285285011050744b5c07e943",
+    "repeatability/arm1/adc.json": "5d408b96262ffe787f9157295506685ef8a5adc099b95f2ceccd775244ec3e15",
+    "repeatability/arm1/adc.f32le": "5e45b8dd47beeaa5977a0e2dff804819d5809ed1ba33d12aeb6fec3ff9bd6d12",
+    "repeatability/arm1/clocks.json": "98c753215debe898bf34c4f3c99bbca6ddac2d5d98ae8e14b29e4ab0d6414061",
+    "repeatability/arm1/sender.json": "2d1f335e7859b2cb815d88885643443980c54d1c1b0c89fdc1b9d8adb7262269",
+    "repeatability/arm1/windows.json": "2b0049b33a34fb05c27105a27b2d6408c697962455d5734abc813122f1bc5fe8",
+    "repeatability/arm1/source.pcm": "e1c1793d144a73ae6f8269b82cb0ae2d9104223bc2a76e6b193e33ad675a108a",
+    "repeatability/arm1/source-callbacks.jsonl": "92e116f8d04909cd4dcbb1e57b59cd06d0cfe9382dda1fcfda5415c9f3e771ac",
+    "repeatability/arm2-summary.json": "6389a45d5f2acea756971e4866d24111cbf752193d11645b59093f1ac0e60de4",
+    "repeatability/arm2/adc.json": "75a3fd6818bc67206d90ad2a4f0ecda9e02ab68a5f7e5ed7cf39c7cfbc694f40",
+    "repeatability/arm2/adc.f32le": "6e3f990e9d3a0660f9f33ac0af563a2057ae55fc1cfff06dbe4081eb70f4363a",
+    "repeatability/arm2/clocks.json": "199959ef4e0c74d14ed759a760b7161a9ef8f4bcb5bfaac12ebf9da36d9f2385",
+    "repeatability/arm2/sender.json": "8502a979ca3953bb46e36bb4719c8b4b4ed149e51f4bbc10448d5701527184f8",
+    "repeatability/arm2/windows.json": "fdec4c54642ea77ac297aadef13e945e40a2bb3fe5a235e447974c83f9f94ed4",
+    "repeatability/arm2/source.pcm": "e1c1793d144a73ae6f8269b82cb0ae2d9104223bc2a76e6b193e33ad675a108a",
+    "repeatability/arm2/source-callbacks.jsonl": "58c203f50c9450c6016c2a32bbf0e4f4d3c586e4ee8a6b95a7c3405c211dd02f"
+  },
+  "compact_prefix8": 34
+}

@@ -553,6 +553,114 @@
       "paired_windows_per_condition": 335,
       "edge_minus_deck_p90_ms_in_sequence": [7.0, 6.88, 6.5],
       "edge_only_clusters_across_both_switches": 0
+    },
+    {
+      "id": "fe24-byte65-shift-control",
+      "date": "2026-11-28",
+      "name": "Byte-65 changes versus shifted controls in two recordings",
+      "evidence_kind": "offline analysis of paired analog and controller metadata",
+      "archive": "FEEDBACK.md#from-a-candidate-byte-to-a-measured-signal",
+      "provenance": [
+        {
+          "path": "analysis/fe24-byte65-delta/result-20261128.json",
+          "last_revision": "84b54d9ecd4b287722f8f4e11d8aa3cbc90721aa",
+          "blob": "be1921da39199579ff77483365820fc9c5524c84",
+          "exact_copy": "examples/byte65-shift-control.json"
+        }
+      ]
+    },
+    {
+      "id": "fe24-byte65-physical-prediction-and-rate",
+      "date": "2026-11-28",
+      "name": "All-report byte-65 prediction, separate 128-frame holdout, and open-loop physical rate response",
+      "evidence_kind": "paired analog and controller metadata",
+      "archive": "FEEDBACK.md#test-and-replay-the-rate-response",
+      "provenance": [
+        {
+          "path": "analysis/fe24-radio-observability/byte65-histogram-20261128.json",
+          "last_revision": "58811caf438bdf21abbadc3686dc74480511e797",
+          "blob": "e39b9df9f9d6cecd2208c3ef83e1ea4d34deeef2"
+        },
+        {
+          "path": "analysis/fe24-radio-observability/byte65-mixed-holdout-20261128.json",
+          "last_revision": "2f0613f5f62169ba98b5355cdf9fcf43c628ddc3",
+          "blob": "6964773a85eaa1822262126d6ed0200b7e312fcf"
+        },
+        {
+          "path": "analysis/fe24-radio-observability/byte65-rate-response-20261128.json",
+          "last_revision": "4b48b708e92b3e371b8c75d4d4b77d5dc5b13ff2",
+          "blob": "241cccd4c947952ae3a1ee707192e0f680f0c1fa"
+        }
+      ],
+      "held_out_all_report_p90_error_ms": {"paired": 0.284, "edge": 0.472},
+      "mean_delay_slope_change_ms_per_second_for_160_ppm": {"paired": 0.21695, "edge": 0.17345}
+    },
+    {
+      "id": "fe24-byte65-counterfactual",
+      "date": "2026-11-28",
+      "name": "Historical 16 and 64 ppm byte-65 feedback model with portable input",
+      "evidence_kind": "offline counterfactual",
+      "archive": "FEEDBACK.md#test-and-replay-the-rate-response",
+      "generator": "methods/byte65_replay.py",
+      "fixture": "examples/byte65-replay-input.json",
+      "provenance": [
+        {
+          "path": "analysis/fe24-radio-observability/byte65_feedback_replay.py",
+          "last_revision": "4b48b708e92b3e371b8c75d4d4b77d5dc5b13ff2",
+          "blob": "8e5855ff58053b71833e80aeb162cea71e5f11cf"
+        },
+        {
+          "path": "analysis/fe24-radio-observability/byte65-feedback-replay-20261128.json",
+          "last_revision": "4b48b708e92b3e371b8c75d4d4b77d5dc5b13ff2",
+          "blob": "4d546decbdcf0b1d6974c8e6ca7eeaf1ed4d72f9",
+          "exact_copy": "examples/byte65-replay-expected.json"
+        }
+      ]
+    },
+    {
+      "id": "fe24-constant-rate-cross-start",
+      "date": "2026-11-28",
+      "name": "Constant-rate replay across two mixed starts and an idle control",
+      "evidence_kind": "offline counterfactual",
+      "archive": "FEEDBACK.md#negative-controls-that-narrowed-the-design",
+      "provenance": [
+        {
+          "path": "analysis/fe24-clock-feedback/cross-start-replay-20261128.json",
+          "last_revision": "e53e44f87d56d39300b6b9bb13fc94d37f3901e2",
+          "blob": "d7de4c90206cd5c6083b5cb1943f95105f75731c",
+          "exact_copy": "examples/fe24-constant-rate-cross-start.json"
+        }
+      ]
+    },
+    {
+      "id": "fe24-rx-pacing-repeatability",
+      "date": "2026-11-28",
+      "name": "Read-notification pacing with real analog repeatability check",
+      "evidence_kind": "paired analog",
+      "archive": "FEEDBACK.md#negative-controls-that-narrowed-the-design",
+      "provenance": [
+        {
+          "path": "analysis/fe24-rx-paced/physical-repeatability-20261128.json",
+          "last_revision": "6de36a9f3e6e261a330bd228b7ec6147a83ae853",
+          "blob": "e3c06e8cfdf7349e41a01f6a41dff72b49831e43",
+          "exact_copy": "examples/byte65-rx-pacing-repeatability.json"
+        }
+      ]
+    },
+    {
+      "id": "fe24-wifi-traffic-bracket",
+      "date": "2026-11-28",
+      "name": "Same-association 5 GHz receive load control",
+      "evidence_kind": "paired analog",
+      "archive": "FEEDBACK.md#negative-controls-that-narrowed-the-design",
+      "provenance": [
+        {
+          "path": "analysis/fe24-radio-observability/wifi-traffic-20261128.json",
+          "last_revision": "a1efcfc00c06815a92c0d6a4fb2d685749592c46",
+          "blob": "826b3a4c2d5036c37d069fcdb5495d86aeee7657",
+          "exact_copy": "examples/fe24-wifi-traffic-bracket.json"
+        }
+      ]
     }
   ]
 }

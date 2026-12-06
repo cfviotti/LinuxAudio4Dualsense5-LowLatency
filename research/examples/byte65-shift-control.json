@@ -1,0 +1,36 @@
+{
+  "scope": "exploratory offline correlation check; no physical intervention",
+  "byte65_statistic": "preceding 8-second median, from the frozen comparison code",
+  "change_interval_seconds": 4,
+  "shift_null": "all circular shifts from 16 to n-16 seconds on the differenced byte series",
+  "limitations": [
+    "four-second differencing and shift interval were not preregistered",
+    "overlapping points and circular shifts are serially dependent",
+    "shift exceedance fraction is not a statistical p-value",
+    "result tests byte65 proxy, not all receiver-buffer models"
+  ],
+  "captures": [
+    {
+      "capture_directory": "20261128T064248Z-fe24-byte65-clock",
+      "matched_one_second_points": 161,
+      "differenced_points": 157,
+      "level_correlation": 0.759174,
+      "four_second_change_correlation": 0.338621,
+      "shifted_absolute_correlation_median": 0.20332,
+      "shifted_absolute_correlation_p95": 0.322503,
+      "fraction_allowed_shifts_at_least_as_large": 0.0,
+      "allowed_circular_shifts": 125
+    },
+    {
+      "capture_directory": "20261128T064720Z-fe24-byte65-fresh",
+      "matched_one_second_points": 171,
+      "differenced_points": 167,
+      "level_correlation": 0.778581,
+      "four_second_change_correlation": 0.425095,
+      "shifted_absolute_correlation_median": 0.290442,
+      "shifted_absolute_correlation_p95": 0.444588,
+      "fraction_allowed_shifts_at_least_as_large": 0.192593,
+      "allowed_circular_shifts": 135
+    }
+  ]
+}

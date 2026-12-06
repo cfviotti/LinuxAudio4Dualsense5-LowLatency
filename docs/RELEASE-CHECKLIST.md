@@ -68,6 +68,9 @@ settings interface. The milestones below are part of the same release project.
   Match a stereo PCM copy independently and compare the paired delay over
   the same capture interval. Use the direct stereo calibration to check the
   channel orientation and retain its measured lag. [Capture guide](../research/CAPTURE-FORMAT.md)
+- Run the portable byte-65 scalar replay from a fresh checkout and compare
+  with the historical model result. Review the physical controls separately.
+  [Replay and interpretation](../research/FEEDBACK.md#test-and-replay-the-rate-response)
 - Compare latency and continuity on a shared capture clock with the final
   package's ordinary Bluetooth scan policy, using representative local and
   streamed game transitions. Report both absolute readings and paired delay

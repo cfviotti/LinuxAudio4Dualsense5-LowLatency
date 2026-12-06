@@ -1,0 +1,223 @@
+{
+  "scope": "Same-association Wi-Fi traffic diagnostic, separate from Stage 2.",
+  "capture_directory": "20261128T220626Z-fe24-wifi-traffic",
+  "frequency_mhz": 5805,
+  "phases": [
+    {
+      "adc_start_s": 6,
+      "rx_mib_per_s_median": 0.418,
+      "paired_two_second_range_ms": 4.88,
+      "score": {
+        "target_s": 84,
+        "first_adc_s": 6,
+        "settle_s": 0,
+        "startup_windows_excluded_from_latency": 0,
+        "first_content_before_first_anchor": "unverified",
+        "single_domain": true,
+        "strictly_ordered": true,
+        "invalid_anchors": 0,
+        "domain_count": 1,
+        "coverage_s": 84,
+        "adc_longest_contiguous_s": 84,
+        "adc_segments": 1,
+        "scored_s": 84,
+        "longest_contiguous_s": 84,
+        "matched_segments": 1,
+        "timed_s": 84,
+        "timed_longest_contiguous_s": 84,
+        "timed_segments": 1,
+        "full_adc_span": true,
+        "full_matched_coverage": true,
+        "full_timed_coverage": true,
+        "observed_windows": 335,
+        "matched_windows": 335,
+        "paired_windows": 335,
+        "deck_ms": {
+          "median": 72.37,
+          "p90": 72.63,
+          "n": 335
+        },
+        "edge_ms": {
+          "median": 77.63,
+          "p90": 79.93,
+          "n": 335
+        },
+        "added_ms": {
+          "median": 5.38,
+          "p90": 7.38,
+          "n": 335
+        },
+        "added_same_pairs_ms": {
+          "median": 5.38,
+          "p90": 7.38,
+          "n": 335
+        },
+        "uncertainty_ms": {
+          "median": 1.39,
+          "p90": 1.65,
+          "n": 335
+        },
+        "edge_only_clusters": 0,
+        "edge_only_onsets_s": [],
+        "edge_only_adc_onsets_s": [],
+        "edge_only_intervals_s": [],
+        "unresolved_event_windows": 0,
+        "shared_event_annotations": 0,
+        "malformed_edge_events": 0,
+        "unanchored_windows": 0,
+        "percentile_scope": "complete windows wholly inside first 84 ADC seconds; descriptive unless coverage is full",
+        "event_scope": "paired waveform annotations; not an audible-click or physical-cause diagnosis"
+      }
+    },
+    {
+      "adc_start_s": 100,
+      "rx_mib_per_s_median": 4.567,
+      "paired_two_second_range_ms": 4.13,
+      "score": {
+        "target_s": 84,
+        "first_adc_s": 100,
+        "settle_s": 0,
+        "startup_windows_excluded_from_latency": 0,
+        "first_content_before_first_anchor": "unverified",
+        "single_domain": true,
+        "strictly_ordered": true,
+        "invalid_anchors": 0,
+        "domain_count": 1,
+        "coverage_s": 84,
+        "adc_longest_contiguous_s": 84,
+        "adc_segments": 1,
+        "scored_s": 84,
+        "longest_contiguous_s": 84,
+        "matched_segments": 1,
+        "timed_s": 84,
+        "timed_longest_contiguous_s": 84,
+        "timed_segments": 1,
+        "full_adc_span": true,
+        "full_matched_coverage": true,
+        "full_timed_coverage": true,
+        "observed_windows": 335,
+        "matched_windows": 335,
+        "paired_windows": 335,
+        "deck_ms": {
+          "median": 72.29,
+          "p90": 72.57,
+          "n": 335
+        },
+        "edge_ms": {
+          "median": 77.63,
+          "p90": 79.32,
+          "n": 335
+        },
+        "added_ms": {
+          "median": 5.38,
+          "p90": 7.12,
+          "n": 335
+        },
+        "added_same_pairs_ms": {
+          "median": 5.38,
+          "p90": 7.12,
+          "n": 335
+        },
+        "uncertainty_ms": {
+          "median": 1.43,
+          "p90": 1.64,
+          "n": 335
+        },
+        "edge_only_clusters": 0,
+        "edge_only_onsets_s": [],
+        "edge_only_adc_onsets_s": [],
+        "edge_only_intervals_s": [],
+        "unresolved_event_windows": 0,
+        "shared_event_annotations": 0,
+        "malformed_edge_events": 0,
+        "unanchored_windows": 0,
+        "percentile_scope": "complete windows wholly inside first 84 ADC seconds; descriptive unless coverage is full",
+        "event_scope": "paired waveform annotations; not an audible-click or physical-cause diagnosis"
+      }
+    },
+    {
+      "adc_start_s": 194,
+      "rx_mib_per_s_median": 0.409,
+      "paired_two_second_range_ms": 4,
+      "score": {
+        "target_s": 84,
+        "first_adc_s": 194,
+        "settle_s": 0,
+        "startup_windows_excluded_from_latency": 0,
+        "first_content_before_first_anchor": "unverified",
+        "single_domain": true,
+        "strictly_ordered": true,
+        "invalid_anchors": 0,
+        "domain_count": 1,
+        "coverage_s": 84,
+        "adc_longest_contiguous_s": 84,
+        "adc_segments": 1,
+        "scored_s": 84,
+        "longest_contiguous_s": 84,
+        "matched_segments": 1,
+        "timed_s": 84,
+        "timed_longest_contiguous_s": 84,
+        "timed_segments": 1,
+        "full_adc_span": true,
+        "full_matched_coverage": true,
+        "full_timed_coverage": true,
+        "observed_windows": 335,
+        "matched_windows": 335,
+        "paired_windows": 335,
+        "deck_ms": {
+          "median": 72.4,
+          "p90": 72.63,
+          "n": 335
+        },
+        "edge_ms": {
+          "median": 77.45,
+          "p90": 79.37,
+          "n": 335
+        },
+        "added_ms": {
+          "median": 4.88,
+          "p90": 7.12,
+          "n": 335
+        },
+        "added_same_pairs_ms": {
+          "median": 4.88,
+          "p90": 7.12,
+          "n": 335
+        },
+        "uncertainty_ms": {
+          "median": 1.41,
+          "p90": 1.62,
+          "n": 335
+        },
+        "edge_only_clusters": 0,
+        "edge_only_onsets_s": [],
+        "edge_only_adc_onsets_s": [],
+        "edge_only_intervals_s": [],
+        "unresolved_event_windows": 0,
+        "shared_event_annotations": 0,
+        "malformed_edge_events": 0,
+        "unanchored_windows": 0,
+        "percentile_scope": "complete windows wholly inside first 84 ADC seconds; descriptive unless coverage is full",
+        "event_scope": "paired waveform annotations; not an audible-click or physical-cause diagnosis"
+      }
+    }
+  ],
+  "sender": {
+    "active_snapshots": 477,
+    "callback_frames": [
+      512
+    ],
+    "same_stream_and_reprime_generation": true
+  },
+  "raw_sha256": {
+    "teardown.json": "94a2355b92e4f5b81613ad40c0772989d0ce39fae3be990172241ef617e2b952",
+    "traffic.json": "80006d679309f0aae4c3d7df39925899b9888819da639d0e05ce5ddf7910cd98",
+    "analog/adc.f32le": "ae24a050c589f2f9be4492d6d4e5f85f364587203e46cecea230eb6ac25dda88",
+    "analog/adc.json": "4f16ea204487be9442c535f44d2ddb0360547ad06f5c06a1f600e9105bdd280d",
+    "analog/clocks.json": "bad0c450880fb68f91128a3434b59db21b5b127a5615b2780ace9258cc2b370f",
+    "analog/sender.json": "c6355e0577842dc4643eec75f3b728acf3810b0b72dab4ce747793c3497bdded",
+    "analog/source.pcm": "e1c1793d144a73ae6f8269b82cb0ae2d9104223bc2a76e6b193e33ad675a108a",
+    "analog/source-callbacks.jsonl": "ac060dd348cd32e69d44278224a764aecd249eabf2622af8e7e9d026afc873d0",
+    "analog/windows.json": "cfd18a8ddbc090b925479fea75d76b2c3a29bf683b14ffd4c33368da5bdc2b07"
+  }
+}

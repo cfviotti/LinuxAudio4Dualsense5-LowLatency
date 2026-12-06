@@ -1,0 +1,105 @@
+{
+  "scope": "Offline, timing only. Additive model excludes changes to matching and cuts.",
+  "inputs": {
+    "charged-mixed-prefix34": {
+      "receipt_sha256": "e4320a91cbddd3874f61cf65d19bbed50d916bb079748a2f126b7028fcd2d17b",
+      "raw_sha256": {
+        "mixed-transitions/windows.json": "e9342d65cf759f9cb7ba32c750cb58007dfdf51f2d5accb2670c235cd9de9f5c",
+        "mixed-transitions/stage2-summary.json": "a3a157e5ae318cfe3dc8abc7e03815ef975dc4c5044c3caf3e7651930b8b4830"
+      }
+    },
+    "prefix34-replication": {
+      "receipt_sha256": "a3726cc679dab0c448e2244b33cf16edfc5b0478cfb8a92937d75bb918044aef",
+      "raw_sha256": {
+        "mixed-transitions/windows.json": "a0ba939aa788ed02e95047534056c54fd7b1795d97d5dc0b991b5758241ece7d",
+        "mixed-transitions/stage2-summary.json": "671e62e494d63bcca6368245a1e619f4f618cdbf1a718fb97902d224748e81f6"
+      }
+    },
+    "prefix34-no-client": {
+      "receipt_sha256": "4af5b8b7954f4263a1a0f71078cca41cd00b05ff84b2f38b59d3162391935e3c",
+      "raw_sha256": {
+        "mixed-transitions/windows.json": "5c6560a20ffd40f7e07a11e53342607ca29f0c8ce43ede389aeb67a0babf84d9",
+        "mixed-transitions/stage2-summary.json": "b15b28c64aca6240ec3a91a048bbcfe79b7745c8b652e2c6be2b21e3ecee273f"
+      }
+    }
+  },
+  "sender_sha256": "05589fd92071c5b8ed13b2094370fbdeb488dcf1498ebd3326bcc8cad1b78b32",
+  "rate_calibration_receipt_sha256": "7e9546e6a9dd46ad96c4dbdd4596fe1cd039b1b767b2778d0add0f71ed9f0775",
+  "mean_slope_change_ms_per_s_per_160ppm": {
+    "edge_ms": 0.209346,
+    "delta_ms": 0.274582
+  },
+  "paired_16ppm_mean_slope_change_ms_per_s": 0.027458,
+  "largest_unchanged_rate_sham_slope_change_ms_per_s": 0.11382,
+  "cross_start_spread": {
+    "edge_ms": {
+      "maximum_ms": 2.91,
+      "max_at_adc_second": 51,
+      "p90_ms": 2.136,
+      "seconds_over_2_ms": 33,
+      "best_possible_common_pointwise_error_ms": 1.455
+    },
+    "delta_ms": {
+      "maximum_ms": 2.815,
+      "max_at_adc_second": 50,
+      "p90_ms": 2.1,
+      "seconds_over_2_ms": 23,
+      "best_possible_common_pointwise_error_ms": 1.4075
+    }
+  },
+  "offset_grid_ppm": {
+    "min": -25,
+    "max": 25,
+    "step": 0.25
+  },
+  "constant_rate_replays": {
+    "adc_6s_mixed": {
+      "offset_from_minus64_ppm": -2.0,
+      "worst_normalized_gate_ratio": 1.128,
+      "worst_gate": {
+        "capture": "prefix34-replication",
+        "phase_index": 1,
+        "metric": "edge_ms",
+        "shift_ms": 1.6921,
+        "limit_ms": 1.5
+      },
+      "offsets_with_all_timing_ratios_at_most_one": 0
+    },
+    "adc_6s_including_control": {
+      "offset_from_minus64_ppm": -2.0,
+      "worst_normalized_gate_ratio": 1.128,
+      "worst_gate": {
+        "capture": "prefix34-replication",
+        "phase_index": 1,
+        "metric": "edge_ms",
+        "shift_ms": 1.6921,
+        "limit_ms": 1.5
+      },
+      "offsets_with_all_timing_ratios_at_most_one": 0
+    },
+    "adc_36s_mixed": {
+      "offset_from_minus64_ppm": -2.25,
+      "worst_normalized_gate_ratio": 1.1259,
+      "worst_gate": {
+        "capture": "prefix34-replication",
+        "phase_index": 1,
+        "metric": "edge_ms",
+        "shift_ms": 1.6888,
+        "limit_ms": 1.5
+      },
+      "offsets_with_all_timing_ratios_at_most_one": 0
+    },
+    "adc_36s_including_control": {
+      "offset_from_minus64_ppm": -2.25,
+      "worst_normalized_gate_ratio": 1.1259,
+      "worst_gate": {
+        "capture": "prefix34-replication",
+        "phase_index": 1,
+        "metric": "edge_ms",
+        "shift_ms": 1.6888,
+        "limit_ms": 1.5
+      },
+      "offsets_with_all_timing_ratios_at_most_one": 0
+    }
+  }
+}

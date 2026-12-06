@@ -1,0 +1,164 @@
+{
+  "scope": "Counterfactual medians using one-second points and assumed 1 s lag. No qualification.",
+  "capture_directory": "20261128T223717Z-fe24-byte65-mixed-holdout",
+  "gain_ms_per_s_for_160_ppm": {
+    "no_actuation": [
+      0,
+      0
+    ],
+    "direct_mean": [
+      0.21695,
+      0.17345
+    ],
+    "weakest_paired_pivot": [
+      0.04176,
+      0.05017
+    ]
+  },
+  "scenarios": [
+    {
+      "gain": "no_actuation",
+      "slew_ppm_every_two_s": 16,
+      "phases": [
+        {
+          "condition": "baseline",
+          "points": 29,
+          "paired_median_ms": 4.75,
+          "edge_median_ms": 76.9
+        },
+        {
+          "condition": "128 requested",
+          "points": 29,
+          "paired_median_ms": 3.88,
+          "edge_median_ms": 76.15
+        },
+        {
+          "condition": "after 128",
+          "points": 29,
+          "paired_median_ms": 7.0,
+          "edge_median_ms": 79.12
+        }
+      ]
+    },
+    {
+      "gain": "no_actuation",
+      "slew_ppm_every_two_s": 64,
+      "phases": [
+        {
+          "condition": "baseline",
+          "points": 29,
+          "paired_median_ms": 4.75,
+          "edge_median_ms": 76.9
+        },
+        {
+          "condition": "128 requested",
+          "points": 29,
+          "paired_median_ms": 3.88,
+          "edge_median_ms": 76.15
+        },
+        {
+          "condition": "after 128",
+          "points": 29,
+          "paired_median_ms": 7.0,
+          "edge_median_ms": 79.12
+        }
+      ]
+    },
+    {
+      "gain": "direct_mean",
+      "slew_ppm_every_two_s": 16,
+      "phases": [
+        {
+          "condition": "baseline",
+          "points": 29,
+          "paired_median_ms": 3.73,
+          "edge_median_ms": 76.085
+        },
+        {
+          "condition": "128 requested",
+          "points": 29,
+          "paired_median_ms": 3.88,
+          "edge_median_ms": 76.15
+        },
+        {
+          "condition": "after 128",
+          "points": 29,
+          "paired_median_ms": 5.124,
+          "edge_median_ms": 77.584
+        }
+      ]
+    },
+    {
+      "gain": "direct_mean",
+      "slew_ppm_every_two_s": 64,
+      "phases": [
+        {
+          "condition": "baseline",
+          "points": 29,
+          "paired_median_ms": 3.323,
+          "edge_median_ms": 75.759
+        },
+        {
+          "condition": "128 requested",
+          "points": 29,
+          "paired_median_ms": 4.625,
+          "edge_median_ms": 76.772
+        },
+        {
+          "condition": "after 128",
+          "points": 29,
+          "paired_median_ms": 4.078,
+          "edge_median_ms": 76.748
+        }
+      ]
+    },
+    {
+      "gain": "weakest_paired_pivot",
+      "slew_ppm_every_two_s": 16,
+      "phases": [
+        {
+          "condition": "baseline",
+          "points": 29,
+          "paired_median_ms": 4.55,
+          "edge_median_ms": 76.659
+        },
+        {
+          "condition": "128 requested",
+          "points": 29,
+          "paired_median_ms": 3.73,
+          "edge_median_ms": 75.969
+        },
+        {
+          "condition": "after 128",
+          "points": 29,
+          "paired_median_ms": 6.605,
+          "edge_median_ms": 78.592
+        }
+      ]
+    },
+    {
+      "gain": "weakest_paired_pivot",
+      "slew_ppm_every_two_s": 64,
+      "phases": [
+        {
+          "condition": "baseline",
+          "points": 29,
+          "paired_median_ms": 4.441,
+          "edge_median_ms": 76.529
+        },
+        {
+          "condition": "128 requested",
+          "points": 29,
+          "paired_median_ms": 3.917,
+          "edge_median_ms": 76.195
+        },
+        {
+          "condition": "after 128",
+          "points": 29,
+          "paired_median_ms": 6.54,
+          "edge_median_ms": 78.507
+        }
+      ]
+    }
+  ]
+}
