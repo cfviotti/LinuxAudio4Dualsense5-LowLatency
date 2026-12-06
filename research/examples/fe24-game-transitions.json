@@ -1,0 +1,222 @@
+{
+  "example": "FE24 historical game-transition aggregates",
+  "date": "2026-11-29",
+  "condition": "Steam Deck Gaming Mode with fixed stereo Program probe and one Windows stereo ADC",
+  "sender_sha256": "7a2f3fa69264e6a11a713176b89a2ebd353aa2c8f2df7ffdd41b35e31b934b72",
+  "measurement_limit": "Individual estimates include the recorder timing reference. Paired values start on the Deck and exclude PC encoding, network and interactive input.",
+  "provenance": [
+    {
+      "path": "notes/fe24-final-qualification-20261129.md",
+      "last_revision": "b5ea1dd950e72eb03d00890b18e1798cfb181a08",
+      "blob": "fa5a911eaddb3cba6071ecd6377c858fd2b557f8"
+    },
+    {
+      "path": "notes/current-state.md",
+      "last_revision": "84d603920c357aad5032ee91d167cb92078a8899",
+      "blob": "0f6c4b3704f6f1853182008884b216657a7ae21c"
+    }
+  ],
+  "runs": [
+    {
+      "id": "20261129T013840Z-fe24-stage3-games/sonic",
+      "game": "Sonic Mania",
+      "route": "local",
+      "phases": [
+        {
+          "phase": "before",
+          "client_frames": null,
+          "edge_callback_frames": 512,
+          "scored_seconds": 30,
+          "matched_pairs": 119,
+          "detected_edge_only_interruptions": 0,
+          "deck_ms": {
+            "median": 73.13,
+            "p90": 73.32
+          },
+          "edge_ms": {
+            "median": 77.99,
+            "p90": 79.51
+          },
+          "edge_minus_deck_ms": {
+            "median": 4.75,
+            "p90": 6.25
+          }
+        },
+        {
+          "phase": "active",
+          "client_frames": 256,
+          "edge_callback_frames": 512,
+          "scored_seconds": 30,
+          "matched_pairs": 119,
+          "detected_edge_only_interruptions": 0,
+          "deck_ms": {
+            "median": 73.12,
+            "p90": 73.26
+          },
+          "edge_ms": {
+            "median": 78.76,
+            "p90": 78.98
+          },
+          "edge_minus_deck_ms": {
+            "median": 5.62,
+            "p90": 5.75
+          }
+        },
+        {
+          "phase": "after",
+          "client_frames": null,
+          "edge_callback_frames": 512,
+          "scored_seconds": 30,
+          "matched_pairs": 119,
+          "detected_edge_only_interruptions": 0,
+          "deck_ms": {
+            "median": 73.16,
+            "p90": 73.38
+          },
+          "edge_ms": {
+            "median": 78.64,
+            "p90": 78.99
+          },
+          "edge_minus_deck_ms": {
+            "median": 5.5,
+            "p90": 5.75
+          }
+        }
+      ]
+    },
+    {
+      "id": "20261129T015219Z-fe24-stage3-re4-timing",
+      "game": "Resident Evil 4",
+      "route": "local",
+      "phases": [
+        {
+          "phase": "before",
+          "client_frames": null,
+          "edge_callback_frames": 512,
+          "scored_seconds": 30,
+          "matched_pairs": 119,
+          "detected_edge_only_interruptions": 0,
+          "deck_ms": {
+            "median": 73.29,
+            "p90": 73.66
+          },
+          "edge_ms": {
+            "median": 77.32,
+            "p90": 79.3
+          },
+          "edge_minus_deck_ms": {
+            "median": 3.88,
+            "p90": 5.62
+          }
+        },
+        {
+          "phase": "active",
+          "client_frames": 256,
+          "edge_callback_frames": 512,
+          "scored_seconds": 30,
+          "matched_pairs": 119,
+          "detected_edge_only_interruptions": 0,
+          "deck_ms": {
+            "median": 73.09,
+            "p90": 73.39
+          },
+          "edge_ms": {
+            "median": 77.74,
+            "p90": 78.09
+          },
+          "edge_minus_deck_ms": {
+            "median": 4.5,
+            "p90": 5.12
+          }
+        },
+        {
+          "phase": "after",
+          "client_frames": null,
+          "edge_callback_frames": 512,
+          "scored_seconds": 30,
+          "matched_pairs": 119,
+          "detected_edge_only_interruptions": 0,
+          "deck_ms": {
+            "median": 73.05,
+            "p90": 73.28
+          },
+          "edge_ms": {
+            "median": 77.53,
+            "p90": 77.74
+          },
+          "edge_minus_deck_ms": {
+            "median": 4.38,
+            "p90": 5.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "20261129T024734Z-fe24-stage3-re4-remote-play",
+      "game": "Resident Evil 4",
+      "route": "Steam Remote Play",
+      "phases": [
+        {
+          "phase": "before",
+          "client_frames": null,
+          "edge_callback_frames": 512,
+          "scored_seconds": 30,
+          "matched_pairs": 119,
+          "detected_edge_only_interruptions": 0,
+          "deck_ms": {
+            "median": 72.85,
+            "p90": 73.06
+          },
+          "edge_ms": {
+            "median": 78.03,
+            "p90": 78.4
+          },
+          "edge_minus_deck_ms": {
+            "median": 5.12,
+            "p90": 5.5
+          }
+        },
+        {
+          "phase": "active",
+          "client_frames": 960,
+          "edge_callback_frames": 512,
+          "scored_seconds": 30,
+          "matched_pairs": 119,
+          "detected_edge_only_interruptions": 0,
+          "deck_ms": {
+            "median": 73.09,
+            "p90": 73.25
+          },
+          "edge_ms": {
+            "median": 78.54,
+            "p90": 79.02
+          },
+          "edge_minus_deck_ms": {
+            "median": 5.38,
+            "p90": 6.0
+          }
+        },
+        {
+          "phase": "after",
+          "client_frames": null,
+          "edge_callback_frames": 512,
+          "scored_seconds": 30,
+          "matched_pairs": 119,
+          "detected_edge_only_interruptions": 0,
+          "deck_ms": {
+            "median": 73.01,
+            "p90": 73.42
+          },
+          "edge_ms": {
+            "median": 78.58,
+            "p90": 78.9
+          },
+          "edge_minus_deck_ms": {
+            "median": 5.5,
+            "p90": 5.75
+          }
+        }
+      ]
+    }
+  ]
+}

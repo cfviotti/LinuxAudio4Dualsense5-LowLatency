@@ -316,6 +316,185 @@
         -79.94,
         -80.0
       ]
+    },
+    {
+      "id": "neo-subjective-rhythm-taps",
+      "date": "2026-11-10",
+      "name": "Tap phase through Neo and Deck speakers",
+      "evidence_kind": "assisted human timing",
+      "archive": "MEASUREMENT-HISTORY.md#listening-and-tapping",
+      "provenance": [
+        {
+          "path": "notes/rhythm-tap-physical-comparison-20261110.md",
+          "last_revision": "d1083084f54f469dd4a735294dc4a6287815765a",
+          "blob": "35ca4a5d522950f0bce743d4c48105640138f850"
+        }
+      ],
+      "source_snapshot": "archive/README.md#rhythm-tap-v4",
+      "snapshot_provenance": [
+        {
+          "path": "analysis/rhythm-tap-v4/README.md",
+          "last_revision": "c334b8749275547554cf928efd40a1b17f5e8e1d",
+          "blob": "91ed2aea11d95cbdfde4e1d1a0762698aab6b249"
+        },
+        {
+          "path": "analysis/rhythm-tap-v4/app.js",
+          "last_revision": "46af8f09bf6f67003b3ded7dba360f8fc7ce6b73",
+          "blob": "75479fffab6cdceef7c4d0f550fc791a72132e1a"
+        },
+        {
+          "path": "analysis/rhythm-tap-v4/index.html",
+          "last_revision": "c334b8749275547554cf928efd40a1b17f5e8e1d",
+          "blob": "3a579fe328fb455dcc211511faa69b4853ff65e0"
+        },
+        {
+          "path": "analysis/rhythm-tap-v4/serve.py",
+          "last_revision": "46af8f09bf6f67003b3ded7dba360f8fc7ce6b73",
+          "blob": "321e00cd9adf9da7eeaef73c7a9f34cb1eb7f47b"
+        },
+        {
+          "path": "analysis/rhythm-tap-v4/style.css",
+          "last_revision": "46af8f09bf6f67003b3ded7dba360f8fc7ce6b73",
+          "blob": "1953ab00ec4d5b29f3f18e13c2f0f6840e5e32d6"
+        },
+        {
+          "path": "analysis/rhythm-tap-v4/test_rhythm.py",
+          "last_revision": "46af8f09bf6f67003b3ded7dba360f8fc7ce6b73",
+          "blob": "8ff7ead8e3421c1cf6a396d08d9bd8540c6c33d1"
+        },
+        {
+          "path": "analysis/edge-input-observer-press/observer.py",
+          "last_revision": "d1dda7b697707d616257fd5232e2b4413d352d49",
+          "blob": "fab67f9cd843885f53fcf8578771b67e8f332ec4"
+        }
+      ],
+      "median_tap_phase_ms": {
+        "edge": 102.6,
+        "speakers": 73.82
+      },
+      "interpretation": "An ordered comparison of taps against software beats, not jack or Bluetooth path latency."
+    },
+    {
+      "id": "fe24-game-transition-timing",
+      "date": "2026-11-29",
+      "name": "Local and streamed game transitions on the FE24 sender",
+      "evidence_kind": "paired analog and host callbacks",
+      "archive": "MEASUREMENT-HISTORY.md#following-a-game-launch-and-exit",
+      "provenance": [
+        {
+          "path": "notes/fe24-final-qualification-20261129.md",
+          "last_revision": "b5ea1dd950e72eb03d00890b18e1798cfb181a08",
+          "blob": "fa5a911eaddb3cba6071ecd6377c858fd2b557f8"
+        },
+        {
+          "path": "notes/current-state.md",
+          "last_revision": "84d603920c357aad5032ee91d167cb92078a8899",
+          "blob": "0f6c4b3704f6f1853182008884b216657a7ae21c"
+        }
+      ],
+      "example": "examples/fe24-game-transitions.json"
+    },
+    {
+      "id": "vds-audio-feed-drain-phase",
+      "date": "2026-11-10",
+      "name": "vDS drain and phase pacing physical bracket",
+      "evidence_kind": "paired analog and host queue observations",
+      "archive": "ALTERNATE-PATHS.md#vds-audio-component",
+      "provenance": [
+        {
+          "path": "notes/vds-drain-phase-physical-dcd-20261110.md",
+          "last_revision": "d160fb02315f5fc1fdc6a57c32779d43f941e820",
+          "blob": "f8bdf57477973205c9ef5f2496ad2dc9fa05be21"
+        },
+        {
+          "path": "notes/vds-phase-gate-reassessment-20261110.md",
+          "last_revision": "b844ab867c93bb3c32f693e367a302cea700836b",
+          "blob": "036e8a4704432084df611490baaa20be66261a6e"
+        }
+      ],
+      "snapshot_provenance": [
+        {
+          "path": "analysis/vds-feed-freshness-lab/feed_freshness.hh",
+          "last_revision": "4f8b997ef042f4e80d7ab977cc2746f64ce5884a",
+          "blob": "cc8a774a6992e6d2a708c04b778c368b14a95c3d"
+        },
+        {
+          "path": "analysis/vds-feed-freshness-lab/test_policy.cpp",
+          "last_revision": "4f8b997ef042f4e80d7ab977cc2746f64ce5884a",
+          "blob": "2ffbe093278eb2ecd891426a71b99ab8d92d4116"
+        }
+      ],
+      "edge_minus_deck_medians_ms": [
+        149.521,
+        77.604,
+        162.104
+      ],
+      "stable_measurement": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "id": "neo-v0-line-in",
+      "date": "2026-11-11",
+      "name": "Neo V0 first install, successful paired capture and detector limits",
+      "evidence_kind": "physical and synthetic",
+      "archive": "ALTERNATE-PATHS.md#the-first-integrated-neo-service",
+      "provenance": [
+        {
+          "path": "notes/integrated-neo-process-ownership-source-20261110.md",
+          "last_revision": "c881423aca02e45a32e347898a91213420222c9e",
+          "blob": "2f38e137eea8203c5e576da07092b9ab1485a966"
+        },
+        {
+          "path": "notes/v0-first-live-install-check-20261111.md",
+          "last_revision": "2b01c1f3b0f8c7a380b78577f6a389a9eeff911a",
+          "blob": "cee245c42851f8271fb3aa628fcbc5861a92ce70"
+        },
+        {
+          "path": "notes/v0-host-windows-paired-real-20261111.md",
+          "last_revision": "daf086a3fd9e99a3f5d80ad23f8a60af6bd43f5c",
+          "blob": "02350260def85a37c55d3ae53a17ef34f958acac"
+        },
+        {
+          "path": "notes/v0-24-second-continuity-independent-20261111.md",
+          "last_revision": "2ba5eeb08ba15cbd9aee02b4e2ed599ad8ed4ad7",
+          "blob": "11a2d698d5fa7213bc8aac0cf8eb9589b21d3828"
+        }
+      ],
+      "edge_minus_deck_median_ms": 52.404,
+      "matched_windows": 23
+    },
+    {
+      "id": "stock-edge-single-slot-30",
+      "date": "2026-11-12",
+      "name": "Stock LinuxAudio Edge with exactly one control slot changed",
+      "evidence_kind": "paired analog and pinned-source comparison",
+      "archive": "ALTERNATE-PATHS.md#upstream-with-a-single-control-byte-change",
+      "provenance": [
+        {
+          "path": "notes/stock-edge-single-slot-fe30-physical-bracket-20261112.md",
+          "last_revision": "6d6558a573e8102feda4db14558d399e1097218c",
+          "blob": "b44e4a2e15b06d00e246e7378d81289d9a6284c1"
+        },
+        {
+          "path": "notes/stock-edge-single-slot-fe30-bracket-aggregates-20261112.json",
+          "last_revision": "6d6558a573e8102feda4db14558d399e1097218c",
+          "blob": "5d3692155d29cda594ed113e83b91260f764de71"
+        }
+      ],
+      "generator": "methods/stock_edge.py",
+      "edge_minus_deck_medians_ms": [
+        65.465,
+        23.719,
+        55.578
+      ],
+      "low_energy_candidates_20ms": [
+        0,
+        4,
+        0
+      ]
     }
   ]
 }

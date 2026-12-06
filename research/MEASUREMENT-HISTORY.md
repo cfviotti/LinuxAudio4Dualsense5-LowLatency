@@ -1,0 +1,75 @@
+# How the latency measurements evolved
+
+## Listening and tapping
+
+Early listening found audible Edge output through several senders. It
+helped make crackling and loss of game input visible to the investigation.
+A later tapping prototype measured the phase of Cross presses against a
+metronome at 144 BPM. Four taps gave the listener time to settle. The
+fifth began each 30-second round. The browser scheduled the beats and
+the Deck's read-only evdev listener timestamped the button presses.
+
+On November 10, one ordered comparison gave a median phase of +102.60 ms
+over Edge headphones and +73.82 ms over the Deck speakers. Both rounds
+recorded 73 taps. The difference of medians was +28.78 ms in that
+comparison. Anticipation, different listening levels, browser scheduling
+and input delivery can all shift these numbers. At 144 BPM, timing wraps
+at about ±208 ms around each scheduled beat.
+
+An unblinded 10 → 8 → 10 → 8 ms Neo host-setting bracket gave median tap
+phases of +135.09, +88.56, +120.38 and +85.36 ms. The 8 ms profile also
+changed the buffer geometry. One faster pacing trial ended before any
+timing result because the listener heard immediate crackling.
+
+These observations helped rank follow-up experiments. The later Line In
+rig measured a different quantity, the electrical arrival of two
+simultaneously recorded signals. Do not pool the tapping and Line In
+results. [Archived tapping prototype](archive/analysis/rhythm-tap-v4/README.md)
+
+## Following a game launch and exit
+
+The final FE24 qualification kept the same known stereo Program probe
+for each before, active and after window. The test checked each game's
+actual PipeWire client frames and scoped any mute to the observed game
+streams. The Edge sender held 512 frames in all the timed conditions.
+The game conditions were Sonic Mania locally, Resident Evil 4 locally
+and Resident Evil 4 streamed to the Deck through Steam Remote Play.
+
+| Condition | Active client frames | Before median / p90 added | Active median / p90 added | After median / p90 added |
+|---|---:|---:|---:|---:|
+| Sonic Mania | 256 | 4.75 / 6.25 ms | 5.62 / 5.75 ms | 5.50 / 5.75 ms |
+| Resident Evil 4 | 256 | 3.88 / 5.62 ms | 4.50 / 5.12 ms | 4.38 / 5.00 ms |
+| Resident Evil 4, Steam Remote Play | 960 | 5.12 / 5.50 ms | 5.38 / 6.00 ms | 5.50 / 5.75 ms |
+
+Each 30-second window retained 119 timed pairs with zero detected
+Edge-only interruptions. In the Remote Play run, the median individual
+Edge reading rose 0.55 ms from before to after and the paired median
+rose 0.38 ms. The test starts with playback on the Deck. It measures
+neither interactive input timing nor video and audio transit from the
+host PC. Separate unmuted game checks had limited analyzable coverage.
+The [game-transition example](examples/fe24-game-transitions.json) includes
+both individual jack readings and the paired values.
+
+## Why the individual jack numbers moved
+
+The earlier continuous probe timed each jack against the source queue.
+A two-source test used a common release marker and included wait time
+before each audio callback. Recorder settings moved the individual
+estimates as well.
+
+| Final FE24 recorder comparison | Deck median / p90 | Edge median / p90 | Paired median / p90 |
+|---|---:|---:|---:|
+| Original shared-mode polling | 29.34 / 29.80 ms | 33.45 / 35.34 ms | 4.12 / 5.50 ms |
+| Experimental shared-mode event-driven | 28.94 / 29.18 ms | 33.92 / 34.93 ms | 5.00 / 5.88 ms |
+
+Each comparison retained 119 timed pairs over 30 seconds. In a separate
+exclusive-mode trial, reducing the recorder period from 30 to 10 ms
+moved both jack estimates about 19 ms earlier. The recording had a
+discontinuity and incomplete coverage. That trial could not separate
+buffering from the recorder's timestamp behavior.
+
+The paired estimate subtracts the two time points within each matched
+measurement on the same ADC. It is the strongest comparison available in
+this setup. A shared capture clock cannot calibrate its own analog input
+delay. The archived qualification found no detectable channel skew at
+one-sample resolution. [Recorder setup](RECORDER.md) · [Rig](RIG.md)

@@ -1,5 +1,9 @@
 # DualSense BT Speaker for Linux
 
+This page preserves the upstream README at the revision used for this fork.
+Its setup instructions and compatibility claims describe upstream.
+[Pinned upstream revision](https://github.com/GeorgLegato/LinuxAudio4Dualsense5/tree/54c543ad78e17dd957d71051a5950327c09bb499)
+
 **Use the PlayStation 5 DualSense controller's built-in speaker as a regular
 audio output device over Bluetooth — on Linux, with no cable.**
 
@@ -280,7 +284,7 @@ make
 
 If you have no Bluetooth or prefer a cable, there's a USB path too — over USB
 the DualSense is a normal 4-channel audio card, it just needs routing + a
-speaker-enable. See [`usb/`](usb/). (On Linux **6.17+/6.18+** the kernel handles
+speaker-enable. See [`usb/`](https://github.com/GeorgLegato/LinuxAudio4Dualsense5/tree/54c543ad78e17dd957d71051a5950327c09bb499/usb). (On Linux **6.17+/6.18+** the kernel handles
 the USB speaker/jack itself — see the section below — so this path is mostly
 needed only on older kernels.)
 
@@ -374,7 +378,7 @@ reverse_engineered/     the tools that cracked the BT protocol (see its README)
 - ✅ Voice-In: microphone as a recording device "DualSense BT Mic" (opt-in, full duplex)
 - ✅ Output switchable to the 3.5 mm headphone jack (`output = jack`, true stereo)
 - ✅ LED analyser: lightbar colour + player-LED VU follow the music (`leds = analyser`)
-- ✅ Handheld mode: stream the game to a phone (Moonlight), sound/input on the DualSense — [`handheld/`](handheld/)
+- ✅ Handheld mode: stream the game to a phone (Moonlight), sound/input on the DualSense — [`handheld/`](https://github.com/GeorgLegato/LinuxAudio4Dualsense5/tree/54c543ad78e17dd957d71051a5950327c09bb499/handheld)
 - ⚠️ A short start-up transient (speaker amp power-on pop) may remain
 
 ## Tested with
@@ -434,7 +438,7 @@ this project (AGPL-3.0). Huge thanks to all of them — this stands on their wor
 
 ## License
 
-**GNU AGPL-3.0** (see [LICENSE](LICENSE)) — chosen for compatibility with
+**GNU AGPL-3.0** (see [LICENSE](../LICENSE)) — chosen for compatibility with
 DS5_Bridge, whose protocol analysis this project builds on.
 
 ## Legal

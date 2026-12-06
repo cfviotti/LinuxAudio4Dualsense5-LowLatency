@@ -26,6 +26,8 @@ mask experiment could change labelled input traffic, but the first
 counter ignored a second microphone subtype. That made early claims
 about no mic packets too broad. Host transmit timing and digitally
 decoded packets also could not determine the sound emitted by the Edge.
+The intermediate tapping trials helped guide later measurements.
+[Listening and tapping](MEASUREMENT-HISTORY.md#listening-and-tapping)
 
 ## 2. Same-clock measurements and the FE control
 
@@ -90,6 +92,7 @@ observed. Its exact Sony-defined meaning remains open. The subsequent
 qualification exercised 128-, 256- and 1024-frame synthetic clients,
 local Sonic Mania, local Resident Evil 4, and a 960-frame Steam Remote
 Play stream.
+[Game transitions](MEASUREMENT-HISTORY.md#following-a-game-launch-and-exit)
 
 ## 4. Qualification and its limits
 
