@@ -1,0 +1,23 @@
+# Move from the research picker to the release package
+
+The local research picker combines several generations of sender builds.
+Two presets with the same FE can differ in the packet format, clock,
+startup behavior, gain and radio policy. Recreating a value in the new
+**Compact tuning lab** applies that value to the documented lab sender.
+A measurement from an older executable still belongs to that executable.
+
+| Old picker workflow | Release path and verification status |
+|---|---|
+| Final FE24 Feedback 512 | **Restore tested FE24** selects the sealed source recipe. Only the historical binary has the qualification results. The release build needs its own check. |
+| Final FE24 Lab | **Compact tuning lab** edits the whole recipe. It adds codec, packet pacing, polling, clock trim and telemetry cadence. The UI reads the sender's submitted settings when playback supplies fresh report data. |
+| Original, FE29 compact, FE23/24/25 timed, and earlier experimental presets | The archived build, configuration and hardware context identify each historical sender. The new editor can express some of those settings. The old profile IDs and binary catalog require a separate replay path. |
+| Advanced speaker, bass, LEDs, spectrum and microphone | **Optional playback and mic lab** supplies these controls. Speaker, bass and microphone may use the larger report. Hardware validation and ordinary game haptics remain separate checks. |
+| Live harness on the Bluetooth or USB jack | **Harness** runs one probe and draws separate Deck, Edge and paired-delay series. The release port uses the user-configured Windows Line In recorder. Revalidate timing with the new package before comparing old and new results. |
+| Quick Scan, multi-setting tests and newest-first log | **Sweeps** applies transient Bluetooth headphone recipes, displays the current capture, and writes per-arm receipts to disk. Exact historical diagnostics used their own fixtures and still require source review. |
+| Classic page scan hold and HCI diagnostics | The standard package uses ordinary SteamOS policy. The privilege setup, scoped scan experiment and its effect belong to the research archive. [Radio policy](../research/SYSTEM-POLICY.md) |
+| SteamOS output and normal controller input | Select **DualSense Edge headphones (BT-LL)** for controller audio. The user service monitors the jack and SteamOS owns the system output choice. Native USB remains a distinct device. |
+
+Stop playback in the old sender before starting the new one. Keep the
+old build and its saved settings available until the release package has
+passed its playback, reconnect and uninstall checks on the target Deck.
+Do not force two senders to drive the same Edge at once. [Install guide](INSTALL.md)

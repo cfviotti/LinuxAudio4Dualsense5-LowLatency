@@ -39,6 +39,7 @@ The installer targets the normal SteamOS user account. It uses stock
 HID access, PipeWire, BlueZ and the user's systemd session. The default
 leaves Bluetooth scanning under normal system control. Stop an older
 DualSense Bluetooth audio sender before installing this service.
+[Research picker migration](MIGRATION.md)
 
 The optional playback lab enables the controller speaker, audio-driven bass
 vibration, reactive LEDs, spectrum and an experimental controller microphone.

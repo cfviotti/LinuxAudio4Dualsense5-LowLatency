@@ -6,6 +6,7 @@ from itertools import product
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import threading
 import time
@@ -60,6 +61,31 @@ class Sweep:
         self.message = "Ready for a profile sweep"
         base = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
         self.out = base / "dualsense-edge-lowlatency" / "sweeps"
+        self._restore_recent()
+
+    def _restore_recent(self):
+        candidates = sorted(self.out.glob("*.json"), reverse=True)
+        for path in candidates:
+            if not re.fullmatch(r"[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}\.json", path.name):
+                continue
+            try:
+                if path.stat().st_size > 2 * 1024 * 1024:
+                    continue
+                receipt = json.loads(path.read_text())
+                arms = receipt.get("arms", [])
+                if not isinstance(arms, list) or len(arms) > MAX_ARMS:
+                    continue
+            except (OSError, ValueError, AttributeError):
+                continue
+            if not all(isinstance(row, dict) and {"number", "profile", "changes", "capture"} <= row.keys()
+                       for row in arms):
+                continue
+            self.run = path.stem
+            self.recent.extend(arms[-VISIBLE_RESULTS:])
+            self.index = len(arms)
+            self.total = receipt.get("total", self.index)
+            self.message = receipt.get("message") or "Recovered measurements from the previous service session."
+            return
 
     def active(self):
         with self.lock:
@@ -123,6 +149,7 @@ class Sweep:
 
     def _run(self, profiles, options):
         all_rows = []
+        receipt = {"capture_settings": options, "total": len(profiles), "arms": all_rows}
         message = "Sweep finished. Returning to the saved profile."
         path = self.out / (self.run + ".json")
         try:
@@ -139,7 +166,7 @@ class Sweep:
                 changes = {key: value for key, value in profile.items() if profiles[0][key] != value}
                 row = {"number": index, "profile": profile, "changes": changes, "capture": result}
                 all_rows.append(row)
-                atomic_write(path, json.dumps({"capture_settings": options, "arms": all_rows}, indent=2) + "\n")
+                atomic_write(path, json.dumps(receipt, indent=2) + "\n")
                 with self.lock:
                     self.recent.append(row)
                 if result["state"] == "error":
@@ -151,5 +178,10 @@ class Sweep:
             message = "Could not save the sweep results. Returning to the saved profile."
         finally:
             self.settings.set_trial()
+            if all_rows:
+                try:
+                    atomic_write(path, json.dumps(receipt | {"message": message}, indent=2) + "\n")
+                except OSError:
+                    message = "Could not save the final sweep receipt. Returning to the saved profile."
             with self.lock:
                 self.message = message
