@@ -64,6 +64,13 @@ The installer targets the normal SteamOS user account. It uses stock
 HID access, PipeWire, BlueZ and the user's systemd session. The default
 leaves Bluetooth scanning under normal system control.
 
+Playback checks that the selectable Edge output belongs to the current
+sender. If SteamOS cannot report outputs, the panel shows that it is
+checking. If two successful checks find that the output disappeared, the
+player reopens its sender with the current recipe. It leaves route and
+default-output decisions to SteamOS. This uses a per-stream property read
+through PipeWire's PulseAudio compatibility server. [PipeWire stream properties](https://docs.pipewire.org/page_man_pipewire_1.html) · [Sink property export](https://github.com/PipeWire/pipewire/blob/master/src/modules/module-protocol-pulse/pulse-server.c#L3467)
+
 **Diagnostics → Classic Bluetooth page scan** reports the built-in adapter's
 actual scan state when SteamOS exposes it. An optional Deck-only helper lets
 you pause page scan for a selected Edge headset. Everyday installation and

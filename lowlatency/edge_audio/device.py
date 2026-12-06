@@ -1,5 +1,6 @@
 """Bluetooth Edge discovery and bounded child-process cleanup."""
 
+import json
 import os
 from pathlib import Path
 import re
@@ -8,6 +9,7 @@ import subprocess
 HID_ID = '0005:0000054c:00000df2'
 MAC = re.compile(r'(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\Z')
 ADAPTER = re.compile(r'/org/bluez/hci[0-9]+\Z')
+SENDER_INSTANCE = 'edge.lowlatency.instance'
 
 
 class CleanupUnconfirmed(RuntimeError):
@@ -46,6 +48,21 @@ def connected_devices(sysroot=Path('/sys/class/hidraw')):
 def sinks():
     lines = command(['pactl', 'list', 'short', 'sinks']).splitlines()
     return {row.split('\t')[1] for row in lines if len(row.split('\t')) > 1}
+
+
+def sink_status(name, instance):
+    """Return presence of this sender's sink, or None if the query failed."""
+    try:
+        rows = json.loads(command(['pactl', '-f', 'json', 'list', 'sinks'], timeout=1))
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+    if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+        return None
+    matching = [row for row in rows if row.get('name') == name]
+    if len(matching) != 1:
+        return False
+    properties = matching[0].get('properties')
+    return properties.get(SENDER_INSTANCE) == instance if isinstance(properties, dict) else None
 
 
 def known_competing_writer():

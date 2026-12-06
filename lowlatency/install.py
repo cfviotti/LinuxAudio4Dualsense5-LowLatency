@@ -208,6 +208,13 @@ def preflight(directory, *, report=False):
         raise RuntimeError("Open the installer in your regular SteamOS session so its user services are reachable.")
     if probe(["pactl", "info"]) is None:
         raise RuntimeError("The session sound server is unavailable. Check SteamOS audio and retry.")
+    output_status = probe(["pactl", "-f", "json", "list", "sinks"])
+    try:
+        readable = isinstance(json.loads(output_status or "null"), list)
+    except ValueError:
+        readable = False
+    if not readable:
+        raise RuntimeError("The SteamOS session could not report output details through pactl. Retry after audio is ready.")
     if conflict := upstream_conflict():
         raise RuntimeError(f"The upstream Bluetooth service ({UPSTREAM_UNIT}) {conflict}. "
                            "Switch between senders using the existing-install section in docs/INSTALL.md.")

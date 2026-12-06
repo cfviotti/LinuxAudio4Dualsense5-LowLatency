@@ -16,7 +16,7 @@ import time
 import zlib
 
 from descriptor import report_shapes
-from device import connected_devices, known_competing_writer, sinks, stop_child
+from device import SENDER_INSTANCE, connected_devices, known_competing_writer, sink_status, sinks, stop_child
 from sender_state import StartupPrime, atomic_write, packet_snapshot
 from settings import BASS_FIELDS, FEATURES, FIELDS, MODES, TUNING_FIELDS, RevisionMismatch, Settings, editable, report_id
 
@@ -159,7 +159,7 @@ class Playback:
         result["confirmed_settings"] = confirmed_settings(result["confirmed"])
         result["age_ms"] = age if valid else None
         result["meter"] = meters(self.meter, packet, now) if valid else None
-        result["reprime_ready"] = (not busy and result["startup_primed"]
+        result["reprime_ready"] = (not busy and result["output_ready"] and result["startup_primed"]
                                    and self.reprime_available(result["confirmed"]))
         desired = self.config.desired()
         result["restart_ready"] = (result["output_ready"] and not desired["trial"]
@@ -266,7 +266,8 @@ class Playback:
         with self.lock:
             packet = packet_snapshot(self.stats)
             now = time.monotonic_ns() // 1_000_000
-            if (not self.info["startup_primed"] or self.pending_reprime or self.inflight_reprime
+            if (not self.info["output_ready"] or not self.info["startup_primed"]
+                    or self.pending_reprime or self.inflight_reprime
                     or not self.reprime_available(packet)
                     or type(packet.get("sample_ms")) is not int or not 0 <= now - packet["sample_ms"] <= 2500):
                 raise ValueError("Wait for the active sender to confirm playback and initial re-prime.")
@@ -320,6 +321,8 @@ class Playback:
                    EDGE_RESEARCH_PRESET_FILE=str(self.preset),
                    EDGE_AUDIO_TUNING_FILE=str(self.tuning), EDGE_PACKET_STATS_FILE=str(self.stats),
                    EDGE_AUDIO_REPRIME_FILE=str(self.reprime))
+        instance = "stream-" + secrets.token_hex(12)
+        props = [f'{SENDER_INSTANCE} = "{instance}"']
         if recipe["mode"] == "features":
             self.save_bass(recipe)
             env.update(EDGE_FEATURE_PICKER_NAMES="1", EDGE_AUDIO_ROUTE=recipe["route"],
@@ -331,10 +334,9 @@ class Playback:
                        EDGE_AUDIO_BASS_GAIN_TENTHS=str(recipe["bass_gain_tenths"]),
                        EDGE_AUDIO_FEATURE_TUNING_FILE=str(self.feature_tuning),
                        EDGE_AUDIO_METER_FILE=str(self.meter))
-            env.pop("PIPEWIRE_PROPS", None)
         else:
-            props = " ".join(f'{key} = "{SINK}"' for key in ("node.name", "node.description", "node.nick", "media.name"))
-            env["PIPEWIRE_PROPS"] = "{ " + props + " }"
+            props.extend(f'{key} = "{SINK}"' for key in ("node.name", "node.description", "node.nick", "media.name"))
+        env["PIPEWIRE_PROPS"] = "{ " + " ".join(props) + " }"
         if recipe["mode"] == "adjustable":
             env.update(EDGE_AUDIO_PHASE_PACING_US=str(recipe["phase_margin_us"]),
                        EDGE_AUDIO_COMPACT_PREFIX8=recipe["compact_prefix8"],
@@ -353,7 +355,7 @@ class Playback:
                                   "/dev/" + device, "--controller-address", address,
                                   "--headphone-volume", str(recipe["gain"]), "--volume-only-state"],
                                  env=env, stdin=subprocess.DEVNULL)
-        return child, prime
+        return child, prime, instance
 
     def rollback(self, failed, previous):
         if failed["trial"] or previous is None or failed["settings"] == previous:
@@ -376,9 +378,11 @@ class Playback:
         with self.lock:
             self.observed_controller = address
         next_check = retry_at = 0
-        output_available = False
+        output = None
+        seen_output = False
+        missing_checks = 0
         startup_deadline = 0
-        child = prime = active = jack = last_ready = None
+        child = prime = instance = active = jack = last_ready = None
         try:
             while not self.stop.is_set():
                 now = time.monotonic()
@@ -386,7 +390,10 @@ class Playback:
                     target, _, _ = self.wanted_controller(refresh=True)
                     if target != selected:
                         break
-                    output_available = child is not None and sink_name(active["settings"]) in sinks()
+                    if child is not None:
+                        output = sink_status(sink_name(active["settings"]), instance)
+                        seen_output = seen_output or output is True
+                        missing_checks = missing_checks + 1 if output is False else 0
                     next_check = now + 1
                 observed = read_jack(reader)
                 if observed is not None and observed != jack:
@@ -409,28 +416,34 @@ class Playback:
                         if not prime.done:
                             prime.match["codec_applied"] = int(recipe["codec"] == "low_delay")
                         changed = False
-                failed = child is not None and (
-                    child.poll() is not None or now >= startup_deadline and not output_available)
+                lost_output = seen_output and missing_checks >= 2
+                startup_failed = not seen_output and now >= startup_deadline and output is False
+                failed = child is not None and (child.poll() is not None or lost_output or startup_failed)
                 if child and (needs_jack or changed or restart or failed):
                     stop_child(child)
                     retry_at = now + (3 if failed else .25)
-                    if failed:
-                        restored = not (changed or restart) and self.rollback(active, last_ready)
+                    if lost_output:
+                        self.report("The Edge output disappeared. Reopening the sender.")
+                    elif failed:
+                        restored = not (changed or restart or needs_jack) and self.rollback(active, last_ready)
                         self.report("Audio output failed. Restored the last working profile." if restored else
                                     "Audio output failed to start or stopped. Retrying.")
-                    child = prime = active = None
-                    output_available = False
+                    child = prime = instance = active = None
+                    output = None
+                    seen_output = False
+                    missing_checks = 0
                 if needs_jack:
                     self.report("Waiting for headphones at the Edge jack")
                 elif child:
                     active = state
                     prime.poll()
-                    if prime.done:
+                    if output is True and prime.done:
                         self.process_reprime(active["settings"])
-                    if output_available and prime.done and not active["trial"]:
-                        last_ready = active["settings"]
-                    self.report("Output available" if output_available else "Starting audio output",
-                                active["settings"], ready=output_available, primed=prime.done,
+                        if not active["trial"]:
+                            last_ready = active["settings"]
+                    status = {True: "Output available", None: "Checking SteamOS audio output",
+                              False: "Checking for the missing Edge output" if seen_output else "Starting audio output"}
+                    self.report(status[output], active["settings"], ready=output is True, primed=prime.done,
                                 sender_generation=active["sender_generation"])
                 elif now >= retry_at:
                     if (report, (269 if report == 0x34 else 397) * 8) not in reports:
@@ -444,10 +457,11 @@ class Playback:
                         self.report("Another DualSense audio service is running")
                         retry_at = now + 2
                         continue
-                    child, prime = self.launch(device, address, recipe)
+                    child, prime, instance = self.launch(device, address, recipe)
                     active = state
                     self.report("Starting audio output", recipe)
                     startup_deadline = time.monotonic() + 12
+                    next_check = 0
         finally:
             try:
                 if child:

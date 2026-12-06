@@ -82,6 +82,14 @@ settings interface. The milestones below are part of the same release project.
 - Restart the active sender without editing the saved profile. Confirm
   it opens a new stream, rejects a duplicate request for the old
   generation, and leaves the saved profile and its revision intact.
+- In a disposable audio graph, confirm the sealed, adjustable and optional
+  senders expose their own selectable sink. Include the optional mic so its
+  source name is checked separately. Interrupt output listing once and
+  verify that an unknown readback does not restart the sender. Then remove
+  a confirmed sink while the child stays alive. Confirm recovery reaps the
+  old child before starting a new one, preserves the saved profile, and
+  refuses a different sink with the same name. Check that it does not move
+  an app or override the selected output during recovery.
 - Run a short sweep with a live Opus or telemetry change and a sender
   restart. Verify that only arms with stable matching readback produce
   comparison values and that the saved profile returns afterward.
