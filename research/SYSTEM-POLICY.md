@@ -1,5 +1,8 @@
 # Bluetooth scan policy and permissions
 
+For the separate historical HCI and UART timing observations, see
+[Transport diagnostics](TRANSPORT-DIAGNOSTICS.md).
+
 The standard SteamOS package is designed to leave Classic Bluetooth page
 scanning under system control. The Deck on which the setup was audited
 granted the logged-in user access to the Bluetooth Edge HID device with

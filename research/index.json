@@ -787,6 +787,94 @@
           "blob": "7f8c4e1521428ffdf673716e792ab6bebea5b776"
         }
       ]
+    },
+    {
+      "id": "fe28-receive-phase-shift",
+      "date": "2026-11-27",
+      "name": "Shift FE28 media start against an observed receive-gap pattern",
+      "evidence_kind": "paired analog and transport diagnostics",
+      "archive": "TRANSPORT-DIAGNOSTICS.md",
+      "provenance": [
+        {
+          "path": "analysis/fe28-transport-phase/README.md",
+          "last_revision": "84e28df84ebf354621a4668df297e863421ba9e4",
+          "blob": "b4b63bb4fdedd3564505bd8f309b48517122b872"
+        }
+      ]
+    },
+    {
+      "id": "fe28-hci-credit-observation",
+      "date": "2026-11-27",
+      "name": "Paired analog capture and bounded HCI credit counts",
+      "evidence_kind": "paired analog and transport diagnostics",
+      "archive": "TRANSPORT-DIAGNOSTICS.md",
+      "provenance": [
+        {
+          "path": "analysis/hci-root-metadata/README.md",
+          "last_revision": "553c1692dd23ee530c313b7ece205e980587eafe",
+          "blob": "74d5e4ea7aee306baa5999bfe529feb67b78fea9"
+        }
+      ]
+    },
+    {
+      "id": "fe24-windows-capture-transfer",
+      "date": "2026-11-28",
+      "name": "Live versus deferred Windows capture transport",
+      "evidence_kind": "paired analog and transport diagnostics",
+      "archive": "TRANSPORT-DIAGNOSTICS.md",
+      "provenance": [
+        {
+          "path": "analysis/fe24-windows-batch-transport/transport-bracket-20261128.json",
+          "last_revision": "439b788a7417bcc1c37a71ce176986308c2f8167",
+          "blob": "a26cf690e87005bc2fb7afbe2774121197fe6237"
+        }
+      ]
+    },
+    {
+      "id": "fe24-uart-handoff-phase",
+      "date": "2026-11-28",
+      "name": "Read-only UART counter phase during FE24 analog drift",
+      "evidence_kind": "paired analog and transport diagnostics",
+      "archive": "TRANSPORT-DIAGNOSTICS.md",
+      "provenance": [
+        {
+          "path": "analysis/fe24-uart-phase-observer/uart-phase-20261128.json",
+          "last_revision": "33a29ddfbdb99162a001f272110ed24c59eaf704",
+          "blob": "abf6a8fa443c87704b86b1a830a71aa8cb1c20ee"
+        },
+        {
+          "path": "analysis/deck-hci-uart-counter/sample.c",
+          "last_revision": "b2bcc1d355064afe0e016a6aed92afd5b9be9f11",
+          "blob": "d418c09442d9a8c8624a9c92c609fdc8f6b77bfe",
+          "exact_copy": "archive/analysis/deck-hci-uart-counter/sample.c"
+        },
+        {
+          "path": "analysis/fe24-uart-phase-observer/generate.py",
+          "last_revision": "4329a982e5343343b1c00a68c2faafef84def39a",
+          "blob": "38c38069657284d92d8ab5a8f1dbd5ea5bf72444",
+          "exact_copy": "archive/analysis/fe24-uart-phase-observer/generate.py"
+        },
+        {
+          "path": "analysis/fe24-uart-phase-observer/fixture.c",
+          "last_revision": "4329a982e5343343b1c00a68c2faafef84def39a",
+          "blob": "1e058733e2bfa5e92f4f4ea2b0bf19f2ee71b754",
+          "exact_copy": "archive/analysis/fe24-uart-phase-observer/fixture.c"
+        }
+      ]
+    },
+    {
+      "id": "fe24-uart-handoff-prefix34",
+      "date": "2026-11-28",
+      "name": "UART and analog phase with fixed compact byte 8 at 34",
+      "evidence_kind": "paired analog and transport diagnostics",
+      "archive": "TRANSPORT-DIAGNOSTICS.md",
+      "provenance": [
+        {
+          "path": "analysis/fe24-uart-phase-observer/uart-phase-prefix34-20261128.json",
+          "last_revision": "2a582dfc66fc2182303ffc21403df48319dca8cb",
+          "blob": "f35c25c8041f4cefc9c12091c9df708b15a2fc75"
+        }
+      ]
     }
   ]
 }
