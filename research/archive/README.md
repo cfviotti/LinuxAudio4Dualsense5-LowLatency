@@ -86,6 +86,50 @@ The helper does not move a stream. The full isolated graph used a separate
 container and is not reproduced by this fixture.
 [Observed routing and limits](../ALTERNATE-PATHS.md#reconnect-stream-routing-and-output-readiness)
 
+## Inline device magnitude audit
+
+The original [comparison](analysis/b-isolator-calibration/compare.py)
+uses the known source to align active excerpts in two Deck-only stereo
+WAVs. It rejects mismatched input hashes. The historical audio files
+remain private. The generated controls exercise the same comparison
+without those files using Python and NumPy.
+
+```sh
+python3 -B -m unittest discover -s research/archive/analysis/b-isolator-calibration
+```
+
+[Magnitude results and timing limits](../RIG-CALIBRATION.md#the-fixed-offset-remains-unmeasured)
+
+## Timing under capture noise
+
+The original [probe checker](analysis/windows-b-noise-resilient/probe.py)
+uses NumPy and the archived [branch diagnostics](analysis/windows-b-fanout/b_diagnostics.py).
+Provide the source as 16 seconds of stereo PCM16 at 48 kHz, with the probe
+on left and two silent seconds at each end. Give it paired 48 kHz captures
+of that source with the Edge on Windows left and Deck on right.
+
+```sh
+python3 -I -B research/archive/analysis/windows-b-noise-resilient/probe.py \
+  --source source.wav capture-a.wav capture-b.wav
+```
+
+The original WAVs remain private. The checker reports raw and filtered
+matches and a reversed-source control. [Historical interpretation](../RIG-CALIBRATION.md#timing-in-captures-rejected-for-noise)
+
+## First paired WASAPI source check
+
+The original [NumPy checker](analysis/windows-wasapi-independent/independent_pair.py)
+reads native float stereo WAV and cross-checks the source and host
+monitor. Its top-level command expects the original run's lengths and
+channel map. The captured inputs remain private. The generated checks
+exercise the matching and shared-insertion method without those inputs.
+
+```sh
+python3 -B research/archive/analysis/windows-wasapi-independent/test_independent_pair.py
+```
+
+[Observed analog and host results](../RIG-CALIBRATION.md#a-shared-gap-can-cancel-from-relative-timing)
+
 ## Stock LinuxAudio baselines
 
 From the fork's source checkout, use the unchanged upstream C that

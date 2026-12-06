@@ -62,6 +62,22 @@ also cover the exclusive-mode research measurements. Refer to
 [offline replay](CAPTURE-FORMAT.md) to analyze a saved WAV without the rig
 or to inspect the live stream and saved window formats.
 
+## Why the early recorder changed
+
+On November 10 the first quiet WASAPI trial returned stereo at 44.1 kHz
+with 32-bit float samples. It logged 219,618 frames in 498 packets, with
+a discontinuity only on packet zero and no later device-position gaps
+or QPC reversals. Two short DirectShow attempts requested stereo at
+48 kHz and 16-bit. They timed out at the 15-second readiness gate before
+either produced an accepted recording. The gate watched WAV growth and
+could not distinguish a slow writer from missing input. The guarded
+retry verified cleanup of its own writer and temporary output.
+
+The files that succeeded came from different times and stream formats.
+This established a usable WASAPI capture path and exposed a limitation in
+the older readiness check. It did not measure an API effect on capture
+gain or headset latency.
+
 ## Sweeps
 
 Use **Sweeps** to preview how many profiles a set of axes produces.

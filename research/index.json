@@ -304,7 +304,7 @@
       "date": "2026-11-10",
       "name": "Charger noise and Deck branch noise device control",
       "evidence_kind": "paired analog",
-      "archive": "RIG.md#power-noise-and-automated-wake",
+      "archive": "RIG-CALIBRATION.md#charger-connection-and-inline-device",
       "provenance": [
         {
           "path": "notes/deck-charger-b-harness-automation-limit-20261110.md",
@@ -315,6 +315,11 @@
           "path": "notes/windows-b-existing-noise-device-ac-live-20261110.md",
           "last_revision": "532488f4c7c871798a499236c4b1f0a95c1d5f9b",
           "blob": "68b458fbb25f7d07af13e6d32c67a2618364c971"
+        },
+        {
+          "path": "notes/windows-raw-capture-chain-control-20261110.md",
+          "last_revision": "3e5454dc5ec3e8892266e812c66275dd211e2e40",
+          "blob": "37276f84d22ba0252a446fdca9e49a114f9f1dce"
         }
       ],
       "quiet_rms_dbfs_with_inline_device_left_right": [
@@ -1525,6 +1530,137 @@
           "path": "notes/v0-sink-liveness-candidate-20261111.md",
           "last_revision": "91e78f16be2be680dd3078bb116c9f29c28e7f83",
           "blob": "cd620b67ad02ff9d80c0a17272dd23110783c0f5"
+        }
+      ]
+    },
+    {
+      "id": "first-paired-line-in-channel-map",
+      "date": "2026-11-10",
+      "name": "First paired Line In channel controls and three repeated measurements",
+      "evidence_kind": "physical solo checks and paired analog capture",
+      "archive": "RIG-CALIBRATION.md#first-paired-channel-check",
+      "provenance": [
+        {
+          "path": "notes/windows-b-real-capture-20261110.md",
+          "last_revision": "346219014a1c98bb7723a8edc6b0ec9fdb1dea7d",
+          "blob": "2b116b852771c84dcc29f9e960000b40cd6225e5"
+        },
+        {
+          "path": "notes/windows-b-metrology-review-20261110.md",
+          "last_revision": "26379c8b9d44d1695a5b5f43ffe8bd46e55494f8",
+          "blob": "d924f5e2e98dbdbc682da024a825797ccae2ac93"
+        }
+      ]
+    },
+    {
+      "id": "inline-capture-magnitude-audit",
+      "date": "2026-11-10",
+      "name": "Pre/post Deck-only magnitude comparison with unmeasured inline-device delay",
+      "evidence_kind": "offline reanalysis of physical recordings",
+      "archive": "RIG-CALIBRATION.md#the-fixed-offset-remains-unmeasured",
+      "provenance": [
+        {
+          "path": "notes/windows-b-inline-device-calibration-audit-20261110.md",
+          "last_revision": "cc82d7976f380ab753709670a57a57915be2ec6c",
+          "blob": "1c7b3fff8e1487102a4de031cd0baec2d8b04c25"
+        },
+        {
+          "path": "analysis/b-isolator-calibration/compare.py",
+          "last_revision": "043d061ce656a6f40b7b319d8882d2d25929dd3a",
+          "blob": "deded075bfa410a87d21438473b83077a109bd74",
+          "exact_copy": "archive/analysis/b-isolator-calibration/compare.py"
+        },
+        {
+          "path": "analysis/b-isolator-calibration/test_compare.py",
+          "last_revision": "043d061ce656a6f40b7b319d8882d2d25929dd3a",
+          "blob": "791aa6a5c33590563f4621569f6c03f21c56d63b",
+          "exact_copy": "archive/analysis/b-isolator-calibration/test_compare.py"
+        }
+      ]
+    },
+    {
+      "id": "noisy-buffer-five-exploratory-timing",
+      "date": "2026-11-10",
+      "name": "Source-matched timing recovered from three noise-rejected captures",
+      "evidence_kind": "offline reanalysis of noise-rejected physical recordings",
+      "archive": "RIG-CALIBRATION.md#timing-in-captures-rejected-for-noise",
+      "provenance": [
+        {
+          "path": "notes/windows-b-ac-noise-timing-recovery-offline-20261110.md",
+          "last_revision": "2643813b41857050297a645d50f820e020478c9d",
+          "blob": "836aca7c0ba9cd290437bb168d1a8a90526f2bfd"
+        },
+        {
+          "path": "notes/windows-b-buffer5-invalid-capture-20261110.md",
+          "last_revision": "5b2c17d522c5dc3f05e83cf2432b3222b565f0a3",
+          "blob": "96b2be7105125d730b63d41b7abe2b6a59dbbe14"
+        },
+        {
+          "path": "analysis/windows-b-noise-resilient/probe.py",
+          "last_revision": "2643813b41857050297a645d50f820e020478c9d",
+          "blob": "98144dcc4086800a351801d33f116857e54fd747",
+          "exact_copy": "archive/analysis/windows-b-noise-resilient/probe.py"
+        },
+        {
+          "path": "analysis/windows-b-fanout/b_diagnostics.py",
+          "last_revision": "2643813b41857050297a645d50f820e020478c9d",
+          "blob": "bc2e0cb916689e7784581912e22a9cc6c4718dd9",
+          "exact_copy": "archive/analysis/windows-b-fanout/b_diagnostics.py"
+        }
+      ]
+    },
+    {
+      "id": "windows-capture-api-bringup",
+      "date": "2026-11-10",
+      "name": "First quiet native WASAPI control and inconclusive DirectShow retries",
+      "evidence_kind": "physical quiet input and recorder readiness review",
+      "archive": "RECORDER.md#why-the-early-recorder-changed",
+      "provenance": [
+        {
+          "path": "notes/windows-wasapi-first-quiet-and-dshow-timeout-20261110.md",
+          "last_revision": "3fecc73655d40faab0cb766f7f1f762eb68fa3ca",
+          "blob": "03c4533a2e3d865264b6f719e83a86e8806f9a3c"
+        },
+        {
+          "path": "notes/windows-dshow-guarded-quiet-retry-20261110.md",
+          "last_revision": "82e01303671bb1c8055024deac7a5e74cbfc1d30",
+          "blob": "cf054d412a480dd9ab7d886379d59513f2ece879"
+        },
+        {
+          "path": "notes/windows-dshow-startup-source-diagnosis-20261110.md",
+          "last_revision": "e401041c77e0d763f8997bd04a50781db82e78c7",
+          "blob": "307e4fb15010b3b2aacbde86f6dd67d49575333a"
+        }
+      ]
+    },
+    {
+      "id": "paired-capture-shared-host-control",
+      "date": "2026-11-10",
+      "name": "Independent source check identifies a shared host insertion",
+      "evidence_kind": "offline source and host comparison of a physical analog capture",
+      "archive": "RIG-CALIBRATION.md#a-shared-gap-can-cancel-from-relative-timing",
+      "provenance": [
+        {
+          "path": "notes/windows-wasapi-paired-b-independent-signal-review-20261110.md",
+          "last_revision": "dca7ff26d856776b0f65adb14d63e5e04516f496",
+          "blob": "a086c7bc7c51046cc72322a71dcaf2d319f15fdd"
+        },
+        {
+          "path": "notes/windows-wasapi-paired-b-first-physical-20261110.md",
+          "last_revision": "e2055514833855905cb4b1e13e43d731b32883f3",
+          "blob": "0f95e2e67a565c378a81db764520a0b67d2c3db1"
+        },
+        {
+          "path": "analysis/windows-wasapi-independent/independent_pair.py",
+          "last_revision": "dca7ff26d856776b0f65adb14d63e5e04516f496",
+          "blob": "50aaf6184c1125f64fc14e55a80fb7ab20c59d58",
+          "exact_copy": "archive/analysis/windows-wasapi-independent/independent_pair.py"
+        },
+        {
+          "path": "analysis/windows-wasapi-independent/test_independent_pair.py",
+          "last_revision": "dca7ff26d856776b0f65adb14d63e5e04516f496",
+          "blob": "56379b21a6337ddd92f4242a1b04afa84eddafe5",
+          "exact_copy": "archive/analysis/windows-wasapi-independent/test_independent_pair.py"
         }
       ]
     }

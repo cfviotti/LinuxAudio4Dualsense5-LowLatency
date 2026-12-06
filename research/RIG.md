@@ -68,7 +68,8 @@ charger stayed connected did not remove the interference. An inline
 noise device on the Deck branch brought the quiet floor back to about
 −80 dBFS. Solo controls then confirmed both branches still passed audio.
 The device's circuit, frequency response and group delay are unknown.
-Test the listening output and capture noise independently.
+The [capture controls](RIG-CALIBRATION.md) record the level changes, the
+assumptions behind comparisons and what remains uncalibrated.
 
 The GLKVM Fingerbot pressed the PS button to wake the Edge between runs.
 The recorder then checked for the expected connection and jack signal.
