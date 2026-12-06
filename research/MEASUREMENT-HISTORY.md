@@ -54,6 +54,38 @@ neither interactive input timing nor video and audio transit from the
 host PC. The [game-transition example](examples/fe24-game-transitions.json)
 includes both individual jack readings and the paired values.
 
+### Remote Play and persisted mute
+
+A later RE4 Remote Play session reopened on the expected output at full
+volume with its stream muted. Unmuting it restored stereo playback. This
+is a reported recovery. The historical timed-game script also has a
+concrete cleanup gap. Its normal completion could stop the streaming
+client before it restored the mute applied for measurement. Cleanup
+could only restore a matching stream that still existed. The evidence
+does not identify which component remembered the mute across launches.
+
+This is why the packaged probe leaves application mute and routing to
+the user. It reports other linked streams alongside the capture instead.
+The earlier isolated [routing experiments](ALTERNATE-PATHS.md#reconnect-stream-routing-and-output-readiness)
+also distinguish successful stream restoration from overwriting a newer
+user choice.
+
+### Muting the owned probe
+
+A separate November 28 test used the Program source with no game running.
+It muted and restored only the test-owned probe. The paired analog
+envelope confirmed the change on both jacks.
+
+| Probe state | Deck | Edge |
+|---|---:|---:|
+| Before | −52.50 dBFS | −44.20 dBFS |
+| Muted | −86.45 dBFS | −83.10 dBFS |
+| Restored | −52.50 dBFS | −44.40 dBFS |
+
+The recorder shut down cleanly and the sender was verified afterward.
+This confirms control of the probe in that run. It does not establish
+safe mutation or restoration of other apps' streams.
+
 ### Unmuted gameplay continuity
 
 The separate unmuted checks used actual game audio. They compared the

@@ -208,7 +208,8 @@ class Sweep:
             if self.cancel.is_set():
                 self.harness.stop()
         result = self.harness.status()
-        receipt = {key: result[key] for key in ("id", "state", "message", "route", "sender_at_start", "context")}
+        receipt = {key: result[key] for key in ("id", "state", "message", "route", "sender_at_start",
+                                                "context", "other_playback")}
         if self.cancel.is_set():
             receipt.update(state="cancelled", message="Cancelled before the sweep arm finished.")
         if receipt["state"] == "idle":

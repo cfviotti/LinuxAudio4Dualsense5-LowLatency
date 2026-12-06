@@ -143,6 +143,11 @@ settings interface. The milestones below are part of the same release project.
   a quiet or clipped branch. Confirm the timestamp of the latest absolute
   timing uncertainty and that a scalar-only feed keeps unavailable details
   out of its readout.
+- During a probe with a game open, verify that the panel counts other
+  linked playback streams per jack. Check stereo links count once, a
+  muted but linked stream can still appear, and stopping the probe leaves
+  app routing and mute untouched. Compare the latest and peak counts in
+  the capture export and sweep receipt.
 - Export live Program windows and replay their timing and event coverage.
   Match a stereo PCM copy independently and compare the paired delay over
   the same capture interval. Use the direct stereo calibration to check the

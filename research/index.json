@@ -1836,6 +1836,58 @@
           "blob": "8fc22aa4f63939782b5d8d6c559100791da82b73"
         }
       ]
+    },
+    {
+      "id": "remote-play-muted-stream-cleanup",
+      "date": "2026-11-30",
+      "name": "Remote Play later opened muted after an earlier timed trial",
+      "evidence_kind": "reported physical playback and source review",
+      "archive": "MEASUREMENT-HISTORY.md#remote-play-and-persisted-mute",
+      "provenance": [
+        {
+          "path": "notes/linuxaudio4dualsense5-lowlatency-release-plan.md",
+          "last_revision": "5af6a5adf9185319163252438515d2afbdf85915",
+          "blob": "0b73282e61d0ad9ff2dce492b18a442a4209c9de"
+        },
+        {
+          "path": "analysis/fe24-frozen-ruler/game_phases.py",
+          "last_revision": "3bec55c506eb1d2f36ad8c32860e4ca4f95e0a80",
+          "blob": "4a11385a3025ef6e19b291e06b3a815de0695665"
+        },
+        {
+          "path": "analysis/fe24-frozen-ruler/remote_play.py",
+          "last_revision": "0b653a4e2f12d0c5f263d2296d610b8d598741f9",
+          "blob": "9bc068df9b3772e15b002e3b41545ddb30c09a1b"
+        }
+      ]
+    },
+    {
+      "id": "owned-probe-physical-mute-control",
+      "date": "2026-11-28",
+      "name": "Same-probe mute and restoration verified at both jacks",
+      "evidence_kind": "physical paired analog envelope",
+      "archive": "MEASUREMENT-HISTORY.md#muting-the-owned-probe",
+      "levels_dbfs_deck_edge": {
+        "before": [
+          -52.5,
+          -44.2
+        ],
+        "muted": [
+          -86.45,
+          -83.1
+        ],
+        "restored": [
+          -52.5,
+          -44.4
+        ]
+      },
+      "provenance": [
+        {
+          "path": "analysis/fe24-stage3-one-launch/program-mute-physical-20261128.json",
+          "last_revision": "56202a4b4cc1e7fbda1b3fbd11bef1480d2105c8",
+          "blob": "8539e779be01bf9767aeebac548b08115bcc56cc"
+        }
+      ]
     }
   ]
 }

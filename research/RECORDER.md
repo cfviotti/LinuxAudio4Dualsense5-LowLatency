@@ -56,6 +56,12 @@ number of measurements in memory and leaves the Windows PCM in the
 capture pipeline. The Deck writes the synthetic probe and short-lived
 source timing rows to its own cache during the run.
 
+**Other linked streams** counts the applications connected to each
+measured output at the last route check. If a game or music makes the
+probe hard to match, turn its audio down in the app and keep the probe
+on the same outputs. Linked streams can be muted or silent. The packaged
+probe does not change another app's mute or output. [Game measurement history](MEASUREMENT-HISTORY.md#remote-play-and-persisted-mute)
+
 The staged recorder uses WASAPI shared mode. The
 [recorder comparisons](MEASUREMENT-HISTORY.md#why-the-individual-jack-numbers-moved)
 also cover the exclusive-mode research measurements. Refer to

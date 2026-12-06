@@ -139,6 +139,14 @@ apply its own fixed interval and startup exclusion to a saved capture.
 An interrupted or unconfirmed arm can retain its partial screening
 summary under `observed_summary` without entering the timing comparison.
 
+Local window exports and sweep arms can include `other_playback`. Its
+`latest` and `peak` fields count distinct other playback streams linked
+to each measured sink. `host_elapsed_s` is the time of the latest snapshot
+since the consumer began, on the Deck host clock. The observation comes
+from the probe's existing PipeWire route check. It neither measures audible
+level nor identifies which Windows capture frames might contain a mix.
+[PipeWire graph link fields](https://github.com/PipeWire/pipewire/blob/master/src/tools/pw-dump.c)
+
 The [measurement history](MEASUREMENT-HISTORY.md) shows how capture
 period changes affected the absolute readings.
 

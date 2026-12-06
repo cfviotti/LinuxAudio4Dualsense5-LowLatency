@@ -552,6 +552,7 @@ function drawCapture(state) {
   const format = (stats) => stats
     ? stats.median_ms.toFixed(2) + " ms median · " + stats.p90_ms.toFixed(2) + " ms p90"
     : "No matched readings";
+  const otherPlayback = state.other_playback?.latest;
   list(el("capture-summary"), {
     "Edge minus Deck": format(state.summary.delay_ms),
     "Deck jack": format(state.summary.deck_ms),
@@ -560,6 +561,7 @@ function drawCapture(state) {
       (state.summary.delay_ms?.count ?? 0) + " of " + state.summary.windows,
     ...(state.external ? {} : { "Flagged Edge-only windows": state.summary.flagged_edge_only_windows }),
     ...(state.summary.continuity ? { "Edge-only candidates": continuityLabel(state.summary.continuity) } : {}),
+    ...(otherPlayback ? { "Other linked streams, last check": "Deck " + otherPlayback.deck + " · Edge " + otherPlayback.edge } : {}),
   });
   const context = state.context.latest;
   const captureContext = el("capture-context");

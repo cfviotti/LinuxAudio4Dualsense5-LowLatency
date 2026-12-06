@@ -46,6 +46,22 @@ def source_links(rows, name):
             and row['info']['output-port-id'] in source_ports}
 
 
+def other_playback(rows, probe, wired, edge):
+    """Count other application streams linked to each measured sink."""
+    streams = {row['id'] for row in rows if row['type'] == 'PipeWire:Interface:Node'
+               and row['id'] != probe
+               and row['info']['props'].get('media.class') == 'Stream/Output/Audio'}
+    branches = {wired: set(), edge: set()}
+    for row in rows:
+        if row['type'] != 'PipeWire:Interface:Link':
+            continue
+        info = row['info']
+        source, target = info.get('output-node-id'), info.get('input-node-id')
+        if info.get('state') == 'active' and source in streams and target in branches:
+            branches[target].add(source)
+    return {'deck': len(branches[wired]), 'edge': len(branches[edge])}
+
+
 class ProbeSource:
     """`with ProbeSource(pcm, ...) as e: base=e.arm()`.
 
@@ -93,7 +109,7 @@ class ProbeSource:
             raise RuntimeError('The continuous stereo source lost an exact FL/FR route.')
         if self.graph_check is not None:
             self.graph_check(rows)
-        return rows
+        return rows, (player['id'], wired['id'], edge['id'])
 
     def check_links(self):
         """Original Harness-compatible exact owned-route check.
@@ -101,13 +117,13 @@ class ProbeSource:
         Other applications may open or close links during gameplay; only this
         source's two FL/FR output links are constrained.
         """
-        self._graph()
+        rows, identities = self._graph()
         if self.proc is None or self.proc.poll() is not None:
             raise RuntimeError('The native continuous source is not running.')
-        return True
+        return other_playback(rows, *identities)
 
     def _geometry(self):
-        rows = self._graph()
+        rows, _ = self._graph()
         ident = driver_id(node(rows, self.name))
         if not ident:
             return False

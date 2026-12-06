@@ -197,6 +197,7 @@ class Harness:
         self.worker = None
         self.samples = deque(maxlen=3840)
         self.continuity = None
+        self.other_playback = None
         self.state = "idle"
         self.message = "Ready for a two-jack measurement"
         self.settings = DEFAULT.copy()
@@ -260,6 +261,7 @@ class Harness:
             self.local_at = time.monotonic_ns() // 1_000_000
             self.samples.clear()
             self.continuity = None
+            self.other_playback = None
             self.context.clear()
             self.route = None
             self.recording_id = secrets.token_hex(8)
@@ -304,6 +306,7 @@ class Harness:
             state, message, route, settings = self.state, self.message, self.route, self.settings
             recording_id = self.recording_id
             continuity = self.continuity
+            other_playback = self.other_playback
             context = {"first": self.first_context, "latest": self.context[-1] if self.context else None}
         try:
             recorder()
@@ -324,6 +327,7 @@ class Harness:
                   if snapshot else None)
         return {"state": state, "message": message, "available": available, "route": route,
                 "settings": settings, "summary": summary, "samples": chart_rows, "id": recording_id,
+                "other_playback": other_playback,
                 "latest_window": latest,
                 "sender_at_start": context["first"]["sender"] if context["first"] else None,
                 "context": context}
@@ -364,6 +368,7 @@ class Harness:
                     "duration_seconds": (PRBS_ANALYSIS_FRAMES // RATE if self.settings["probe"] == "prbs"
                                          else self.settings["duration_s"]),
                     "sender_at_start": self.first_context["sender"] if self.first_context else None,
+                    "other_playback": self.other_playback,
                     "capture_context": context, "capture_context_truncated": truncated,
                     "timing_basis": "Common ADC positions and, where aligned, bounded Deck and Windows clocks.",
                     "windows": [row.copy() for row in self.samples]}
@@ -479,7 +484,12 @@ class Harness:
                     raise SweepUnconfirmed("The sender did not confirm this sweep profile before the capture ended.")
                 return
             if now >= next_route:
-                source.check_links()
+                counts = source.check_links()
+                with self.lock:
+                    previous = self.other_playback["peak"] if self.other_playback else counts
+                    self.other_playback = {"latest": counts,
+                                           "peak": {branch: max(count, previous[branch]) for branch, count in counts.items()},
+                                           "host_elapsed_s": round(now - began, 3)}
                 next_route = now + .8
             marker = identity
             if self.route == "Bluetooth" and now >= next_sender:
