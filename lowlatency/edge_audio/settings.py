@@ -184,6 +184,14 @@ class Settings:
                 self.sender_generation += 1
             return self.sender_generation
 
+    def restart(self, revision, generation, running):
+        with self.lock:
+            if (self.trial is not None or revision != self.revision or generation != self.sender_generation
+                    or running != self.recipe):
+                raise RevisionMismatch("The active sender or saved profile changed. Wait for the current output.")
+            self.sender_generation += 1
+            return self.sender_generation
+
     def apply(self, recipe, revision):
         updated = validate(recipe)
         with self.lock:

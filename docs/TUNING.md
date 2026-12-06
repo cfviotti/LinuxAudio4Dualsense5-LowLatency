@@ -15,6 +15,7 @@ measurements reported by that sender.
 | Feedback | Use adaptive byte-65 correction or choose a fixed trim in the recorded experimental range. The diagnostic value is the active host rate correction. |
 | Sender telemetry interval | Controls how often the sender publishes timing and packet statistics. The chart's screen refresh is independent. |
 | Re-prime sender | Requests a bounded queue and encoder re-prime from the active sender. The acknowledgment counter shows whether the sender resumed. Expect a brief interruption. |
+| Restart sender | Opens a fresh stream using the saved profile. Diagnostics offers this separately from re-prime for comparisons that need a fresh start. Finish any capture before restarting. |
 
 The sender retains the Edge-only 512-frame schedule and 512-to-480
 sample conversion. Its format is compact report 0x34. The optional

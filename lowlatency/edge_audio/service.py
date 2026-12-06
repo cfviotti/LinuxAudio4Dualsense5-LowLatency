@@ -161,6 +161,10 @@ class Playback:
         result["meter"] = meters(self.meter, packet, now) if valid else None
         result["reprime_ready"] = (not busy and result["startup_primed"]
                                    and self.reprime_available(result["confirmed"]))
+        desired = self.config.desired()
+        result["restart_ready"] = (result["output_ready"] and not desired["trial"]
+                                   and result.get("sender_generation") == desired["sender_generation"]
+                                   and result["running"] == desired["settings"])
         try:
             result["output"] = subprocess.check_output(
                 ["pactl", "get-default-sink"], text=True, timeout=2).strip()
@@ -267,6 +271,13 @@ class Playback:
                     or type(packet.get("sample_ms")) is not int or not 0 <= now - packet["sample_ms"] <= 2500):
                 raise ValueError("Wait for the active sender to confirm playback and initial re-prime.")
             self.pending_reprime = (packet["stream"], packet["reprime_requested"])
+
+    def request_restart(self, revision, generation):
+        with self.lock:
+            if not self.info["output_ready"] or self.info.get("sender_generation") != generation:
+                raise RevisionMismatch("The current sender is not ready to restart.")
+            running = self.info["running"]
+        return self.config.restart(revision, generation, running)
 
     def process_reprime(self, recipe):
         with self.lock:

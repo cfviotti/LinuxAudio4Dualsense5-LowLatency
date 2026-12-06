@@ -237,8 +237,11 @@
           <h2>Sender readback</h2>
           <p>The sender reports these values when audio is active. Jack latency requires an external recording of both outputs.</p>
           <dl class="readback" id="telemetry"></dl>
-          <button class="secondary" id="reprime" type="button" disabled>Re-prime sender</button>
-          <p class="muted">Re-priming briefly interrupts the current Edge audio stream.</p>
+          <div class="actions">
+            <button class="secondary" id="reprime" type="button" disabled>Re-prime sender</button>
+            <button class="secondary" id="restart-sender" type="button" disabled>Restart sender</button>
+          </div>
+          <p class="muted">Re-prime resets the current stream. Restart opens a fresh stream with the saved profile. Both interrupt playback briefly.</p>
         </article>
         <article class="card">
           <h2>Live levels</h2>

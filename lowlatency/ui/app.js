@@ -9,6 +9,7 @@ let editingRevision;
 let pending = false;
 let controllerPending = false;
 let scanPending = false;
+let restartPending = false;
 const groups = new Map();
 const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: "medium" });
 
@@ -262,6 +263,7 @@ function draw() {
   drawEvents(playback.events);
   const profileLocked = snapshot.external_capture || snapshot.sweep_active;
   el("reprime").disabled = !playback.reprime_ready || profileLocked;
+  el("restart-sender").disabled = restartPending || !playback.restart_ready || profileLocked || snapshot.capture_active;
   document.querySelectorAll(".restore").forEach((button) => { button.disabled = profileLocked; });
 }
 
@@ -1224,6 +1226,25 @@ async function init() {
       el("notice").textContent = "Re-prime requested. Diagnostics show the completion count.";
     } catch (error) {
       el("notice").textContent = error.message;
+    }
+  });
+  el("restart-sender").addEventListener("click", async () => {
+    if (restartPending) return;
+    const { revision, playback } = snapshot;
+    restartPending = true;
+    el("restart-sender").disabled = true;
+    try {
+      await post("/api/restart", { revision, generation: playback.sender_generation });
+      el("notice").textContent = "Restart requested. Playback shows when the output returns.";
+    } catch (error) {
+      el("notice").textContent = error.message;
+    } finally {
+      restartPending = false;
+      try {
+        await refresh();
+      } catch {
+        el("connection").textContent = "Audio service unavailable";
+      }
     }
   });
   el("reload-profile").addEventListener("click", () => {

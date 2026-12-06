@@ -73,6 +73,9 @@ settings interface. The milestones below are part of the same release project.
   browser and sender intervals. Check missed windows, a stopped stream,
   reconnect, a service restart and export. Confirm a listening marker
   appears on host timing and stays distinct from the paired analog chart.
+- Restart the active sender without editing the saved profile. Confirm
+  it opens a new stream, rejects a duplicate request for the old
+  generation, and leaves the saved profile and its revision intact.
 - Run a short sweep with a live Opus or telemetry change and a sender
   restart. Verify that only arms with stable matching readback produce
   comparison values and that the saved profile returns afterward.

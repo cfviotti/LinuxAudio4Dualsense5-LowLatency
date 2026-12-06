@@ -52,6 +52,7 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
             elif self.path == "/api/state":
                 self.send_json(200, config.read() | {"playback": playback.state(), "classic_scan": radio.status(),
                                                     "external_capture": harness.external_capture_active(),
+                                                    "capture_active": not harness.wait(0),
                                                     "sweep_active": sweep.active()})
             elif matches := PACKETS.fullmatch(self.path):
                 self.send_json(200, trace.read(int(matches[1]) if matches[1] is not None else None))
@@ -113,7 +114,7 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                 self.send_error(403)
                 return
             if self.path not in ("/api/profile", "/api/preview", "/api/harness/start", "/api/harness/stop",
-                                 "/api/sweep/preview", "/api/sweep/start", "/api/sweep/stop", "/api/reprime",
+                                 "/api/sweep/preview", "/api/sweep/start", "/api/sweep/stop", "/api/reprime", "/api/restart",
                                  "/api/controller", "/api/radio/classic-scan", "/api/packets/mark", "/api/catalog/draft",
                                  "/api/presets/save", "/api/presets/remove"):
                 self.send_error(404)
@@ -189,6 +190,15 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                 with harness.control():
                     playback.request_reprime()
                 return 202, {"requested": True}
+            if path == "/api/restart":
+                if (not isinstance(payload, dict) or payload.keys() != {"revision", "generation"}
+                        or any(type(value) is not int for value in payload.values())):
+                    raise ValueError("Include the saved revision and current sender generation.")
+                if not harness.wait(0):
+                    raise RevisionMismatch("Finish the capture before restarting the sender.")
+                with harness.control():
+                    generation = playback.request_restart(payload["revision"], payload["generation"])
+                return 202, {"sender_generation": generation}
             if path == "/api/harness/start":
                 harness.start(payload, scan_readback=radio.capture_readback)
                 return 202, harness.status()
