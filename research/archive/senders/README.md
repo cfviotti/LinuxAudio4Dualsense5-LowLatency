@@ -8,6 +8,7 @@ The release player uses its own build and launcher. [Upstream credit](../../../d
 
 | Exact source | Source SHA-256 | Historical ELF SHA-256 |
 |---|---|---|
+| [FE30 input to the short-frame generators](fe30-live.c) | `239e74712d2a2d9e1efcb2c4c757acc2a31f77f4588a63fe16effee71f05cef1` | Separate generated builds. [Host and physical controls](../../SHORT-FRAMES.md) |
 | [Experimental compact FE0–28](compact-fe0-28.c) | `ed5814be9655ac597e5183e1c6fd452ed2d1dd602fd40ad352b78fa06c3406fa` | `0cf398eff1239162a00308c41c99a7f668d22dee89ccf353111ba197e9e6d6d3` |
 | [FE23 timed byte-8 sweep](fe23-byte8-screen.c) | `3208525e0ee7fb31851d87245f587e36caba9a5a75464d5d7067132c4798bf0d` | `489df4bd3768174f162f10ed391ac928da6bebada589a8658a997a05bfb019d6` |
 | [FE25 timed phase sweep](fe25-phase-screen.c) | `8f062dffb0e390c1fbe0bc9804fd011a03988c7cef27e5f3151e16d1e7ed81d7` | `0a4ac4c1a898e318d9a8c140c9a4f4f87fbb7ec5cbb85e9ad1f9f9a0c4d8a194` |

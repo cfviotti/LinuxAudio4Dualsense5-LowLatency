@@ -58,6 +58,7 @@ the detected event and cannot establish run-wide continuity by itself.
 - [Controller feedback and clock replay](FEEDBACK.md) traces the byte-65 observation, the physical rate response, and the controls that led to the final FE24 sender.
 - [Frame recovery](FRAME-RECOVERY.md) shows how the startup controls and the seven-phase capture separated a frame-size bug from variation between starts.
 - [Transport diagnostics](TRANSPORT-DIAGNOSTICS.md) records the Windows transfer control, Bluetooth receive timing, HCI metadata and a reproducible read-only UART observer.
+- [Short frames and rapid screening](SHORT-FRAMES.md) follows the 5 ms Opus attempts, pitch control and hundreds of quick comparison arms.
 - [Run index](index.json) connects the reviewed milestones to their original Git revisions and evidence types.
 - [Historical picker catalog](PROFILE-CATALOG.md) maps each saved profile to its executable hash, launch settings and available source.
 - [Physical rig](RIG.md) shows the wiring and timing points. [Recorder guide](RECORDER.md) covers setup.

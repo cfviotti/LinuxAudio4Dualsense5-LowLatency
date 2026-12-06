@@ -875,6 +875,129 @@
           "blob": "f35c25c8041f4cefc9c12091c9df708b15a2fc75"
         }
       ]
+    },
+    {
+      "id": "short-frame-padded-host",
+      "date": "2026-11-26",
+      "name": "Closed 512-to-480 and 256-to-240 test sender probe",
+      "evidence_kind": "synthetic host fixture",
+      "archive": "SHORT-FRAMES.md",
+      "provenance": [
+        {
+          "path": "analysis/linuxaudio-short-frame-offline/README.md",
+          "last_revision": "9e9e196577f7face02f226d9757591c8136ae09d",
+          "blob": "980c32422def0028c005a48bc0b170dd064cc48a"
+        },
+        {
+          "path": "analysis/linuxaudio-short-frame-offline/prepare.py",
+          "last_revision": "9e9e196577f7face02f226d9757591c8136ae09d",
+          "blob": "4ec1e65721ee5aad4907745a83ba8aa67a1dfbe0",
+          "exact_copy": "archive/analysis/linuxaudio-short-frame-offline/prepare.py"
+        },
+        {
+          "path": "analysis/linuxaudio-short-frame-offline/probe.c",
+          "last_revision": "9e9e196577f7face02f226d9757591c8136ae09d",
+          "blob": "1d2620beb1a8df151d64ba8e24625fd508ffba2f",
+          "exact_copy": "archive/analysis/linuxaudio-short-frame-offline/probe.c"
+        }
+      ],
+      "recorded_local_input": {
+        "source_filename": "fe30-live.c",
+        "archive": "archive/senders/fe30-live.c",
+        "sha256": "239e74712d2a2d9e1efcb2c4c757acc2a31f77f4588a63fe16effee71f05cef1"
+      }
+    },
+    {
+      "id": "short-frame-padded-physical",
+      "date": "2026-11-26",
+      "name": "Padded 5 ms frame and native 480-frame pitch controls",
+      "evidence_kind": "paired analog",
+      "archive": "SHORT-FRAMES.md",
+      "provenance": [
+        {
+          "path": "notes/local-sub10-physical-frontier-20261126.md",
+          "last_revision": "d6cf87f317f23e86cfec77f411efae147138eb2e",
+          "blob": "507c771554b65c5f405ba2d0771cf87bcb9d98fa"
+        }
+      ]
+    },
+    {
+      "id": "short-frame-two-per-report",
+      "date": "2026-11-26",
+      "name": "Two 5 ms frames in one physical headset report",
+      "evidence_kind": "paired analog",
+      "archive": "SHORT-FRAMES.md",
+      "provenance": [
+        {
+          "path": "notes/local-two5-physical-brackets-20261126.md",
+          "last_revision": "931187702509aeda86cdb3c12a787750ae04001b",
+          "blob": "9e406c8b0aa042f4a1a0021188dd754ace0ed52e"
+        }
+      ]
+    },
+    {
+      "id": "short-frame-native-code0",
+      "date": "2026-11-26",
+      "name": "Native unpadded 5 ms bracket and Opus prediction screens",
+      "evidence_kind": "paired analog and host fixture",
+      "archive": "SHORT-FRAMES.md",
+      "provenance": [
+        {
+          "path": "notes/local-prediction-sweep-20261126.md",
+          "last_revision": "d8087f36bd21ef46a4db0e3d8b8a4c9d842ae5ec",
+          "blob": "6506733d672763300fe01b5b113a41e0b0e189de"
+        },
+        {
+          "path": "analysis/linuxaudio-five-code0/README.md",
+          "last_revision": "5aba9d89cc6a99a3ab844340c287d3f64a62b469",
+          "blob": "21fe89e718fefd28def28d26b6c0ba45c51ab270"
+        },
+        {
+          "path": "analysis/linuxaudio-five-code0/prepare.py",
+          "last_revision": "5aba9d89cc6a99a3ab844340c287d3f64a62b469",
+          "blob": "9d970da4b681c2b7d5b948ec2775e0a26dae724c",
+          "exact_copy": "archive/analysis/linuxaudio-five-code0/prepare.py"
+        },
+        {
+          "path": "analysis/linuxaudio-five-code0/dispatch.c",
+          "last_revision": "5aba9d89cc6a99a3ab844340c287d3f64a62b469",
+          "blob": "0448d7116de99f73924d1430cee21f58e875d645",
+          "exact_copy": "archive/analysis/linuxaudio-five-code0/dispatch.c"
+        }
+      ],
+      "recorded_local_input": {
+        "source_filename": "fe30-live.c",
+        "archive": "archive/senders/fe30-live.c",
+        "sha256": "239e74712d2a2d9e1efcb2c4c757acc2a31f77f4588a63fe16effee71f05cef1"
+      }
+    },
+    {
+      "id": "ten-ms-padded-control",
+      "date": "2026-11-26",
+      "name": "Test the padded Opus lane at the ordinary report cadence",
+      "evidence_kind": "paired analog",
+      "archive": "SHORT-FRAMES.md",
+      "provenance": [
+        {
+          "path": "notes/local-phase-margin-and-padded-opus-physical-20261126.md",
+          "last_revision": "09f66589c74dcac9445c6720ea7b7955bbec6c80",
+          "blob": "47ef5480d37920caf14ba57fe4f6a9486686a31c"
+        }
+      ]
+    },
+    {
+      "id": "five-second-sweep-coverage",
+      "date": "2026-11-27",
+      "name": "208 closed short comparisons across 121 settings combinations",
+      "evidence_kind": "physical sweep checkpoint",
+      "archive": "SHORT-FRAMES.md",
+      "provenance": [
+        {
+          "path": "analysis/experimental-fe-capture/rapid-plan.md",
+          "last_revision": "f4f25831761f48609eb41330426f7a4fd3f6e857",
+          "blob": "331c218771eb93175991bf3b8497a3a5e7242784"
+        }
+      ]
     }
   ]
 }
