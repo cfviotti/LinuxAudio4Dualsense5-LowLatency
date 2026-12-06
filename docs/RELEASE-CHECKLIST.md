@@ -30,6 +30,10 @@ settings interface. The milestones below are part of the same release project.
 - On clean SteamOS, exercise installation before pairing, volume, normal
   audio outputs, controller input, jack changes, sleep/reconnect, updates,
   rollback, reboot and uninstall. Use the regular logged-in account.
+- Connect two Edges and verify that **Automatic** waits. Select each Edge
+  in turn, then disconnect and reconnect the preferred one. Verify the
+  output has one sender at a time, never follows the other controller
+  while the preference is set, and preserves the preference after reboot.
 - Check live readback in multiple browser windows, reconnects, mode changes,
   invalid imports, and an unsuccessful apply. Check keyboard, touch and
   controller navigation at Deck and desktop widths.

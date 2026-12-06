@@ -66,7 +66,8 @@ def serve(config, playback, harness, sweep):
                 self.send_error(403)
                 return
             if self.path not in ("/api/profile", "/api/preview", "/api/harness/start", "/api/harness/stop",
-                                 "/api/sweep/preview", "/api/sweep/start", "/api/sweep/stop", "/api/reprime"):
+                                 "/api/sweep/preview", "/api/sweep/start", "/api/sweep/stop", "/api/reprime",
+                                 "/api/controller"):
                 self.send_error(404)
                 return
             try:
@@ -105,6 +106,14 @@ def serve(config, playback, harness, sweep):
                 return 202, sweep.status()
             if sweep.active():
                 raise RevisionMismatch("The sweep currently owns the audio profile and capture.")
+            if path == "/api/controller":
+                if (not isinstance(payload, dict) or payload.keys() != {"controller"}
+                        or payload["controller"] is not None and not isinstance(payload["controller"], str)):
+                    raise ValueError("Choose a connected DualSense Edge or automatic selection.")
+                if not harness.wait(0):
+                    raise RevisionMismatch("Stop the probe before switching controllers.")
+                playback.choose_controller(payload["controller"])
+                return 200, playback.controller_status()
             if path == "/api/reprime":
                 if payload != {}:
                     raise ValueError("The re-prime action takes an empty object.")

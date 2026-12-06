@@ -2,8 +2,10 @@
 
 from collections import deque
 import fcntl
+from hashlib import blake2s
 import os
 from pathlib import Path
+import secrets
 import select
 import signal
 import subprocess
@@ -123,6 +125,9 @@ class Playback:
         self.lock = threading.Lock()
         self.info = {"status": "Starting", "running": None, "output_ready": False, "startup_primed": False}
         self.events = deque(maxlen=50)
+        self.controller_key = secrets.token_bytes(16)
+        self.connected = []
+        self.observed_controller = None
         self.pending_reprime = None
         self.inflight_reprime = None
 
@@ -133,10 +138,12 @@ class Playback:
             self.info = {"status": status, "running": running, "output_ready": ready, "startup_primed": primed}
 
     def state(self):
+        result_controller = self.controller_status()
         with self.lock:
             result = dict(self.info)
             result["events"] = list(reversed(self.events))
             busy = self.pending_reprime is not None or self.inflight_reprime is not None
+        result["controller"] = result_controller
         packet = packet_snapshot(self.stats) if result["running"] else {}
         stamp = packet.get("sample_ms")
         now = time.monotonic_ns() // 1_000_000
@@ -154,6 +161,47 @@ class Playback:
         except (OSError, subprocess.SubprocessError):
             result["output"] = None
         return result
+
+    def controller_id(self, address):
+        return blake2s(address.encode("ascii"), key=self.controller_key, digest_size=12).hexdigest()
+
+    @staticmethod
+    def controller_label(address):
+        return "DualSense Edge · " + address[-5:].upper()
+
+    def controller_status(self):
+        preferred = self.config.preferred_controller()
+        with self.lock:
+            attached = self.observed_controller
+            addresses = sorted({address for _, address, _ in self.connected})
+        return {"preferred": self.controller_id(preferred) if preferred else None,
+                "preferred_label": self.controller_label(preferred) if preferred else None,
+                "attached_label": self.controller_label(attached) if attached else None,
+                "available": [{"id": self.controller_id(address), "label": self.controller_label(address)}
+                              for address in addresses]}
+
+    def choose_controller(self, target):
+        with self.lock:
+            addresses = {address for _, address, _ in self.connected}
+        if target is None:
+            self.config.select_controller(None)
+            return
+        for address in addresses:
+            if self.controller_id(address) == target:
+                self.config.select_controller(address)
+                return
+        raise ValueError("That DualSense Edge is no longer available. Choose a connected controller.")
+
+    def wanted_controller(self, *, refresh=False):
+        preferred = self.config.preferred_controller()
+        if refresh:
+            devices = connected_devices()
+            with self.lock:
+                self.connected = devices
+        with self.lock:
+            available = list(self.connected)
+        matches = available if preferred is None else [item for item in available if item[1] == preferred]
+        return (matches[0] if len(matches) == 1 else None), len(available), preferred
 
     @staticmethod
     def reprime_available(packet):
@@ -265,6 +313,8 @@ class Playback:
             self.report("This controller did not advertise a supported audio report")
             return
         reader = os.open("/dev/" + device, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+        with self.lock:
+            self.observed_controller = address
         next_check = retry_at = 0
         output_available = False
         startup_deadline = 0
@@ -273,7 +323,8 @@ class Playback:
             while not self.stop.is_set():
                 now = time.monotonic()
                 if now >= next_check:
-                    if connected_devices() != [selected]:
+                    target, _, _ = self.wanted_controller(refresh=True)
+                    if target != selected:
                         break
                     output_available = child is not None and sink_name(active["settings"]) in sinks()
                     next_check = now + 1
@@ -338,6 +389,8 @@ class Playback:
                     stop_child(child)
             finally:
                 os.close(reader)
+                with self.lock:
+                    self.observed_controller = None
                 self.report("Checking controller connection")
 
     @staticmethod
@@ -356,16 +409,20 @@ class Playback:
                 return
             while not self.stop.is_set():
                 try:
-                    devices = connected_devices()
-                    if len(devices) == 1:
-                        self.run_connection(devices[0])
-                    elif len(devices) > 1:
-                        self.report("Multiple Edges connected. Disconnect the one you are not using")
+                    selected, count, preferred = self.wanted_controller(refresh=True)
+                    if selected:
+                        self.run_connection(selected)
+                    elif preferred:
+                        self.report("Waiting for the selected DualSense Edge")
+                    elif count > 1:
+                        self.report("Multiple Edges connected. Choose a controller for audio.")
                     else:
                         self.report("Waiting for a Bluetooth DualSense Edge")
                 except PermissionError:
                     self.report("SteamOS did not grant this account access to the Edge")
                 except (OSError, subprocess.SubprocessError, ValueError):
+                    with self.lock:
+                        self.connected = []
                     self.report("Waiting for the controller and SteamOS audio")
                 self.stop.wait(2)
 

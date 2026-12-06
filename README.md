@@ -46,5 +46,4 @@ measurement limits are in the [research notes](research/README.md).
 
 The intended distribution default leaves scanning under SteamOS
 control. The package still needs clean-Deck and hardware checks.
-Regular DualSense, microphone, speaker and game haptics each need their
-own compatibility evidence.
+[Compatibility and feature evidence](docs/COMPATIBILITY.md)

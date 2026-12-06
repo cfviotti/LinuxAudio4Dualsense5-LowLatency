@@ -12,6 +12,8 @@ disconnected before meaningful playback latency could be recorded. The
 readback for bass reports what the host sent. Physical motor movement
 was unconfirmed in the timed pulse trial.
 
-The player service currently selects the reference or adjustable compact
-sender. The optional build remains a separate target while its supported
-settings and service integration are carried over.
+Select **Optional playback and mic lab** in the player service to use
+this separate executable. The reference and Compact tuning lab presets
+keep the compact headphone path. The optional sender can use the larger
+report when speaker, microphone or bass vibration is enabled.
+[Feature evidence](../../../docs/COMPATIBILITY.md)

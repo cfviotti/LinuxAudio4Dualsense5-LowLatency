@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import threading
 
+from device import MAC
 from sender_state import atomic_write
 
 
@@ -131,14 +132,32 @@ class Settings:
         directory = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "dualsense-edge-lowlatency"
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.path = directory / "profile.json"
+        self.controller_path = directory / "controller.json"
         self.lock = threading.Lock()
         if self.path.exists():
             # Parse strictly here. An unreadable settings file needs repair, not silent replacement.
             self.recipe = normalize_profile(json.loads(self.path.read_text()))
         else:
             self.recipe = dict(DEFAULT)
+        try:
+            controller = json.loads(self.controller_path.read_text())
+        except (FileNotFoundError, ValueError):
+            controller = None
+        self.controller = controller if isinstance(controller, str) and MAC.fullmatch(controller) else None
         self.revision = 0
         self.trial = None
+
+    def preferred_controller(self):
+        with self.lock:
+            return self.controller
+
+    def select_controller(self, address):
+        if address is not None and (not isinstance(address, str) or not MAC.fullmatch(address)):
+            raise ValueError("Choose a connected DualSense Edge.")
+        with self.lock:
+            if self.controller != address:
+                atomic_write(self.controller_path, json.dumps(address) + "\n")
+                self.controller = address
 
     def read(self):
         with self.lock:

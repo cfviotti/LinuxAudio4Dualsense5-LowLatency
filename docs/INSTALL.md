@@ -18,11 +18,16 @@ controller and choose **DualSense Edge headphones (BT-LL)** as your
 audio output. Pairing may happen before or after installation. The
 service waits for one connected Edge with headphones and publishes a
 selectable PipeWire output. SteamOS manages the default audio route.
-When two Edges are present, disconnect the one you are not using.
 
 Open the control panel at <http://127.0.0.1:43131/> from the Deck.
 **Playback** shows the saved profile, the running sender and the
-default output that SteamOS reports. **Tuning** lets you load, modify
+default output that SteamOS reports. Use **Bluetooth controller** if
+you have more than one connected Edge. The service remembers your
+choice and waits for that controller. **Automatic** starts audio when
+exactly one Edge is connected. Each choice uses the same SteamOS output
+name. Switching controllers briefly interrupts playback.
+
+**Tuning** lets you load, modify
 and export a compact headphone profile. **Restore tested FE24**
 selects the full reference configuration. The regular Deck volume
 controls remain available for everyday level changes. See the
@@ -50,6 +55,7 @@ measured audio and its outgoing vibration signal. Physical motor movement
 needs its own check. In an earlier mic trial Steam disconnected the controller,
 so microphone compatibility remains open. Restore the tested profile to go
 back to the qualified headphone configuration.
+[Feature evidence](COMPATIBILITY.md)
 
 The Harness page starts a two-channel analog measurement when a Windows
 recorder has been configured. Native USB and Bluetooth headphone routes can

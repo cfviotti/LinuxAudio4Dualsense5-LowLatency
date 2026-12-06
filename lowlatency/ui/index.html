@@ -33,12 +33,19 @@
           <p class="lead">DualSense Edge headphones (BT-LL)</p>
           <p>Pair your Edge over Bluetooth, plug your headphones into the controller, then select this output in SteamOS.</p>
           <div class="value"><span>SteamOS default</span><strong id="system-output">Checking</strong></div>
+          <div id="controller-picker" hidden>
+            <label for="controller">Bluetooth controller</label>
+            <select id="controller" aria-describedby="controller-help" disabled></select>
+            <p id="controller-help" class="muted">Automatic selection waits for exactly one connected Edge. Changing controllers can interrupt playback.</p>
+            <p id="controller-result" role="status" hidden></p>
+          </div>
         </article>
         <article class="card">
           <h2>Current setup</h2>
           <dl class="readback">
             <dt>Saved profile</dt><dd id="saved">Checking</dd>
             <dt>Running profile</dt><dd id="running">Checking</dd>
+            <dt>Connected audio controller</dt><dd id="attached-controller">Checking</dd>
             <dt>Sender readback</dt><dd id="verified">Waiting for playback</dd>
           </dl>
           <button class="secondary restore" type="button" disabled>Restore tested FE24</button>

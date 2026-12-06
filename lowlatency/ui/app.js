@@ -7,6 +7,7 @@ let options;
 let snapshot;
 let editingRevision;
 let pending = false;
+let controllerPending = false;
 const groups = new Map();
 const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: "medium" });
 
@@ -139,12 +140,30 @@ function drawSettings(saved, reported) {
   }));
 }
 
+function drawController(state) {
+  el("attached-controller").textContent = state.attached_label || "No controller selected for audio";
+  if (controllerPending) return;
+  const select = el("controller");
+  const choices = [{ id: "", label: "Automatic" }, ...state.available];
+  if (state.preferred && !state.available.some((item) => item.id === state.preferred)) {
+    choices.push({ id: state.preferred, label: state.preferred_label + " (disconnected)" });
+  }
+  if (choices.length !== select.options.length || choices.some((item, i) =>
+    item.id !== select.options[i].value || item.label !== select.options[i].text)) {
+    select.replaceChildren(...choices.map((item) => new Option(item.label, item.id)));
+  }
+  select.value = state.preferred || "";
+  select.disabled = false;
+  el("controller-picker").hidden = state.available.length === 0 && !state.preferred;
+}
+
 function draw() {
   const { playback, settings } = snapshot;
   el("connection").textContent = playback.status;
   el("system-output").textContent = playback.output || "Unavailable";
   el("saved").textContent = label(settings);
   el("running").textContent = label(playback.running);
+  drawController(playback.controller);
   drawSettings(settings, playback.confirmed_settings);
   const packet = playback.confirmed;
   const audioActive = Number.isInteger(packet.block_observed) && packet.block_observed > 0 && packet.sent > 0;
@@ -611,6 +630,24 @@ async function init() {
   list(el("fixed"), options.fixed);
   await refresh();
   setupSweeps();
+  el("controller").addEventListener("change", async (event) => {
+    const control = event.target;
+    const result = el("controller-result");
+    let state = snapshot.playback.controller;
+    controllerPending = true;
+    control.disabled = true;
+    try {
+      state = await post("/api/controller", { controller: control.value || null });
+      result.textContent = state.preferred ? "Controller preference saved." : "Automatic selection enabled.";
+    } catch (error) {
+      state = snapshot.playback.controller;
+      result.textContent = error.message;
+    } finally {
+      controllerPending = false;
+      result.hidden = false;
+      drawController(state);
+    }
+  });
   mode.disabled = false;
   mode.addEventListener("change", () => fill(mode.value === "final" ? options.default : formRecipe()));
   for (const field of ["route", "bass", "pacing", "feedback"]) {
