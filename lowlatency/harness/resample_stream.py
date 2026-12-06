@@ -63,7 +63,7 @@ class StereoResampler:
         if input_rate not in (44100, 48000) or sys.byteorder != 'little':
             raise ValueError('Expected little-endian native 44.1 or 48 kHz.')
         self.input_rate = input_rate
-        self.lib = ct.CDLL('/usr/lib/libsamplerate.so.0')
+        self.lib = ct.CDLL('libsamplerate.so.0')
         self.lib.src_new.argtypes = [ct.c_int, ct.c_int, ct.POINTER(ct.c_int)]
         self.lib.src_new.restype = ct.c_void_p
         self.lib.src_process.argtypes = [ct.c_void_p, ct.POINTER(SrcData)]

@@ -43,6 +43,10 @@ settings interface. The milestones below are part of the same release project.
 - Run a short sweep with a live Opus or telemetry change and a sender
   restart. Verify that only arms with stable matching readback produce
   comparison values and that the saved profile returns afterward.
+- Export live Program windows and replay their timing and event coverage.
+  Match a stereo PCM copy independently and compare the paired delay over
+  the same capture interval. Use the direct stereo calibration to check the
+  channel orientation and retain its measured lag. [Capture guide](../research/CAPTURE-FORMAT.md)
 - Compare latency and continuity on a shared capture clock with the final
   package's ordinary Bluetooth scan policy, using representative local and
   streamed game transitions. Report both absolute readings and paired delay

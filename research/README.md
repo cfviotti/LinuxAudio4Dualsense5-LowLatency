@@ -57,6 +57,7 @@ the detected event and cannot establish run-wide continuity by itself.
 - [Failed candidates](FAILED-CANDIDATES.md) explains negative relative readings, repeated cuts and the controls that separated startup drift from game transitions.
 - [Run index](index.json) connects the reviewed milestones to their original Git revisions and evidence types.
 - [Physical rig](RIG.md) shows the wiring and timing points. [Recorder guide](RECORDER.md) covers setup.
+- [Capture formats and replay](CAPTURE-FORMAT.md) covers exported windows, saved WAV analysis and calibration of the two inputs.
 - [Radio policy and permissions](SYSTEM-POLICY.md) explains the held-scan experiment and the standard install.
 - [Prior art](PRIOR-ART.md) records community sources and what their measurements cover.
 

@@ -215,6 +215,15 @@ function post(path, body) {
   });
 }
 
+function saveJson(filename, value) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2) + "\n"], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 const isActive = (state) => ["starting", "waiting", "measuring", "stopping"].includes(state);
 const traceSeries = [
   ["deck_ms", "#88cbfa"], ["edge_ms", "#f4ac7e"], ["delay_ms", "#c4f477"],
@@ -285,6 +294,7 @@ function drawCapture(state) {
   el("capture-route").textContent = state.route ? state.route + " headphone output" : "Waiting for a measurement";
   el("start-capture").disabled = !state.available || isActive(state.state);
   el("stop-capture").disabled = !isActive(state.state) || state.state === "stopping";
+  el("export-capture").disabled = state.summary.windows === 0 || isActive(state.state);
   for (const control of el("capture-fields").querySelectorAll("select")) control.disabled = isActive(state.state);
   const format = (stats) => stats
     ? stats.median_ms.toFixed(2) + " ms median · " + stats.p90_ms.toFixed(2) + " ms p90"
@@ -339,6 +349,17 @@ function setupCapture() {
     } catch (error) {
       el("notice").textContent = error.message;
     }
+  });
+  el("export-capture").addEventListener("click", async () => {
+    const result = el("capture-export-result");
+    try {
+      const data = await request("/api/harness/windows");
+      saveJson("edge-capture-" + data.recording + ".json", data);
+      result.textContent = "Window data downloaded. The file contains measurement metadata.";
+    } catch (error) {
+      result.textContent = error.message;
+    }
+    result.hidden = false;
   });
   window.addEventListener("resize", renderPlot);
   window.addEventListener("hashchange", renderPlot);
@@ -674,13 +695,7 @@ async function init() {
     fill(snapshot.settings);
   });
   el("export").addEventListener("click", () => {
-    const object = { schema: snapshot.schema, settings: snapshot.settings };
-    const url = URL.createObjectURL(new Blob([JSON.stringify(object, null, 2) + "\n"], { type: "application/json" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "edge-audio-profile.json";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    saveJson("edge-audio-profile.json", { schema: snapshot.schema, settings: snapshot.settings });
   });
   el("import").disabled = false;
   el("import").addEventListener("change", async (event) => {

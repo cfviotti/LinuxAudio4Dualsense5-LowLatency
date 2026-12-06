@@ -52,6 +52,12 @@ def serve(config, playback, harness, sweep, ready):
                                      "token": token})
             elif self.path == "/api/harness":
                 self.send_json(200, harness.status())
+            elif self.path == "/api/harness/windows":
+                metadata = harness.window_metadata()
+                if metadata is None:
+                    self.send_json(404, {"error": "No captured windows are available."})
+                else:
+                    self.send_json(200, metadata)
             elif self.path == "/api/sweep":
                 self.send_json(200, sweep.status())
             elif self.path in FILES:

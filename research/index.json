@@ -495,6 +495,35 @@
         4,
         0
       ]
+    },
+    {
+      "id": "deck-jack-windows-stereo-calibration",
+      "date": "2026-11-28",
+      "name": "Physical direct stereo Line In channel calibration through the attenuator",
+      "evidence_kind": "paired analog",
+      "archive": "CAPTURE-FORMAT.md#calibrate-the-two-input-channels",
+      "generator": "methods/channel_calibration.py",
+      "provenance": [
+        {
+          "path": "analysis/fe24-frozen-ruler/README.md",
+          "last_revision": "f8716c451af3b652e9257d1f69415777e5da43e2",
+          "blob": "8b3c2c4d69f247b0069324c65fc9b1652066290f"
+        },
+        {
+          "path": "analysis/fe24-frozen-ruler/adc_calibrate.py",
+          "last_revision": "2a8b7c2896eaa44d0c1482ef8c25d00a6dd6dceb",
+          "blob": "e771a49d48612c60ad2547dbe17da422631815a3"
+        }
+      ],
+      "sample_rate": 48000,
+      "left_only_windows": 4,
+      "right_only_windows": 6,
+      "common_signal_windows": 16,
+      "measured_lag_samples": 0,
+      "correlations_min_max": [
+        0.99607,
+        0.997
+      ]
     }
   ]
 }

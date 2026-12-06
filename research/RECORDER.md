@@ -56,9 +56,11 @@ number of measurements in memory and leaves the Windows PCM in the
 capture pipeline. The Deck writes the synthetic probe and short-lived
 source timing rows to its own cache during the run.
 
-This is the first port of the live measurement workflow. Comparing
-recorder implementations, selecting exclusive capture and automated
-sweeps are covered by the research history and release checklist.
+The staged recorder uses WASAPI shared mode. The
+[recorder comparisons](MEASUREMENT-HISTORY.md#why-the-individual-jack-numbers-moved)
+also cover the exclusive-mode research measurements. Refer to
+[offline replay](CAPTURE-FORMAT.md) to analyze a saved WAV without the rig
+or to inspect the live stream and saved window formats.
 
 ## Sweeps
 

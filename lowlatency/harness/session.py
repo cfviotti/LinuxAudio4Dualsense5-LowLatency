@@ -3,6 +3,7 @@
 from collections import deque
 from contextlib import ExitStack
 import fcntl
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -128,6 +129,8 @@ class Harness:
         self.route = None
         self.recording_id = None
         self.sender_at_start = None
+        self.input_rate = None
+        self.probe_hash = None
 
     def start(self, options, *, expected_profile=None):
         settings = capture_settings(options)
@@ -139,6 +142,8 @@ class Harness:
             self.route = None
             self.recording_id = secrets.token_hex(8)
             self.sender_at_start = None
+            self.input_rate = None
+            self.probe_hash = None
             self.cancel.clear()
             self.settings = settings
             self.state = "starting"
@@ -184,6 +189,19 @@ class Harness:
         return {"state": state, "message": message, "available": available, "route": route,
                 "settings": settings, "summary": summary, "samples": chart_rows, "id": recording_id,
                 "sender_at_start": sender_at_start}
+
+    def window_metadata(self):
+        with self.lock:
+            if not self.samples:
+                return None
+            return {"recording": self.recording_id, "route": self.route, "state": self.state,
+                    "capture_settings": self.settings.copy(), "input_sample_rate": self.input_rate,
+                    "analysis_rate": RATE, "source_pcm_sha256": self.probe_hash,
+                    "duration_seconds": (PRBS_ANALYSIS_FRAMES // RATE if self.settings["probe"] == "prbs"
+                                         else self.settings["duration_s"]),
+                    "sender_at_start": self.sender_at_start,
+                    "timing_basis": "Common ADC positions and, where aligned, bounded Deck and Windows clocks.",
+                    "windows": [row.copy() for row in self.samples]}
 
     def _set_state(self, state, message):
         with self.lock:
@@ -243,6 +261,9 @@ class Harness:
                 stack.callback(matcher.close)
                 capture = stack.enter_context(WasapiStream(ssh, friendly_name, seconds, self.cancel))
                 converted = stack.enter_context(StereoResampler(capture.format.rate))
+                with self.lock:
+                    self.input_rate = capture.format.rate
+                    self.probe_hash = sha256(pcm).hexdigest()
                 source = stack.enter_context(ProbeSource(
                     pcm, output=work, cancel=self.cancel, wired_sink=wired, edge_sink=output,
                     repeat=mode != "prbs"))
