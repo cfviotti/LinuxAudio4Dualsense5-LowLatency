@@ -18,6 +18,7 @@ from settings import FIELDS, validate
 
 MAX_ARMS = 256
 VISIBLE_RESULTS = 50
+MAX_RECEIPT = 2 * 1024 * 1024
 
 
 def plan(request):
@@ -49,10 +50,11 @@ def plan(request):
 
 
 class Sweep:
-    def __init__(self, settings, playback, harness):
+    def __init__(self, settings, playback, harness, radio):
         self.settings = settings
         self.playback = playback
         self.harness = harness
+        self.radio = radio
         self.lock = threading.Lock()
         self.cancel = threading.Event()
         self.worker = None
@@ -71,7 +73,7 @@ class Sweep:
             if not re.fullmatch(r"[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}\.json", path.name):
                 continue
             try:
-                if path.stat().st_size > 2 * 1024 * 1024:
+                if path.stat().st_size > MAX_RECEIPT:
                     continue
                 receipt = json.loads(path.read_text())
                 arms = receipt.get("arms", [])
@@ -126,6 +128,20 @@ class Sweep:
                     "message": self.message, "index": self.index, "total": self.total,
                     "recent": list(reversed(self.recent))}
 
+    def receipt(self):
+        with self.lock:
+            run = self.run
+            if not run or not self.recent or self.worker and self.worker.is_alive():
+                return None
+        try:
+            with (self.out / (run + ".json")).open("rb") as file:
+                raw = file.read(MAX_RECEIPT + 1)
+            if len(raw) <= MAX_RECEIPT:
+                return {"run": run, "receipt": json.loads(raw)}
+        except (OSError, ValueError):
+            pass
+        return None
+
     def _ready(self, profile):
         deadline = time.monotonic() + 15
         while not self.cancel.is_set() and time.monotonic() < deadline:
@@ -142,12 +158,12 @@ class Sweep:
             return {"state": "not_ready", "message": "The sender did not expose this profile's headphone output."}
         if self.cancel.is_set():
             return {"state": "cancelled"}
-        self.harness.start(options, expected_profile=profile)
+        self.harness.start(options, scan_readback=self.radio.capture_readback, expected_profile=profile)
         while not self.harness.wait(.2):
             if self.cancel.is_set():
                 self.harness.stop()
         result = self.harness.status()
-        receipt = {key: result[key] for key in ("id", "state", "message", "route", "sender_at_start")}
+        receipt = {key: result[key] for key in ("id", "state", "message", "route", "sender_at_start", "context")}
         if self.cancel.is_set():
             receipt.update(state="cancelled", message="Cancelled before the sweep arm finished.")
         elif result["state"] == "idle":
@@ -159,6 +175,7 @@ class Sweep:
         receipt = {"capture_settings": options, "total": len(profiles), "arms": all_rows}
         message = "Sweep finished. Returning to the saved profile."
         path = self.out / (self.run + ".json")
+        reference = None
         try:
             for index, profile in enumerate(profiles, 1):
                 if self.cancel.is_set():
@@ -170,6 +187,15 @@ class Sweep:
                     result = self._measure(profile, options)
                 except (OSError, ValueError) as error:
                     result = {"state": "error", "message": str(error)}
+                if result.get("summary", {}).get("delay_ms"):
+                    context = result["context"]["first"]
+                    if index == 1:
+                        reference = context
+                    elif reference is None or context["page_scan"] != reference["page_scan"]:
+                        reason = ("Reference arm has no matched timing." if reference is None else
+                                  "Observed page scan state differs from the reference arm.")
+                        result["observed_summary"] = result.pop("summary")
+                        result.update(state="unconfirmed", message=reason)
                 changes = {key: value for key, value in profile.items() if profiles[0][key] != value}
                 row = {"number": index, "profile": profile, "changes": changes, "capture": result}
                 all_rows.append(row)

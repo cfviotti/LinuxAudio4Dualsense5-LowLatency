@@ -96,5 +96,36 @@ reports actual coverage. Window exports and examples contain derived
 measurements. Keep raw audio and native packet traces separately if
 you need to reanalyze the signal itself.
 
+Bluetooth captures include `capture_context` observations with the sender's
+reported settings, frame size, stream and re-prime generation, plus the
+onboard adapter's observed Classic page scan state. The save includes the
+first and up to 128 most recent observations. Missing or stale readback is
+`null`. Native USB captures have no Bluetooth sender or scan context.
+
+Each window's `capture_context_id` identifies the latest observed context
+when the Deck processed that window. `host_elapsed_s` uses the Deck's
+monotonic clock from the start of processing. ADC positions use the Windows
+capture clock. Changes can occur between polls or inside a correlation
+window. Use a guard interval around changes before attributing timing to a
+particular sender or scan setting. The live summary combines all matched
+windows, including windows across changes.
+
+```sh
+python3 -B research/methods/replay.py score exported-windows.json --context 2
+```
+
+This scores only the windows labeled with observation 2. Coverage still
+uses the requested full capture duration, so a selected part of a longer
+run can have partial coverage. Without `--context`, replay includes all
+saved windows and reports the number of observed settings or scan states.
+
+**Sweeps → Save sweep data** exports all recorded arms, including those
+older than the 50 rows shown in the panel. Each arm records the requested
+profile and its first and latest observations. If page scan changes during
+an arm, the panel marks that arm unconfirmed. If the scan state differs from
+the reference arm, the JSON retains observed timing under `observed_summary`
+and the comparison table leaves timing blank for that arm. When unavailable
+throughout, page scan remains explicitly unverified for the comparison.
+
 The [measurement history](MEASUREMENT-HISTORY.md) shows how capture
 period changes affected the absolute readings.

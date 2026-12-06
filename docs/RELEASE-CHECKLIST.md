@@ -48,6 +48,11 @@ settings interface. The milestones below are part of the same release project.
 - Run a short sweep with a live Opus or telemetry change and a sender
   restart. Verify that only arms with stable matching readback produce
   comparison values and that the saved profile returns afterward.
+- During a manual capture, change a live sender setting and verify the
+  window export marks the observed change without assigning it to an exact
+  ADC frame. Check the unavailable readback case and verify that the sweep
+  flags a scan transition or a mismatch against the reference arm. Save the
+  sweep from the UI and compare its full arm list with the disk receipt.
 - Export live Program windows and replay their timing and event coverage.
   Match a stereo PCM copy independently and compare the paired delay over
   the same capture interval. Use the direct stereo calibration to check the

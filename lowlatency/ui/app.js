@@ -158,6 +158,10 @@ function drawController(state) {
   el("controller-picker").hidden = state.available.length === 0 && !state.preferred;
 }
 
+function pageScanLabel(value) {
+  return value === true ? "On" : value === false ? "Off" : "Unavailable";
+}
+
 function drawClassicScan(scan) {
   const observed = scan.observed_at_ms ? timeFormat.format(scan.observed_at_ms) : "Unavailable";
   const readback = scan.page_scan === null ? "Unavailable" : scan.page_scan ? "Page scan on" : "Page scan off";
@@ -326,6 +330,18 @@ function drawCapture(state) {
     "Matched windows": (state.summary.delay_ms?.count ?? 0) + " of " + state.summary.windows,
     "Flagged Edge-only windows": state.summary.flagged_edge_only_windows,
   });
+  const context = state.context.latest;
+  const captureContext = el("capture-context");
+  captureContext.hidden = !context;
+  if (context) {
+    const sender = context.sender;
+    const badges = [sender?.settings.fe === undefined ? "Sender readback unavailable" : "FE " + sender.settings.fe,
+      "Page scan " + pageScanLabel(context.page_scan).toLowerCase()];
+    if (Number.isInteger(sender?.frames)) badges.splice(1, 0, sender.frames + " frames");
+    captureContext.textContent = badges.join(" · ") + (context.id > 1
+      ? ". Sender or scan readback changed during the run. The timing above includes every matched window."
+      : "");
+  }
   renderPlot();
 }
 
@@ -408,6 +424,7 @@ function drawSweep(sweep) {
   el("preview-sweep").disabled = sweep.active;
   el("start-sweep").disabled = sweep.active || sweepPreview === undefined;
   el("stop-sweep").disabled = !sweep.active;
+  el("export-sweep").disabled = sweep.active || !sweep.recent.length;
   if (sweep.run && (sweep.active || !sweepPreview)) el("sweep-status").textContent = sweep.message;
   el("sweep-results").replaceChildren(...sweep.recent.map((row) => {
     const result = row.capture;
@@ -417,6 +434,7 @@ function drawSweep(sweep) {
     const cells = [row.number, changes.length ? changes.join(" · ") : "Reference",
       timing(result.summary?.deck_ms), timing(result.summary?.edge_ms), timing(stats),
       result.summary ? (stats?.count ?? 0) + " of " + result.summary.windows : "—",
+      pageScanLabel(result.context?.first?.page_scan),
       result.state === "idle" && stats ? "Measured" : result.message || result.state];
     const tr = document.createElement("tr");
     for (const value of cells) {
@@ -671,6 +689,14 @@ async function init() {
   list(el("fixed"), options.fixed);
   await refresh();
   setupSweeps();
+  el("export-sweep").addEventListener("click", async () => {
+    try {
+      const { run, receipt } = await request("/api/sweep/receipt");
+      saveJson("edge-sweep-" + run + ".json", receipt);
+    } catch (error) {
+      el("sweep-status").textContent = error.message;
+    }
+  });
   el("classic-scan-toggle").addEventListener("change", async (event) => {
     const control = event.target;
     const result = el("classic-scan-error");

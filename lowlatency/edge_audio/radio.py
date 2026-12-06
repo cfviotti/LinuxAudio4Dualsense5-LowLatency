@@ -89,13 +89,21 @@ class ClassicScan:
         self.message = 'SteamOS controls page scanning.'
         self.readback = None
         self.observed_at_ms = None
+        self.observed_monotonic = None
         self.helper_available = False
 
     def status(self):
         with self.lock:
+            fresh = self.observed_monotonic is not None and time.monotonic() - self.observed_monotonic <= 5
             return dict(requested=self.requested, state=self.state, message=self.message,
-                        page_scan=self.readback, observed_at_ms=self.observed_at_ms,
+                        page_scan=self.readback if fresh else None,
+                        observed_at_ms=self.observed_at_ms if fresh else None,
                         helper_available=self.helper_available)
+
+    def capture_readback(self):
+        if self.playback.onboard_headphones() is None:
+            return None
+        return self.status()['page_scan']
 
     def request(self, enabled):
         with self.lock:
@@ -120,6 +128,7 @@ class ClassicScan:
         with self.lock:
             self.readback = scan.page_scan if scan is not None else None
             self.observed_at_ms = time.time_ns() // 1_000_000 if scan is not None else None
+            self.observed_monotonic = time.monotonic() if scan is not None else None
         return scan
 
     def wanted(self):

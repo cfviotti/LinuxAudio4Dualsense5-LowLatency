@@ -110,6 +110,7 @@
           <h2>Measurement summary</h2>
           <p id="capture-route">Waiting for a measurement</p>
           <dl class="readback" id="capture-summary"></dl>
+          <p id="capture-context" class="muted" hidden></p>
           <p class="muted">Individual jack readings include Windows capture timing. The difference uses one ADC clock.</p>
           <button id="export-capture" type="button" class="secondary" disabled>Save window data</button>
           <p id="capture-export-result" role="status" hidden></p>
@@ -143,10 +144,11 @@
         <article class="card">
           <h2>Recent measurements</h2>
           <p id="sweep-run" class="muted">Waiting for a sweep</p>
+          <button id="export-sweep" type="button" class="secondary" disabled>Save sweep data</button>
           <div class="table-scroll">
             <table>
               <caption>Most recent profiles first</caption>
-              <thead><tr><th scope="col">Arm</th><th scope="col">Settings changed</th><th scope="col">Deck jack</th><th scope="col">Edge jack</th><th scope="col">Edge − Deck</th><th scope="col">Matched</th><th scope="col">Status</th></tr></thead>
+              <thead><tr><th scope="col">Arm</th><th scope="col">Settings changed</th><th scope="col">Deck jack</th><th scope="col">Edge jack</th><th scope="col">Edge − Deck</th><th scope="col">Matched</th><th scope="col">Page scan</th><th scope="col">Status</th></tr></thead>
               <tbody id="sweep-results"></tbody>
             </table>
           </div>

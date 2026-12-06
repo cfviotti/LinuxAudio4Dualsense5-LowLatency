@@ -128,7 +128,8 @@ class Harness:
         self.settings = DEFAULT.copy()
         self.route = None
         self.recording_id = None
-        self.sender_at_start = None
+        self.first_context = None
+        self.context = deque(maxlen=128)
         self.input_rate = None
         self.probe_hash = None
         self.capture_owned = False
@@ -145,23 +146,24 @@ class Harness:
                 except BlockingIOError:
                     return True
 
-    def start(self, options, *, expected_profile=None):
+    def start(self, options, *, scan_readback, expected_profile=None):
         settings = capture_settings(options)
         endpoint = recorder()
         with self.lock:
             if self.worker and self.worker.is_alive():
                 raise ValueError("The harness is already running.")
             self.samples.clear()
+            self.context.clear()
             self.route = None
             self.recording_id = secrets.token_hex(8)
-            self.sender_at_start = None
+            self.first_context = None
             self.input_rate = None
             self.probe_hash = None
             self.cancel.clear()
             self.settings = settings
             self.state = "starting"
             self.message = "Connecting to Windows Line In"
-            self.worker = Thread(target=self._run, args=(settings, endpoint, expected_profile), daemon=True)
+            self.worker = Thread(target=self._run, args=(settings, endpoint, scan_readback, expected_profile), daemon=True)
             self.worker.start()
 
     def stop(self):
@@ -186,7 +188,7 @@ class Harness:
             snapshot = [row.copy() for row in self.samples]
             state, message, route, settings = self.state, self.message, self.route, self.settings
             recording_id = self.recording_id
-            sender_at_start = self.sender_at_start
+            context = {"first": self.first_context, "latest": self.context[-1] if self.context else None}
         try:
             recorder()
             available = True
@@ -201,18 +203,24 @@ class Harness:
                        if field in row} for row in snapshot[-480:]]
         return {"state": state, "message": message, "available": available, "route": route,
                 "settings": settings, "summary": summary, "samples": chart_rows, "id": recording_id,
-                "sender_at_start": sender_at_start}
+                "sender_at_start": context["first"]["sender"] if context["first"] else None,
+                "context": context}
 
     def window_metadata(self):
         with self.lock:
             if not self.samples:
                 return None
+            context = list(self.context)
+            truncated = bool(context and context[0]["id"] > 1)
+            if truncated:
+                context.insert(0, self.first_context)
             return {"recording": self.recording_id, "route": self.route, "state": self.state,
                     "capture_settings": self.settings.copy(), "input_sample_rate": self.input_rate,
                     "analysis_rate": RATE, "source_pcm_sha256": self.probe_hash,
                     "duration_seconds": (PRBS_ANALYSIS_FRAMES // RATE if self.settings["probe"] == "prbs"
                                          else self.settings["duration_s"]),
-                    "sender_at_start": self.sender_at_start,
+                    "sender_at_start": self.first_context["sender"] if self.first_context else None,
+                    "capture_context": context, "capture_context_truncated": truncated,
                     "timing_basis": "Common ADC positions and, where aligned, bounded Deck and Windows clocks.",
                     "windows": [row.copy() for row in self.samples]}
 
@@ -220,7 +228,18 @@ class Harness:
         with self.lock:
             self.state, self.message = state, message
 
-    def _run(self, settings, endpoint, expected_profile):
+    def _observe_context(self, sender, page_scan, elapsed_s):
+        with self.lock:
+            previous = self.context[-1] if self.context else None
+            if previous is None or previous["sender"] != sender or previous["page_scan"] != page_scan:
+                current = {"id": 1 if previous is None else previous["id"] + 1,
+                           "host_elapsed_s": round(elapsed_s, 3), "sender": sender, "page_scan": page_scan}
+                self.context.append(current)
+                if previous is None:
+                    self.first_context = current
+            return self.context[-1]["id"]
+
+    def _run(self, settings, endpoint, scan_readback, expected_profile):
         try:
             locks = Path(os.environ["XDG_RUNTIME_DIR"]) / "edge-paired-pcm.lock"
             with locks.open("a") as owned:
@@ -237,7 +256,7 @@ class Harness:
                     scratch = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "dualsense-edge-lowlatency"
                     scratch.mkdir(mode=0o700, exist_ok=True)
                     with TemporaryDirectory(prefix="harness-", dir=scratch) as work:
-                        self._collect(settings, endpoint, wired, output, Path(work), expected_profile)
+                        self._collect(settings, endpoint, wired, output, Path(work), scan_readback, expected_profile)
                 finally:
                     with self.lock:
                         fcntl.flock(owned, fcntl.LOCK_UN)
@@ -249,7 +268,7 @@ class Harness:
             message = "A local audio graph command failed." if isinstance(error, subprocess.SubprocessError) else str(error)
             self._set_state("error", message or "The timed capture stopped.")
 
-    def _collect(self, settings, endpoint, wired, output, work, expected_profile):
+    def _collect(self, settings, endpoint, wired, output, work, scan_readback, expected_profile):
         ssh, friendly_name = endpoint
         seconds = settings["duration_s"] + 12
         echoes, pending, spans = deque(maxlen=20), deque(maxlen=100), deque()
@@ -290,7 +309,7 @@ class Harness:
                 source.arm()
                 self._set_state("waiting", "Matching both headphone outputs")
                 self._consume(capture, converted, source, matcher, mode, settings,
-                              echoes, pending, spans, qpc_at, expected_profile)
+                              echoes, pending, spans, qpc_at, scan_readback, expected_profile)
         except InterruptedError:
             if not self.cancel.is_set():
                 raise
@@ -299,13 +318,15 @@ class Harness:
             clock.join(timeout=8)
 
     def _consume(self, capture, converted, source, matcher, mode, settings,
-                 echoes, pending, spans, qpc_at, expected_profile):
+                 echoes, pending, spans, qpc_at, scan_readback, expected_profile):
         began = time.monotonic()
         next_route = began
         waiting = bytearray()
         first = 0
         identity = None
         confirmed = expected_profile is None
+        context_id = None
+        scan_at_start = None
         next_sender = began
         continuity = 0
         capture_id = secrets.token_hex(8)
@@ -325,22 +346,29 @@ class Harness:
                 tx = packet_snapshot(self.playback.stats)
                 marker = (tx.get("stream"), tx.get("fe"), tx.get("reprime_resumed"))
                 next_sender = now + .125
+                sender = self.playback.capture_readback(tx)
+                page_scan = scan_readback()
                 if expected_profile is not None:
-                    readback = self.playback.sweep_readback(tx, expected_profile)
-                    if not confirmed:
-                        if readback is None and now - began >= 6:
+                    readback = self.playback.sweep_readback(tx, expected_profile, sender)
+                    if confirmed:
+                        context_id = self._observe_context(sender, page_scan, now - began)
+                        if readback is None or marker != identity:
+                            raise SweepUnconfirmed("Sender readback changed during this arm.")
+                        if page_scan != scan_at_start:
+                            raise SweepUnconfirmed("The observed Classic page scan state changed during this arm.")
+                    elif readback is None:
+                        if now - began >= 6:
                             raise SweepUnconfirmed("The sender did not confirm this profile after six seconds of probe audio.")
-                        if readback is not None:
-                            confirmed = True
-                            identity = marker
-                            if mode != "prbs":
-                                deadline = now + timeout
-                            with self.lock:
-                                self.sender_at_start = readback
-                            converted.push(packet)
-                            continue
-                    elif readback is None or marker != identity:
-                        raise SweepUnconfirmed("Sender readback changed during this arm.")
+                    else:
+                        confirmed = True
+                        identity, scan_at_start = marker, page_scan
+                        context_id = self._observe_context(sender, page_scan, now - began)
+                        if mode != "prbs":
+                            deadline = now + timeout
+                        converted.push(packet)
+                        continue
+                else:
+                    context_id = self._observe_context(sender, page_scan, now - began)
             if not confirmed:
                 self._set_state("waiting", "Waiting for sender settings and start-up re-prime")
                 converted.push(packet)
@@ -367,6 +395,8 @@ class Harness:
                 sample["t_s"] = round((first + matcher.window) / RATE, 3)
                 sample["window_frames"] = matcher.window
                 sample["epoch"] = continuity
+                if context_id is not None:
+                    sample["capture_context_id"] = context_id
                 sample["anchor"].update(capture_id=capture_id, adc_frame_end=first + matcher.window,
                                         probe_revision=0, continuity=continuity)
                 sample["edge_only"] = any(row.get("classification") == "edge_only"

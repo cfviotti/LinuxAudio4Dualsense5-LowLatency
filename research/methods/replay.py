@@ -26,6 +26,8 @@ def main():
     probe_command.add_argument("--level-db", type=int, choices=(-34, -30, -26, -22), default=-30)
     score_command = actions.add_parser("score")
     score_command.add_argument("input", type=Path)
+    score_command.add_argument("--context", type=int, metavar="ID",
+                               help="select windows labeled with one observed capture context")
     match_command = actions.add_parser("match", help="match a 44.1 or 48 kHz stereo PCM WAV")
     match_command.add_argument("input", type=Path)
     match_command.add_argument("--start", type=int, default=0, metavar="SECONDS")
@@ -60,7 +62,22 @@ def main():
                     output.write("\n")
         else:
             data = json.loads(args.input.read_text())
-        result = scored(data["windows"], duration_s=data["duration_seconds"])
+        rows = data["windows"]
+        context = None
+        if args.action == "score" and args.context is not None:
+            context = next((item for item in data.get("capture_context", ()) if item["id"] == args.context), None)
+            if context is None:
+                raise ValueError("The selected capture context is unavailable in this export.")
+            rows = [row for row in rows if row.get("capture_context_id") == args.context]
+            if not rows:
+                raise ValueError("No waveform windows were saved for that capture context.")
+        result = scored(rows, duration_s=data["duration_seconds"])
+        if context is not None:
+            result["capture_context"] = context
+        elif "capture_context" in data:
+            contexts = data["capture_context"]
+            result["capture_context_count"] = contexts[-1]["id"] if contexts else 0
+            result["capture_context_truncated"] = data["capture_context_truncated"]
         if "timing_basis" in data:
             result["timing_basis"] = data["timing_basis"]
         print(json.dumps(result, indent=2))

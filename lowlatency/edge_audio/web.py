@@ -60,6 +60,12 @@ def serve(config, playback, harness, sweep, radio, ready):
                     self.send_json(200, metadata)
             elif self.path == "/api/sweep":
                 self.send_json(200, sweep.status())
+            elif self.path == "/api/sweep/receipt":
+                receipt = sweep.receipt()
+                if receipt is None:
+                    self.send_json(404, {"error": "No completed sweep data is available."})
+                else:
+                    self.send_json(200, receipt)
             elif self.path in FILES:
                 filename, content_type = FILES[self.path]
                 self.send_data(200, (UI / filename).read_bytes(), content_type)
@@ -132,7 +138,7 @@ def serve(config, playback, harness, sweep, radio, ready):
                 playback.request_reprime()
                 return 202, {"requested": True}
             if path == "/api/harness/start":
-                harness.start(payload)
+                harness.start(payload, scan_readback=radio.capture_readback)
                 return 202, harness.status()
             if path == "/api/harness/stop":
                 harness.stop()

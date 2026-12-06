@@ -201,29 +201,39 @@ class Playback:
                 return
         raise ValueError("That DualSense Edge is no longer available. Choose a connected controller.")
 
-    def sweep_readback(self, packet, recipe):
+    def capture_readback(self, packet):
         stamp = packet.get("sample_ms")
         if (type(stamp) is not int or not 0 <= time.monotonic_ns() // 1_000_000 - stamp <= 2500
-                or not self.reprime_available(packet)):
+                or type(packet.get("stream")) is not int or not packet.get("sent")):
             return None
         with self.lock:
-            ready = (self.info["startup_primed"] and self.info["output_ready"]
-                     and self.info["running"] == recipe)
-        if not ready:
+            running = self.info["running"]
+            if not self.info["output_ready"] or not running or running["route"] != "jack":
+                return None
+            primed = self.info["startup_primed"]
+        return {"settings": confirmed_settings(packet), "mode": running["mode"],
+                "frames": packet.get("block_observed"), "requested_frames": packet.get("block_requested"),
+                "report_id": packet.get("headset_report_id"), "stream_started_monotonic_ms": packet["stream"],
+                "reprime_completed": packet.get("reprime_resumed"), "startup_primed": primed}
+
+    def sweep_readback(self, packet, recipe, observed):
+        if observed is None or not observed["startup_primed"] or not self.reprime_available(packet):
             return None
+        with self.lock:
+            if self.info["running"] != recipe:
+                return None
         fixed = {"block_observed": 512, "block_requested": 512,
                  "headset_report_id": report_id(recipe), "fe": recipe["fe"],
                  "codec_applied": int(recipe["codec"] == "low_delay")}
         if any(packet.get(key) != value for key, value in fixed.items()):
             return None
-        actual = confirmed_settings(packet)
+        actual = observed["settings"]
         for key, field in FIELDS.items():
             if not editable(field, recipe) or key == "gain" and recipe["mode"] == "features":
                 continue
             if actual.get(key) != recipe[key]:
                 return None
-        return {"settings": actual, "frames": packet["block_observed"], "report_id": packet["headset_report_id"],
-                "reprime_completed": packet["reprime_resumed"]}
+        return observed
 
     def wanted_controller(self, *, refresh=False):
         preferred = self.config.preferred_controller()
@@ -475,8 +485,8 @@ def main():
     config = Settings()
     playback = Playback(config, runtime)
     harness = Harness(playback)
-    sweep = Sweep(config, playback, harness)
     radio = ClassicScan(playback, harness, SINK)
+    sweep = Sweep(config, playback, harness, radio)
     worker = threading.Thread(target=playback.run, daemon=True)
     radio_worker = threading.Thread(target=radio.run, name="classic-scan", daemon=True)
     for sig in (signal.SIGTERM, signal.SIGINT):
