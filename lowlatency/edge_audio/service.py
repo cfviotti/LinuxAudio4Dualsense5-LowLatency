@@ -472,6 +472,7 @@ class Playback:
 
 def main():
     from web import serve
+    from packet_trace import PacketTrace
     from radio import ClassicScan
 
     # Only the release bundle includes the recorder together with its probe helper.
@@ -487,8 +488,10 @@ def main():
     harness = Harness(playback)
     radio = ClassicScan(playback, harness, SINK)
     sweep = Sweep(config, playback, harness, radio)
+    trace = PacketTrace(playback)
     worker = threading.Thread(target=playback.run, daemon=True)
     radio_worker = threading.Thread(target=radio.run, name="classic-scan", daemon=True)
+    packet_worker = threading.Thread(target=trace.run, name="packet-trace", daemon=True)
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: playback.stop.set())
 
@@ -497,6 +500,7 @@ def main():
             return
         worker.start()
         radio_worker.start()
+        packet_worker.start()
         endpoint = os.environ.get("NOTIFY_SOCKET")
         if endpoint:
             if endpoint.startswith("@"):
@@ -505,12 +509,14 @@ def main():
                 notifier.sendto(b"READY=1", endpoint)
 
     try:
-        serve(config, playback, harness, sweep, radio, ready)
+        serve(config, playback, harness, sweep, radio, trace, ready)
     finally:
         radio_deadline = time.monotonic() + 38
         playback.stop.set()
         sweep.close()
         harness.close()
+        if packet_worker.ident is not None:
+            packet_worker.join(timeout=1)
         if worker.ident is not None:
             worker.join(timeout=25)
         if radio_worker.ident is not None:

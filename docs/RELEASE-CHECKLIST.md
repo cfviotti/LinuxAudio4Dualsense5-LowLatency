@@ -45,6 +45,10 @@ settings interface. The milestones below are part of the same release project.
 - Check live readback in multiple browser windows, reconnects, mode changes,
   invalid imports, and an unsuccessful apply. Check keyboard, touch and
   controller navigation at Deck and desktop widths.
+- While tuning, compare the packet chart with fresh telemetry at different
+  browser and sender intervals. Check missed windows, a stopped stream,
+  reconnect, a service restart and export. Confirm a listening marker
+  appears on host timing and stays distinct from the paired analog chart.
 - Run a short sweep with a live Opus or telemetry change and a sender
   restart. Verify that only arms with stable matching readback produce
   comparison values and that the saved profile returns afterward.

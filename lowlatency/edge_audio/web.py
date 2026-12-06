@@ -3,6 +3,7 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
+import re
 import secrets
 from threading import Lock
 
@@ -16,9 +17,10 @@ MAX_BODY = 4096
 PORT = 43131
 HOST = f"127.0.0.1:{PORT}"
 ORIGIN = "http://" + HOST
+PACKETS = re.compile(r"/api/packets(?:\?after=([0-9]{1,12}))?\Z")
 
 
-def serve(config, playback, harness, sweep, radio, ready):
+def serve(config, playback, harness, sweep, radio, trace, ready):
     from session import CHOICES, DEFAULT as HARNESS_DEFAULT
     from sweep import plan
 
@@ -45,6 +47,8 @@ def serve(config, playback, harness, sweep, radio, ready):
                 self.send_error(403)
             elif self.path == "/api/state":
                 self.send_json(200, config.read() | {"playback": playback.state(), "classic_scan": radio.status()})
+            elif matches := PACKETS.fullmatch(self.path):
+                self.send_json(200, trace.read(int(matches[1]) if matches[1] is not None else None))
             elif self.path == "/api/options":
                 self.send_json(200, {"default": DEFAULT, "fields": FIELDS, "fixed": FIXED,
                                      "modes": {key: value["name"] for key, value in MODES.items()},
@@ -79,7 +83,7 @@ def serve(config, playback, harness, sweep, radio, ready):
                 return
             if self.path not in ("/api/profile", "/api/preview", "/api/harness/start", "/api/harness/stop",
                                  "/api/sweep/preview", "/api/sweep/start", "/api/sweep/stop", "/api/reprime",
-                                 "/api/controller", "/api/radio/classic-scan"):
+                                 "/api/controller", "/api/radio/classic-scan", "/api/packets/mark"):
                 self.send_error(404)
                 return
             try:
@@ -109,6 +113,10 @@ def serve(config, playback, harness, sweep, radio, ready):
             path = self.path
             if path.endswith("/stop") and payload != {}:
                 raise ValueError("The stop action takes an empty object.")
+            if path == "/api/packets/mark":
+                if payload != {}:
+                    raise ValueError("The marker action takes an empty object.")
+                return 201, trace.mark()
             if path == "/api/sweep/start":
                 sweep.start(payload)
                 return 202, sweep.status()

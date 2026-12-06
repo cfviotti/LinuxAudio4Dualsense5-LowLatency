@@ -254,10 +254,9 @@ const traceSeries = [
 ];
 let captureSnapshot;
 let sweepPreview;
+let packetTrace;
 
-function renderPlot() {
-  if (el("harness").hidden || !captureSnapshot) return;
-  const canvas = el("latency-plot");
+function drawChart(canvas, rows, series, { from, until, min, max, guide, markers = [] }) {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
   if (width < 80 || height < 80) return;
@@ -267,13 +266,6 @@ function renderPlot() {
   const context = canvas.getContext("2d");
   context.scale(dpr, dpr);
   const left = 40, right = width - 14, top = 14, bottom = height - 28;
-  const last = captureSnapshot.samples.at(-1)?.t_s ?? 0;
-  const until = Math.max(20, last);
-  const from = Math.max(0, until - 60);
-  const rows = captureSnapshot.samples.filter((row) => row.t_s >= from);
-  const values = rows.flatMap((row) => traceSeries.map(([key]) => row[key]).filter(Number.isFinite));
-  const min = 10 * Math.floor(Math.min(0, ...values) / 10);
-  const max = 10 * Math.ceil(Math.max(10, ...values) / 10);
   const x = (time) => left + (right - left) * (time - from) / (until - from);
   const y = (value) => bottom - (bottom - top) * (value - min) / (max - min);
   context.font = "12px system-ui";
@@ -294,7 +286,23 @@ function renderPlot() {
   context.fillText(from.toFixed(0) + " s", left, height - 7);
   context.textAlign = "right";
   context.fillText(until.toFixed(0) + " s", right, height - 7);
-  for (const [key, color] of traceSeries) {
+  if (guide !== undefined) {
+    context.setLineDash([3, 4]);
+    context.strokeStyle = "#b8bdb1";
+    context.beginPath();
+    context.moveTo(left, y(guide));
+    context.lineTo(right, y(guide));
+    context.stroke();
+    context.setLineDash([]);
+  }
+  context.strokeStyle = "#f2cf75";
+  for (const mark of markers) {
+    context.beginPath();
+    context.moveTo(x(mark), top);
+    context.lineTo(x(mark), bottom);
+    context.stroke();
+  }
+  for (const [key, color] of series) {
     context.strokeStyle = color;
     context.lineWidth = 2;
     context.beginPath();
@@ -304,12 +312,115 @@ function renderPlot() {
         previous = null;
         continue;
       }
-      if (previous === null || row.t_s - previous > 1) context.moveTo(x(row.t_s), y(row[key]));
+      if (previous === null || row.stream !== previous.stream || row.t_s - previous.t_s > (row.maxStep ?? 1)) {
+        context.moveTo(x(row.t_s), y(row[key]));
+      }
       else context.lineTo(x(row.t_s), y(row[key]));
-      previous = row.t_s;
+      previous = row;
     }
     context.stroke();
   }
+}
+
+function renderPlot() {
+  if (!captureSnapshot) return;
+  const last = captureSnapshot.samples.at(-1)?.t_s ?? 0;
+  const until = Math.max(20, last);
+  const from = Math.max(0, until - 60);
+  const rows = captureSnapshot.samples.filter((row) => row.t_s >= from);
+  const values = rows.flatMap((row) => traceSeries.map(([key]) => row[key]).filter(Number.isFinite));
+  const min = 10 * Math.floor(Math.min(0, ...values) / 10);
+  const max = 10 * Math.ceil(Math.max(10, ...values) / 10);
+  drawChart(el("latency-plot"), rows, traceSeries, { from, until, min, max });
+  drawChart(el("tuning-latency-plot"), rows, traceSeries, { from, until, min, max });
+}
+
+function renderPacketPlot() {
+  if (!packetTrace) return;
+  const { rows, now_ms: now, window_ms: length } = packetTrace;
+  const sender = rows.filter((row) => row.kind === "sender").map((row) => ({
+    t_s: (row.sample_ms - now) / 1000,
+    gap: row.window_sent > 0 && row.max_gap_us > 0 ? row.max_gap_us / 1000 : null,
+    write: row.window_sent > 0 && Number.isFinite(row.max_write_us) ? row.max_write_us / 1000 : null,
+    stream: row.stream,
+    maxStep: 1.7 * (row.sample_period_ms || 250) / 1000,
+  }));
+  const marks = rows.filter((row) => row.kind === "heard_cut").map((row) => (row.sample_ms - now) / 1000);
+  const max = 5 * Math.ceil(Math.max(12, ...sender.flatMap((row) => [row.gap || 0, row.write || 0])) / 5);
+  drawChart(el("packet-plot"), sender, [["gap", "#f4ac7e"], ["write", "#88cbfa"]], {
+    from: -length / 1000, until: 0, min: 0, max, guide: 512000 / 48000, markers: marks,
+  });
+}
+
+function drawPackets(status) {
+  const { latest, fresh, now_ms: now } = status;
+  const age = latest ? Math.max(0, now - latest.sample_ms) : null;
+  el("packet-status").textContent = !latest ? "Waiting for sender telemetry" : fresh
+    ? "Host write timing" + (latest.window_ms > 0 ? " · Latest sender window " + latest.window_ms + " ms" : "")
+    : "Sender telemetry stopped · Last sample " + Math.floor(age / 1000) + " s ago";
+  const microseconds = (value) => Number.isFinite(value) ? (value / 1000).toFixed(2) + " ms" : "Unavailable";
+  const frame = (count) => Number.isInteger(count) && count > 0 ? count : "—";
+  list(el("packet-summary"), latest ? {
+    "Longest gap / write": latest.window_sent > 0
+      ? microseconds(latest.max_gap_us || null) + " / " + microseconds(latest.max_write_us) : "No report sent",
+    "Reports per second": Number.isFinite(latest.window_sent) && latest.window_ms > 0
+      ? (latest.window_sent * 1000 / latest.window_ms).toFixed(1) : "Unavailable",
+    "FE / Opus mode": (latest.fe ?? "—") + " / " + (latest.codec_applied === 1 ? "Low delay" : latest.codec_applied === 0 ? "Audio" : "—"),
+    "Frames observed / requested": frame(latest.block_observed) + " / " + frame(latest.block_requested),
+    "Late gaps in window": latest.late_gaps ?? "Unavailable",
+    "Failed writes / queue full": (latest.failed ?? "—") + " / " + (latest.queue_full ?? "—"),
+    "Last counter / re-primes": (latest.counter ?? "—") + " / " + (latest.reprime_resumed ?? "—"),
+  } : {});
+  el("packet-export").disabled = !packetTrace.rows.length;
+  renderPacketPlot();
+}
+
+function setupPacketTrace() {
+  const report = (message) => {
+    const result = el("packet-action-result");
+    result.textContent = message;
+    result.hidden = false;
+  };
+  const marker = el("packet-mark");
+  marker.disabled = false;
+  marker.addEventListener("click", async () => {
+    marker.disabled = true;
+    try {
+      const mark = await post("/api/packets/mark", {});
+      report("Listening marker added at " + timeFormat.format(mark.timestamp_ms) + ".");
+    } catch (error) {
+      report(error.message);
+    } finally {
+      marker.disabled = false;
+    }
+  });
+  el("packet-export").addEventListener("click", async () => {
+    try {
+      saveJson("edge-packet-trace.json", await request("/api/packets"));
+    } catch (error) {
+      report(error.message);
+    }
+  });
+  window.addEventListener("resize", renderPacketPlot);
+  async function pollPackets() {
+    try {
+      if (!document.hidden && !el("tuning").hidden) {
+        const path = "/api/packets";
+        let next = await request(packetTrace ? path + "?after=" + packetTrace.cursor : path);
+        const restarted = packetTrace && next.generation !== packetTrace.generation;
+        if (restarted && !next.reset) next = await request(path);
+        const history = next.reset || restarted ? [] : packetTrace.rows;
+        next.rows = history.concat(next.rows).filter((row) => row.sample_ms >= next.now_ms - next.window_ms).slice(-600);
+        packetTrace = next;
+        drawPackets(next);
+      }
+    } catch {
+      el("packet-status").textContent = "Could not read sender telemetry";
+    } finally {
+      setTimeout(pollPackets, Number(el("packet-refresh").value));
+    }
+  }
+  pollPackets();
 }
 
 function drawCapture(state) {
@@ -342,6 +453,12 @@ function drawCapture(state) {
       ? ". Sender or scan readback changed during the run. The timing above includes every matched window."
       : "");
   }
+  const latest = state.samples.at(-1);
+  el("tuning-capture-status").textContent = !latest ? el("capture-status").textContent : Number.isFinite(latest.delay_ms)
+    ? "Edge minus Deck " + latest.delay_ms.toFixed(2) + " ms" + (isActive(state.state) ? "" : " · Last reading")
+    : "Latest window has no paired reading";
+  el("tuning-latency-plot").hidden = !latest;
+  el("tuning-latency-legend").hidden = !latest;
   renderPlot();
 }
 
@@ -401,7 +518,7 @@ function setupCapture() {
   window.addEventListener("hashchange", renderPlot);
   async function pollCapture() {
     try {
-      if (!document.hidden && !el("harness").hidden) drawCapture(await request("/api/harness"));
+      if (!document.hidden && (!el("harness").hidden || !el("tuning").hidden)) drawCapture(await request("/api/harness"));
     } catch {
       el("capture-status").textContent = "Could not read the measurement status";
     } finally {
@@ -636,6 +753,7 @@ async function apply(recipe, revision = editingRevision) {
 async function init() {
   options = await request("/api/options");
   setupCapture();
+  setupPacketTrace();
   const mode = el("mode");
   for (const [id, name] of Object.entries(options.modes)) {
     mode.add(new Option(name, id));

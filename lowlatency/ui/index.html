@@ -54,7 +54,8 @@
       </div>
     </section>
     <section id="tuning" hidden>
-      <div class="layout">
+      <div class="tuning-layout">
+        <div class="tuning-controls">
         <article class="card">
           <h2>Playback profile</h2>
           <p>Use the tested headphone recipe, tune the compact sender, or choose the optional playback and microphone lab.</p>
@@ -70,26 +71,55 @@
             </div>
           </form>
         </article>
-        <article class="card">
+        <article class="card event-card">
           <h2>Profile details</h2>
           <p id="profile-report"></p>
           <dl class="readback" id="fixed"></dl>
-          <details>
-            <summary>All settings and live readback</summary>
-            <div class="table-scroll">
+          <div class="table-scroll" tabindex="0" aria-label="All settings and live readback">
               <table>
                 <thead><tr><th scope="col">Setting</th><th scope="col">Saved</th><th scope="col">Sender</th></tr></thead>
                 <tbody id="saved-values"></tbody>
               </table>
-            </div>
-          </details>
-          <div class="actions">
+          </div>
+          <div class="actions profile-files">
             <button id="export" class="secondary" type="button" disabled>Export saved profile</button>
             <label class="file secondary" for="import">Open profile
               <input id="import" type="file" accept="application/json,.json" disabled>
             </label>
           </div>
         </article>
+        </div>
+        <aside class="card tuning-monitor" aria-label="Live tuning measurements">
+          <h2>Sender packet timing</h2>
+          <p id="packet-status" class="muted">Waiting for sender telemetry</p>
+          <canvas id="packet-plot" class="compact-plot" role="img" aria-label="Longest sender write gap and write duration per telemetry window over 60 seconds"></canvas>
+          <ul class="legend" aria-label="Packet timing series">
+            <li class="edge-line">Longest write gap</li><li class="deck-line">Longest write</li>
+            <li class="reference-line">10.67 ms nominal cadence</li><li class="marker-line">Listening marker</li>
+          </ul>
+          <dl id="packet-summary" class="readback compact-readback"></dl>
+          <div class="packet-actions">
+            <label for="packet-refresh">Display refresh</label>
+            <select id="packet-refresh">
+              <option value="125">125 ms</option><option value="250">250 ms</option><option value="500" selected>500 ms</option>
+              <option value="1000">1 second</option><option value="2000">2 seconds</option>
+            </select>
+          </div>
+          <div class="actions profile-files">
+            <button id="packet-mark" class="secondary" type="button" disabled>Mark audible cut</button>
+            <button id="packet-export" class="secondary" type="button" disabled>Save trace</button>
+          </div>
+          <p id="packet-action-result" class="muted" role="status" hidden></p>
+          <div class="tuning-capture">
+            <h2>Measured jack latency</h2>
+            <p id="tuning-capture-status" class="muted">Start a two-jack measurement in Harness.</p>
+            <canvas id="tuning-latency-plot" class="compact-plot" role="img" aria-label="Deck jack, Edge jack and paired latency over the last 60 seconds" hidden></canvas>
+            <ul class="legend" id="tuning-latency-legend" aria-label="Jack latency series" hidden>
+              <li class="deck-line">Deck</li><li class="edge-line">Edge</li><li class="delta-line">Difference</li>
+            </ul>
+            <a href="#harness">Open Harness</a>
+          </div>
+        </aside>
       </div>
     </section>
     <section id="harness" hidden>

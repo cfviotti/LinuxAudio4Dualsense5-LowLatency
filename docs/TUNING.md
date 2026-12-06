@@ -27,3 +27,21 @@ their profiles in memory while the saved player profile remains on
 disk. Use the measured jack chart and interruption evidence to judge
 an experiment. Sender telemetry measures host activity and does not
 establish Bluetooth delivery or jack continuity. [Recorder setup](../research/RECORDER.md)
+
+## Watch a change while you tune
+
+**Sender packet timing** shows the longest gap between host writes and the
+longest write in each published window. The dashed line shows the nominal
+10.67 ms cadence for 512 frames at 48 kHz. The display leaves gaps between
+sender instances and where it missed samples. **Display refresh** controls
+the browser's updates. The sender's telemetry interval controls how often
+there is a new window to display.
+
+**Measured jack latency** shows the same three series as **Harness** while
+a probe is running. It identifies an unavailable pair and a stopped
+measurement separately. Use **Mark audible cut** to record what you heard
+on the sender timeline. The marker uses the Deck's button-receipt time and
+is separate from waveform event detection. **Save trace** exports the last
+minute of host observations and markers. Save the Harness window data as
+well if you need the paired analog measurements. The two exports use
+different timing references. [Capture formats](../research/CAPTURE-FORMAT.md)
