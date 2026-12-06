@@ -1,0 +1,88 @@
+"""Serve the local control panel and its versioned settings API."""
+
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+from pathlib import Path
+import secrets
+
+from settings import DEFAULT, FIELDS, FIXED, MODES, RevisionMismatch
+
+
+UI = Path(__file__).resolve().parents[1] / "ui"
+FILES = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"),
+         "/app.js": ("app.js", "text/javascript")}
+MAX_BODY = 4096
+PORT = 43131
+HOST = f"127.0.0.1:{PORT}"
+ORIGIN = "http://" + HOST
+
+
+def serve(config, playback):
+    token = secrets.token_urlsafe(24)
+
+    class Handler(BaseHTTPRequestHandler):
+        def send_data(self, status, data, content_type):
+            self.send_response(status)
+            self.send_header("Content-Type", content_type + "; charset=UTF-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Security-Policy",
+                             "default-src 'self'; frame-ancestors 'none'; object-src 'none'")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def send_json(self, status, data):
+            self.send_data(status, json.dumps(data).encode(), "application/json")
+
+        def do_GET(self):
+            if self.headers.get("Host") != HOST:
+                self.send_error(403)
+            elif self.path == "/api/state":
+                self.send_json(200, config.read() | {"playback": playback.state()})
+            elif self.path == "/api/options":
+                self.send_json(200, {"default": DEFAULT, "fields": FIELDS, "fixed": FIXED,
+                                     "modes": {key: value["name"] for key, value in MODES.items()},
+                                     "token": token})
+            elif self.path in FILES:
+                filename, content_type = FILES[self.path]
+                self.send_data(200, (UI / filename).read_bytes(), content_type)
+            else:
+                self.send_error(404)
+
+        def do_POST(self):
+            if (self.headers.get("Host") != HOST or self.headers.get("Origin") != ORIGIN
+                    or self.headers.get("X-Edge-Control") != token):
+                self.send_error(403)
+                return
+            if self.path != "/api/profile":
+                self.send_error(404)
+                return
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if (not 0 < size <= MAX_BODY or self.headers.get_content_type() != "application/json"):
+                    raise ValueError("Expected a small JSON profile.")
+                payload = json.loads(self.rfile.read(size))
+                if not isinstance(payload, dict) or payload.keys() != {"settings", "revision"}:
+                    raise ValueError("Include the settings and current revision.")
+                config.apply(payload["settings"], payload["revision"])
+            except RevisionMismatch as error:
+                self.send_json(409, {"error": str(error)})
+            except ValueError as error:
+                self.send_json(400, {"error": str(error)})
+            except OSError:
+                self.send_json(500, {"error": "SteamOS could not save the profile."})
+            else:
+                self.send_json(200, config.read())
+
+        def setup(self):
+            self.request.settimeout(5)
+            super().setup()
+
+        def log_message(self, *_):
+            pass
+
+    with ThreadingHTTPServer(("127.0.0.1", PORT), Handler) as server:
+        server.timeout = .5
+        while not playback.stop.is_set():
+            server.handle_request()

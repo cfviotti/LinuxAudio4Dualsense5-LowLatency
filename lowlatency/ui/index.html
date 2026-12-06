@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>DualSense Edge Audio</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap headline">
+      <div>
+        <p class="overline">STEAM DECK AUDIO</p>
+        <h1>DualSense Edge</h1>
+      </div>
+      <p id="connection" class="status" role="status">Connecting to audio service</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <nav aria-label="Workspace">
+      <a href="#playback" aria-current="page">Playback</a>
+      <a href="#tuning">Tuning</a>
+      <a href="#diagnostics">Diagnostics</a>
+    </nav>
+    <section id="playback">
+      <div class="layout">
+        <article class="card output">
+          <h2>Headphone output</h2>
+          <p class="lead">DualSense Edge headphones (BT-LL)</p>
+          <p>Pair your Edge over Bluetooth, plug your headphones into the controller, then select this output in SteamOS.</p>
+          <div class="value"><span>SteamOS default</span><strong id="system-output">Checking</strong></div>
+        </article>
+        <article class="card">
+          <h2>Current setup</h2>
+          <dl class="readback">
+            <dt>Saved profile</dt><dd id="saved">Checking</dd>
+            <dt>Running profile</dt><dd id="running">Checking</dd>
+            <dt>Sender readback</dt><dd id="verified">Waiting for playback</dd>
+          </dl>
+          <button class="secondary restore" type="button" disabled>Restore tested FE24</button>
+        </article>
+      </div>
+    </section>
+    <section id="tuning" hidden>
+      <div class="layout">
+        <article class="card">
+          <h2>Playback profile</h2>
+          <p>Start from tested FE24 or switch to the adjustable compact sender to try another FE byte or gain.</p>
+          <form id="profile">
+            <label for="mode">Mode</label>
+            <select id="mode" name="mode" disabled></select>
+            <div id="fields"></div>
+            <p id="changes" class="muted">Loading saved settings</p>
+            <div class="actions">
+              <button id="apply" type="submit" disabled>Apply changes</button>
+              <button type="button" class="secondary restore" disabled>Restore tested FE24</button>
+            </div>
+          </form>
+        </article>
+        <article class="card">
+          <h2>Profile details</h2>
+          <dl class="readback" id="fixed"></dl>
+          <div class="actions">
+            <button id="export" class="secondary" type="button" disabled>Export saved profile</button>
+            <label class="file secondary" for="import">Open profile
+              <input id="import" type="file" accept="application/json,.json" disabled>
+            </label>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section id="diagnostics" hidden>
+      <article class="card">
+        <h2>Sender readback</h2>
+        <p>The sender reports these values when audio is active. Jack latency requires an external recording of both outputs.</p>
+        <dl class="readback" id="telemetry"></dl>
+      </article>
+    </section>
+    <p id="notice" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>

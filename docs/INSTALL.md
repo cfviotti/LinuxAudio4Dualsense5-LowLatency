@@ -1,0 +1,34 @@
+# Steam Deck setup
+
+Use the x86-64 release archive and its SHA-256 checksum. Extract the
+archive, open a terminal in the extracted directory and run:
+
+```sh
+python3 -B install.py install
+```
+
+Pair a DualSense Edge in SteamOS. Plug your headphones into the
+controller and choose **DualSense Edge headphones (BT-LL)** as your
+audio output. Pairing may happen before or after installation. The
+service waits for one connected Edge with headphones and publishes a
+selectable PipeWire output. SteamOS manages the default audio route.
+When two Edges are present, disconnect the one you are not using.
+
+Open the control panel at <http://127.0.0.1:43131/> from the Deck.
+**Playback** shows the saved profile, the running sender and the
+default output that SteamOS reports. **Tuning** lets you load, modify
+and export a compact headphone profile. **Restore tested FE24**
+selects the full reference configuration. The regular Deck volume
+controls remain available for everyday level changes.
+
+Use `python3 -B install.py status` to inspect the service. Run
+`python3 -B install.py update` from a new extracted package.
+Run `python3 -B install.py rollback` to select the last installed
+version, or `python3 -B install.py uninstall` to remove the program.
+The saved profile in the SteamOS user's configuration directory
+remains available for reinstall.
+
+The installer targets the normal SteamOS user account. It uses stock
+HID access, PipeWire, BlueZ and the user's systemd session. The default
+leaves Bluetooth scanning under normal system control. Stop an older
+DualSense Bluetooth audio sender before installing this service.

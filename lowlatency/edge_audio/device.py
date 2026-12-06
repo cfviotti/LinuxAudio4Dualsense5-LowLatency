@@ -1,0 +1,81 @@
+"""Bluetooth Edge discovery and bounded child-process cleanup."""
+
+import os
+from pathlib import Path
+import re
+import subprocess
+
+HID_ID = '0005:0000054c:00000df2'
+MAC = re.compile(r'(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\Z')
+ADAPTER = re.compile(r'/org/bluez/hci[0-9]+\Z')
+
+
+class CleanupUnconfirmed(RuntimeError):
+    """An owned sender could not be reaped."""
+
+
+def command(argv, timeout=4):
+    return subprocess.run(argv, capture_output=True, text=True, timeout=timeout, check=True).stdout.strip()
+
+
+def connected_devices(sysroot=Path('/sys/class/hidraw')):
+    """Only Bluetooth Edges backed by a currently connected BlueZ device."""
+    tree = command(['busctl', '--system', 'tree', 'org.bluez'])
+    adapters = set(re.findall(r'/org/bluez/hci[0-9]+(?=\s|$)', tree))
+    found = []
+    for node in sysroot.glob('hidraw*'):
+        try:
+            fields = dict(line.split('=', 1) for line in (node/'device/uevent').read_text().splitlines() if '=' in line)
+            address = fields.get('HID_UNIQ', '').lower()
+            if fields.get('HID_ID', '').lower() != HID_ID or not MAC.fullmatch(address):
+                continue
+            for adapter in adapters:
+                dev = adapter + '/dev_' + address.upper().replace(':', '_')
+                args = ['busctl', '--system', 'get-property', 'org.bluez', dev, 'org.bluez.Device1']
+                try:
+                    if (command(args + ['Adapter']) == 'o "' + adapter + '"' and
+                            command(args + ['Connected']) == 'b true'):
+                        found.append((node.name, address, adapter))
+                except (OSError, subprocess.SubprocessError):
+                    pass
+        except (OSError, ValueError):
+            continue
+    return found
+
+
+def sinks():
+    lines = command(['pactl', 'list', 'short', 'sinks']).splitlines()
+    return {row.split('\t')[1] for row in lines if len(row.split('\t')) > 1}
+
+
+def known_competing_writer():
+    """Best-effort check; not an exclusive lock against arbitrary HID writers."""
+    for process in Path('/proc').iterdir():
+        if not process.name.isdigit() or int(process.name) == os.getpid():
+            continue
+        try:
+            comm = (process/'comm').read_text().strip()
+            executable = os.readlink(process/'exe')
+            if ((comm in ('dualsense-neo', 'linuxaudio', 'ds5_membrane_si')
+                     or Path(executable).name == 'ds5_membrane_sink'
+                     or 'edge-audio-local' in Path(executable).parts) or
+                    ('/.scratch/linuxaudio-' in executable and
+                     Path(executable).name in ('research', 'fe-enabled'))):
+                return True
+        except OSError:
+            pass
+    return False
+
+
+def stop_child(child):
+    try:
+        if child.poll() is None:
+            child.terminate()
+            try:
+                child.wait(timeout=8)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                child.wait(timeout=3)
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise CleanupUnconfirmed('backend termination could not be confirmed') from exc
+    return child.returncode
