@@ -23,7 +23,7 @@ PACKETS = re.compile(r"/api/packets(?:\?after=([0-9]{1,12}))?\Z")
 
 
 def serve(config, playback, harness, sweep, radio, trace, ready):
-    from session import CHOICES, DEFAULT as HARNESS_DEFAULT
+    from session import CHOICES, DEFAULT as HARNESS_DEFAULT, RecorderBusy
     from sweep import plan
 
     token = secrets.token_urlsafe(24)
@@ -49,7 +49,8 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
             if self.headers.get("Host") != HOST:
                 self.send_error(403)
             elif self.path == "/api/state":
-                self.send_json(200, config.read() | {"playback": playback.state(), "classic_scan": radio.status()})
+                self.send_json(200, config.read() | {"playback": playback.state(), "classic_scan": radio.status(),
+                                                    "external_capture": harness.external_capture_active()})
             elif matches := PACKETS.fullmatch(self.path):
                 self.send_json(200, trace.read(int(matches[1]) if matches[1] is not None else None))
             elif self.path == "/api/catalog":
@@ -70,10 +71,13 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                                      "harness": {"choices": CHOICES, "defaults": HARNESS_DEFAULT},
                                      "token": token})
             elif self.path == "/api/harness":
-                self.send_json(200, harness.status())
+                self.send_json(200, harness.panel_status())
             elif self.path == "/api/harness/windows":
-                metadata = harness.window_metadata()
-                if metadata is None:
+                chart = harness.panel_status()
+                metadata = None if chart.get("external") else harness.window_metadata()
+                if chart.get("external"):
+                    self.send_json(409, {"error": "The standalone recorder retains its own window data."})
+                elif metadata is None:
                     self.send_json(404, {"error": "No captured windows are available."})
                 else:
                     self.send_json(200, metadata)
@@ -121,7 +125,7 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                     return
                 with actions:
                     status, response = self.mutate(payload)
-            except RevisionMismatch as error:
+            except (RecorderBusy, RevisionMismatch) as error:
                 self.send_json(409, {"error": str(error)})
             except ValueError as error:
                 self.send_json(400, {"error": str(error)})
@@ -152,7 +156,10 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                     raise ValueError("Choose whether the experiment is enabled.")
                 if payload["enabled"] and (sweep.active() or not harness.wait(0)):
                     raise RevisionMismatch("Stop the current measurement before enabling the scan experiment.")
-                return 202, radio.request(payload["enabled"])
+                if not payload["enabled"]:
+                    return 202, radio.request(False)
+                with harness.control():
+                    return 202, radio.request(True)
             if sweep.active():
                 raise RevisionMismatch("The sweep currently owns the audio profile and capture.")
             if path == "/api/controller":
@@ -161,22 +168,27 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                     raise ValueError("Choose a connected DualSense Edge or automatic selection.")
                 if not harness.wait(0):
                     raise RevisionMismatch("Stop the probe before switching controllers.")
-                playback.choose_controller(payload["controller"])
+                with harness.control():
+                    playback.choose_controller(payload["controller"])
                 return 200, playback.controller_status()
             if path == "/api/reprime":
                 if payload != {}:
                     raise ValueError("The re-prime action takes an empty object.")
-                playback.request_reprime()
+                with harness.control():
+                    playback.request_reprime()
                 return 202, {"requested": True}
             if path == "/api/harness/start":
                 harness.start(payload, scan_readback=radio.capture_readback)
                 return 202, harness.status()
             if path == "/api/harness/stop":
+                if harness.external_capture_active():
+                    raise RecorderBusy("The standalone recorder controls its own playback.")
                 harness.stop()
                 return 202, harness.status()
             if not isinstance(payload, dict) or payload.keys() != {"settings", "revision"}:
                 raise ValueError("Include the settings and current revision.")
-            config.apply(payload["settings"], payload["revision"])
+            with harness.control():
+                config.apply(payload["settings"], payload["revision"])
             return 200, config.read()
 
         def setup(self):

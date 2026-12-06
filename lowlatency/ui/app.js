@@ -63,7 +63,7 @@ function preview() {
   const recipe = formRecipe();
   const delta = Object.keys(recipe).filter((id) => recipe[id] !== snapshot.settings[id]);
   const valid = Object.keys(options.fields).every((id) => el(id).validity.valid);
-  ready.disabled = !delta.length || !valid || pending;
+  ready.disabled = !delta.length || !valid || pending || snapshot.external_capture;
   const outdated = editingRevision !== snapshot.revision;
   ready.disabled ||= outdated;
   el("reload-profile").hidden = !outdated;
@@ -73,6 +73,7 @@ function preview() {
     ? names + (restart ? " will change. Active Edge audio restarts." : " will change during playback.")
     : "The editor matches your saved profile.";
   if (outdated) el("changes").textContent = "A newer profile was saved. Reload it to continue editing.";
+  if (snapshot.external_capture) el("changes").textContent = "Profile changes can be applied after the standalone capture ends.";
   el("profile-report").textContent = recipe.route === "speaker" || recipe.bass || recipe.mic
     ? "Uses the extended Bluetooth report (0x36)."
     : "Uses the compact Bluetooth report (0x34).";
@@ -154,7 +155,7 @@ function drawController(state) {
     select.replaceChildren(...choices.map((item) => new Option(item.label, item.id)));
   }
   select.value = state.preferred || "";
-  select.disabled = false;
+  select.disabled = snapshot.external_capture;
   el("controller-picker").hidden = state.available.length === 0 && !state.preferred;
 }
 
@@ -174,7 +175,7 @@ function drawClassicScan(scan) {
   if (scanPending) return;
   const control = el("classic-scan-toggle");
   control.checked = scan.requested;
-  control.disabled = !scan.requested && (!scan.helper_available || scan.state === "restoring");
+  control.disabled = !scan.requested && (!scan.helper_available || scan.state === "restoring" || snapshot.external_capture);
   el("classic-scan-note").textContent = scan.helper_available
     ? "An active hold ends when you unplug the Edge headset, switch outputs, or close the service."
     : "The optional Deck scan helper is required to enable this experiment.";
@@ -221,7 +222,8 @@ function draw() {
   } : { Status: "Waiting for fresh sender data" });
   drawMeters(playback.meter);
   drawEvents(playback.events);
-  el("reprime").disabled = !playback.reprime_ready;
+  el("reprime").disabled = !playback.reprime_ready || snapshot.external_capture;
+  document.querySelectorAll(".restore").forEach((button) => { button.disabled = snapshot.external_capture; });
 }
 
 async function request(path, init) {
@@ -425,12 +427,14 @@ function setupPacketTrace() {
 
 function drawCapture(state) {
   captureSnapshot = state;
-  el("capture-status").textContent = state.available ? state.message : "Configure the Windows recorder first.";
-  el("capture-route").textContent = state.route ? state.route + " headphone output" : "Waiting for a measurement";
-  el("start-capture").disabled = !state.available || isActive(state.state);
-  el("stop-capture").disabled = !isActive(state.state) || state.state === "stopping";
-  el("export-capture").disabled = state.summary.windows === 0 || isActive(state.state);
-  for (const control of el("capture-fields").querySelectorAll("select")) control.disabled = isActive(state.state);
+  const running = isActive(state.state);
+  el("capture-status").textContent = state.available || state.external ? state.message : "Configure the Windows recorder first.";
+  el("capture-route").textContent = state.external ? "Standalone recorder · Read-only"
+    : state.route ? state.route + " headphone output" : "Waiting for a measurement";
+  el("start-capture").disabled = !state.available || running;
+  el("stop-capture").disabled = !running || state.state === "stopping" || !!state.external;
+  el("export-capture").disabled = state.summary.windows === 0 || running || !!state.external;
+  for (const control of el("capture-fields").querySelectorAll("select")) control.disabled = running;
   const format = (stats) => stats
     ? stats.median_ms.toFixed(2) + " ms median · " + stats.p90_ms.toFixed(2) + " ms p90"
     : "No matched readings";
@@ -438,8 +442,9 @@ function drawCapture(state) {
     "Edge minus Deck": format(state.summary.delay_ms),
     "Deck jack": format(state.summary.deck_ms),
     "Edge jack": format(state.summary.edge_ms),
-    "Matched windows": (state.summary.delay_ms?.count ?? 0) + " of " + state.summary.windows,
-    "Flagged Edge-only windows": state.summary.flagged_edge_only_windows,
+    [state.external ? "Recent chart windows matched" : "Matched windows"]:
+      (state.summary.delay_ms?.count ?? 0) + " of " + state.summary.windows,
+    ...(state.external ? {} : { "Flagged Edge-only windows": state.summary.flagged_edge_only_windows }),
   });
   const context = state.context.latest;
   const captureContext = el("capture-context");
@@ -454,9 +459,10 @@ function drawCapture(state) {
       : "");
   }
   const latest = state.samples.at(-1);
-  el("tuning-capture-status").textContent = !latest ? el("capture-status").textContent : Number.isFinite(latest.delay_ms)
-    ? "Edge minus Deck " + latest.delay_ms.toFixed(2) + " ms" + (isActive(state.state) ? "" : " · Last reading")
+  const reading = !latest ? el("capture-status").textContent : Number.isFinite(latest.delay_ms)
+    ? "Edge minus Deck " + latest.delay_ms.toFixed(2) + " ms" + (running ? "" : " · Last reading")
     : "Latest window has no paired reading";
+  el("tuning-capture-status").textContent = state.external ? "Standalone · " + reading : reading;
   el("tuning-latency-plot").hidden = !latest;
   el("tuning-latency-legend").hidden = !latest;
   renderPlot();
@@ -493,7 +499,7 @@ function setupCapture() {
       drawCapture(await post("/api/harness/start", captureOptions()));
     } catch (error) {
       el("notice").textContent = error.message;
-      el("start-capture").disabled = false;
+      if (captureSnapshot) drawCapture(captureSnapshot);
     }
   });
   el("stop-capture").addEventListener("click", async () => {
@@ -539,9 +545,10 @@ function drawSweep(sweep) {
   for (const control of el("sweep-axes").querySelectorAll("input, select, button")) control.disabled = sweep.active;
   el("add-sweep-axis").disabled = sweep.active;
   el("preview-sweep").disabled = sweep.active;
-  el("start-sweep").disabled = sweep.active || sweepPreview === undefined;
+  el("start-sweep").disabled = sweep.active || sweepPreview === undefined || snapshot.external_capture;
   el("stop-sweep").disabled = !sweep.active;
   el("export-sweep").disabled = sweep.active || !sweep.recent.length;
+  el("sweep-recorder-busy").hidden = !snapshot.external_capture;
   if (sweep.run && (sweep.active || !sweepPreview)) el("sweep-status").textContent = sweep.message;
   el("sweep-results").replaceChildren(...sweep.recent.map((row) => {
     const result = row.capture;
@@ -670,7 +677,7 @@ function setupSweeps() {
       sweepPreview = requestBody;
       el("sweep-status").textContent = plan.profiles + " comparisons at "
         + plan.capture.duration_s + " seconds each, plus recorder setup.";
-      el("start-sweep").disabled = false;
+      el("start-sweep").disabled = snapshot.external_capture;
     } catch (error) {
       invalidate();
       el("sweep-status").textContent = error.message;
@@ -733,7 +740,7 @@ async function refresh() {
 }
 
 async function apply(recipe, revision = editingRevision) {
-  if (pending) return;
+  if (pending || snapshot.external_capture) return;
   pending = true;
   preview();
   try {
@@ -1038,7 +1045,6 @@ async function init() {
   form.addEventListener("input", preview);
   form.addEventListener("submit", (event) => { event.preventDefault(); apply(formRecipe()); });
   document.querySelectorAll(".restore").forEach((button) => {
-    button.disabled = false;
     button.addEventListener("click", () => apply(options.default, snapshot.revision));
   });
   el("export").disabled = false;

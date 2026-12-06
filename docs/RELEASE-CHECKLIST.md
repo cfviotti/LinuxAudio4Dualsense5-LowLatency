@@ -70,6 +70,11 @@ settings interface. The milestones below are part of the same release project.
   ADC frame. Check the unavailable readback case and verify that the sweep
   flags a scan transition or a mismatch against the reference arm. Save the
   sweep from the UI and compare its full arm list with the disk receipt.
+- Follow an external recorder from both Harness and Tuning. Check a
+  paired-only feed, a three-series feed, an expired feed while the recorder
+  still holds the lock, and a retained finished chart. Verify ownership
+  conflicts in both directions, including between sweep arms, and confirm
+  the panel can start and export a new local run after the lock is released.
 - Export live Program windows and replay their timing and event coverage.
   Match a stereo PCM copy independently and compare the paired delay over
   the same capture interval. Use the direct stereo calibration to check the

@@ -104,14 +104,21 @@ class Sweep:
             if self.worker and self.worker.is_alive():
                 raise ValueError("The sweep is already running.")
             self.out.mkdir(mode=0o700, parents=True, exist_ok=True)
-            self.cancel.clear()
-            self.recent.clear()
-            self.total = len(profiles)
-            self.index = 0
-            self.run = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(4)
-            self.message = "Starting the sweep"
-            self.worker = threading.Thread(target=self._run, args=(profiles, measure), daemon=True)
-            self.worker.start()
+            reservation = self.harness.reserve_sweep()
+            try:
+                self.cancel.clear()
+                self.recent.clear()
+                self.total = len(profiles)
+                self.index = 0
+                self.run = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(4)
+                self.message = "Starting the sweep"
+                self.worker = threading.Thread(target=self._run, args=(profiles, measure, reservation), daemon=True)
+                self.worker.start()
+            except BaseException:
+                self.harness.release_sweep(reservation)
+                self.worker = None
+                self.message = "Could not start the sweep worker."
+                raise
 
     def stop(self):
         self.cancel.set()
@@ -152,13 +159,14 @@ class Sweep:
             self.cancel.wait(.2)
         return False
 
-    def _measure(self, profile, options):
+    def _measure(self, profile, options, reservation):
         self.settings.set_trial(profile)
         if not self._ready(profile):
             return {"state": "not_ready", "message": "The sender did not expose this profile's headphone output."}
         if self.cancel.is_set():
             return {"state": "cancelled"}
-        self.harness.start(options, scan_readback=self.radio.capture_readback, expected_profile=profile)
+        self.harness.start(options, scan_readback=self.radio.capture_readback, expected_profile=profile,
+                           reservation=reservation)
         while not self.harness.wait(.2):
             if self.cancel.is_set():
                 self.harness.stop()
@@ -170,7 +178,7 @@ class Sweep:
             receipt["summary"] = result["summary"]
         return receipt
 
-    def _run(self, profiles, options):
+    def _run(self, profiles, options, reservation):
         all_rows = []
         receipt = {"capture_settings": options, "total": len(profiles), "arms": all_rows}
         message = "Sweep finished. Returning to the saved profile."
@@ -184,7 +192,7 @@ class Sweep:
                     self.index = index
                     self.message = f"Measuring profile {index} of {len(profiles)}"
                 try:
-                    result = self._measure(profile, options)
+                    result = self._measure(profile, options, reservation)
                 except (OSError, ValueError) as error:
                     result = {"state": "error", "message": str(error)}
                 if result.get("summary", {}).get("delay_ms"):
@@ -210,11 +218,14 @@ class Sweep:
         except OSError:
             message = "Could not save the sweep results. Returning to the saved profile."
         finally:
-            self.settings.set_trial()
-            if all_rows:
-                try:
-                    atomic_write(path, json.dumps(receipt | {"message": message}, indent=2) + "\n")
-                except OSError:
-                    message = "Could not save the final sweep receipt. Returning to the saved profile."
-            with self.lock:
-                self.message = message
+            try:
+                self.settings.set_trial()
+                if all_rows:
+                    try:
+                        atomic_write(path, json.dumps(receipt | {"message": message}, indent=2) + "\n")
+                    except OSError:
+                        message = "Could not save the final sweep receipt. Returning to the saved profile."
+                with self.lock:
+                    self.message = message
+            finally:
+                self.harness.release_sweep(reservation)

@@ -129,3 +129,33 @@ throughout, page scan remains explicitly unverified for the comparison.
 
 The [measurement history](MEASUREMENT-HISTORY.md) shows how capture
 period changes affected the absolute readings.
+
+## Follow standalone captures
+
+The panel and the standalone recorder use the same Deck user's
+`$XDG_RUNTIME_DIR/edge-paired-pcm.lock`. A recorder takes an exclusive
+nonblocking `flock` before opening the probe and holds it through teardown.
+The panel holds that reservation across all arms of a sweep. While an
+external process holds the lock, the panel displays the standalone chart
+and rejects new captures, profile application, controller selection,
+manual re-prime and requests to enable the Classic page scan experiment.
+
+A compatible recorder atomically replaces `edge-paired-chart.json` in the
+same directory. Publish a regular file owned by the Deck user, with mode
+`0600` and at most 128 KiB. The panel reads the following fields.
+
+| Field | Meaning |
+|---|---|
+| `external_capture` | JSON `true` identifies the standalone feed. |
+| `written_ms` | Deck monotonic time in milliseconds when the recorder published the file. |
+| `state` | `starting`, `waiting`, `measuring`, `stopping`, `idle`, or `error`. |
+| `samples` | A chronological list. The panel reads at most the most recent 240 rows. |
+| Row `time` | Unix time in milliseconds, used for positioning points on the chart. |
+| Row `delay_ms` or `delta_ms` | Paired Edge minus Deck delay in milliseconds. Negative values are valid. |
+| Row `deck_ms`, `edge_ms`, `uncertainty_ms` | Optional estimates from the recorder. Omit unavailable values. |
+
+An active recorder that has published no fresh chart for 3.5 seconds appears
+as waiting. After release, a final `idle` or `error` chart can remain visible
+for up to ten minutes or until a newer panel run. Each summary describes the
+displayed feed's recent windows. Older paired-only feeds leave individual
+jack estimates empty. Full-run exports stay with the standalone recorder.

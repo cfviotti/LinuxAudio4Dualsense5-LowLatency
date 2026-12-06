@@ -1,7 +1,7 @@
 """One bounded Windows stereo capture and one explicitly routed two-jack probe."""
 
 from collections import deque
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import fcntl
 from hashlib import sha256
 import json
@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import stat
 from statistics import median
 import subprocess
 from tempfile import TemporaryDirectory
@@ -30,10 +31,81 @@ CHOICES = {"probe": ("program", "soft", "reference", "pilot", "prbs"),
            "level_db": (-34, -30, -26, -22), "window_ms": (250, 500, 750),
            "duration_s": (6, 30, 60, 180, 480)}
 OUTPUT = "DualSense Edge headphones (BT-LL)"
+CHART_LIMIT = 128 * 1024
+STANDALONE_ACTIVE = {"starting", "waiting", "measuring", "stopping"}
 
 
 class SweepUnconfirmed(ValueError):
     """Probe audio could not be bound to one verified sender configuration."""
+
+
+class RecorderBusy(ValueError):
+    """A different capture owns the probe and recorder."""
+
+
+def runtime_file(name, flags):
+    path = Path(os.environ["XDG_RUNTIME_DIR"]) / name
+    fd = os.open(path, flags | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, 0o600)
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
+            raise OSError("The recorder runtime file has unexpected permissions.")
+    except BaseException:
+        os.close(fd)
+        raise
+    return fd
+
+
+def acquire_rig():
+    fd = runtime_file("edge-paired-pcm.lock", os.O_CREAT | os.O_RDWR)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BaseException:
+        os.close(fd)
+        raise
+    return fd
+
+
+def standalone_chart(active, local_at):
+    try:
+        with os.fdopen(runtime_file("edge-paired-chart.json", os.O_RDONLY), "rb") as stream:
+            payload = stream.read(CHART_LIMIT + 1)
+        feed = json.loads(payload) if len(payload) <= CHART_LIMIT else None
+        if not isinstance(feed, dict) or feed.get("external_capture") is not True:
+            return None
+        state = feed.get("state")
+        written = feed.get("written_ms")
+        if not isinstance(state, str) or type(written) is not int or written < local_at:
+            return None
+        age = time.monotonic_ns() // 1_000_000 - written
+        if active and (state not in STANDALONE_ACTIVE or not 0 <= age <= 3500):
+            return None
+        if not active and (state not in {"idle", "error"} or not 0 <= age <= 600_000):
+            return None
+        samples = feed.get("samples")
+        if not isinstance(samples, list):
+            return None
+    except (OSError, ValueError, RecursionError):
+        return None
+
+    readings = []
+    for row in samples[-240:]:
+        if not isinstance(row, dict) or type(row.get("time")) is not int:
+            continue
+        stamp = row["time"]
+        if not 0 <= stamp <= 9_999_999_999_999 or (readings and stamp <= readings[-1][0]):
+            continue
+        reading = {}
+        for key in ("deck_ms", "edge_ms", "delay_ms", "uncertainty_ms"):
+            value = row.get(key)
+            if key == "delay_ms" and value is None:
+                value = row.get("delta_ms")
+            if type(value) in (int, float) and -500 <= value <= 500:
+                if key == "delay_ms" or value >= 0:
+                    reading[key] = value
+        readings.append((stamp, reading))
+    rows = [{"t_s": (stamp - readings[0][0]) / 1000, **row} for stamp, row in readings]
+    return state, rows
 
 
 def recorder():
@@ -132,26 +204,58 @@ class Harness:
         self.context = deque(maxlen=128)
         self.input_rate = None
         self.probe_hash = None
-        self.capture_owned = False
+        self.capture_fd = None
+        self.sweep_fd = None
+        self.local_at = -1
+
+    def _rig_for_panel(self):
+        try:
+            return acquire_rig()
+        except BlockingIOError as error:
+            raise RecorderBusy("A standalone capture owns the recorder.") from error
 
     def external_capture_active(self):
         with self.lock:
-            if self.capture_owned:
+            if self.capture_fd is not None or self.sweep_fd is not None:
                 return False
-            path = Path(os.environ["XDG_RUNTIME_DIR"]) / "edge-paired-pcm.lock"
-            with path.open("a") as lock:
-                try:
-                    fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
-                    return False
-                except BlockingIOError:
-                    return True
+            try:
+                os.close(self._rig_for_panel())
+            except (RecorderBusy, OSError):
+                return True
+            return False
 
-    def start(self, options, *, scan_readback, expected_profile=None):
+    @contextmanager
+    def control(self):
+        with self.lock:
+            fd = None if self.capture_fd is not None or self.sweep_fd is not None else self._rig_for_panel()
+            try:
+                yield
+            finally:
+                if fd is not None:
+                    os.close(fd)
+
+    def reserve_sweep(self):
+        with self.lock:
+            if self.capture_fd is not None or self.sweep_fd is not None:
+                raise RecorderBusy("The panel already owns the recorder.")
+            self.sweep_fd = self._rig_for_panel()
+            return self.sweep_fd
+
+    def release_sweep(self, reservation):
+        with self.lock:
+            os.close(reservation)
+            self.sweep_fd = None
+
+    def start(self, options, *, scan_readback, expected_profile=None, reservation=None):
         settings = capture_settings(options)
         endpoint = recorder()
         with self.lock:
             if self.worker and self.worker.is_alive():
                 raise ValueError("The harness is already running.")
+            if self.sweep_fd != reservation:
+                raise RecorderBusy("The sweep owns the recorder.")
+            self.capture_fd = self._rig_for_panel() if reservation is None else os.dup(reservation)
+            self.local_at = time.monotonic_ns() // 1_000_000
             self.samples.clear()
             self.context.clear()
             self.route = None
@@ -164,7 +268,15 @@ class Harness:
             self.state = "starting"
             self.message = "Connecting to Windows Line In"
             self.worker = Thread(target=self._run, args=(settings, endpoint, scan_readback, expected_profile), daemon=True)
-            self.worker.start()
+            try:
+                self.worker.start()
+            except BaseException:
+                os.close(self.capture_fd)
+                self.capture_fd = None
+                self.worker = None
+                self.state = "error"
+                self.message = "Could not start the recorder worker."
+                raise
 
     def stop(self):
         with self.lock:
@@ -206,6 +318,28 @@ class Harness:
                 "sender_at_start": context["first"]["sender"] if context["first"] else None,
                 "context": context}
 
+    def panel_status(self):
+        local = self.status()
+        if local["state"] in STANDALONE_ACTIVE:
+            return local
+        with self.lock:
+            local_at, reserved = self.local_at, self.sweep_fd is not None
+        if reserved:
+            return local
+        active = self.external_capture_active()
+        feed = standalone_chart(active, local_at)
+        if not active and feed is None:
+            return local
+        state, rows = feed or ("waiting", [])
+        messages = {"waiting": "Waiting for current readings from the standalone recorder.",
+                    "idle": "Standalone capture finished. Showing its recent readings.",
+                    "error": "The standalone recorder reported an error. Showing any recent readings."}
+        summary = {key: quantiles([row[key] for row in rows if key in row])
+                   for key in ("deck_ms", "edge_ms", "delay_ms")}
+        return {"state": state, "message": messages.get(state, "Following the standalone recorder."),
+                "available": local["available"], "external": True,
+                "summary": summary | {"windows": len(rows)}, "samples": rows, "context": {}}
+
     def window_metadata(self):
         with self.lock:
             if not self.samples:
@@ -241,32 +375,24 @@ class Harness:
 
     def _run(self, settings, endpoint, scan_readback, expected_profile):
         try:
-            locks = Path(os.environ["XDG_RUNTIME_DIR"]) / "edge-paired-pcm.lock"
-            with locks.open("a") as owned:
-                with self.lock:
-                    try:
-                        fcntl.flock(owned, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    except BlockingIOError as error:
-                        raise ValueError("Another measurement has the recording rig.") from error
-                    self.capture_owned = True
-                try:
-                    wired, output = targets(OUTPUT, bluetooth_only=expected_profile is not None)
-                    with self.lock:
-                        self.route = "Bluetooth" if output == OUTPUT else "Native USB"
-                    scratch = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "dualsense-edge-lowlatency"
-                    scratch.mkdir(mode=0o700, exist_ok=True)
-                    with TemporaryDirectory(prefix="harness-", dir=scratch) as work:
-                        self._collect(settings, endpoint, wired, output, Path(work), scan_readback, expected_profile)
-                finally:
-                    with self.lock:
-                        fcntl.flock(owned, fcntl.LOCK_UN)
-                        self.capture_owned = False
+            wired, output = targets(OUTPUT, bluetooth_only=expected_profile is not None)
+            with self.lock:
+                self.route = "Bluetooth" if output == OUTPUT else "Native USB"
+            scratch = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "dualsense-edge-lowlatency"
+            scratch.mkdir(mode=0o700, exist_ok=True)
+            with TemporaryDirectory(prefix="harness-", dir=scratch) as work:
+                self._collect(settings, endpoint, wired, output, Path(work), scan_readback, expected_profile)
             self._set_state("idle", "Stopped. The chart retains the results.")
         except SweepUnconfirmed as error:
             self._set_state("unconfirmed", str(error))
         except (OSError, ValueError, RuntimeError, EOFError, subprocess.SubprocessError) as error:
             message = "A local audio graph command failed." if isinstance(error, subprocess.SubprocessError) else str(error)
             self._set_state("error", message or "The timed capture stopped.")
+        finally:
+            with self.lock:
+                self.local_at = time.monotonic_ns() // 1_000_000
+                os.close(self.capture_fd)
+                self.capture_fd = None
 
     def _collect(self, settings, endpoint, wired, output, work, scan_readback, expected_profile):
         ssh, friendly_name = endpoint
