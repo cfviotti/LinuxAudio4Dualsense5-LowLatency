@@ -233,10 +233,10 @@
             <button id="export-sweep" type="button" class="secondary" disabled>Save sweep data</button>
           </div>
           <p id="sweep-page-status" class="muted" role="status"></p>
-          <div class="table-scroll">
+          <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable sweep results">
             <table>
-              <caption>Most recent profiles first</caption>
-              <thead><tr><th scope="col">Arm</th><th scope="col">Settings changed</th><th scope="col">Deck jack</th><th scope="col">Edge jack</th><th scope="col">Edge − Deck</th><th scope="col">Matched</th><th scope="col">Page scan</th><th scope="col">Status</th></tr></thead>
+              <caption>Newest arms first. Jack delays show median / p90. Edge-only candidates come from the waveform screen.</caption>
+              <thead><tr><th scope="col">Arm</th><th scope="col">Settings changed</th><th scope="col">Deck jack</th><th scope="col">Edge jack</th><th scope="col">Edge − Deck</th><th scope="col">Matched</th><th scope="col">Edge-only candidates</th><th scope="col">Page scan</th><th scope="col">Status</th></tr></thead>
               <tbody id="sweep-results"></tbody>
             </table>
           </div>

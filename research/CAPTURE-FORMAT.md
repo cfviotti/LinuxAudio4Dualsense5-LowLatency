@@ -127,6 +127,18 @@ the reference arm, the JSON retains observed timing under `observed_summary`
 and the comparison table leaves timing blank for that arm. When unavailable
 throughout, page scan remains explicitly unverified for the comparison.
 
+For Program and Reference, a finished arm includes `continuity` in its
+summary. `assessed_seconds` is the union of windows with an accepted pair
+and available waveform analysis on both branches. `candidate_clusters`
+merges Edge-only event spans within the same capture epoch using a 100 ms
+gap, so overlapping windows do not count the same event twice. A null
+count means the screen could not assess a candidate count. The screen
+also counts windows with an event whose branch could not be attributed.
+This screening summary uses the retained windows. The offline scorer can
+apply its own fixed interval and startup exclusion to a saved capture.
+An interrupted or unconfirmed arm can retain its partial screening
+summary under `observed_summary` without entering the timing comparison.
+
 The [measurement history](MEASUREMENT-HISTORY.md) shows how capture
 period changes affected the absolute readings.
 

@@ -60,8 +60,11 @@ it. This keeps deliberate repeats and skips unscheduled combinations.
 The results table starts with the latest 50 recorded arms. **Earlier
 results** steps back through the current run. **Follow latest** resumes
 the live view. **Save sweep data** exports the complete finished run.
-Use the measured
-jack chart and interruption evidence to judge an experiment.
+For Program and Reference, the results show Edge-only interruption
+candidates alongside the delay and the number of seconds the waveform
+screen could assess. The detector merges adjacent observations of a
+single interruption. A short or unscored interval gives limited evidence
+about stability, even when latency is low.
 Sender telemetry measures host activity and does not
 establish Bluetooth delivery or jack continuity. [Recorder setup](../research/RECORDER.md)
 

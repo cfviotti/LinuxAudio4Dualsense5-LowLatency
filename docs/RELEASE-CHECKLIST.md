@@ -106,6 +106,12 @@ settings interface. The milestones below are part of the same release project.
   pages, and returning to Follow latest while an earlier request is
   pending. Check restored pages after the service restarts and that a new
   sweep replaces the previous run in the live view.
+- Compare the sweep's Edge-only candidates and assessed time with saved
+  Program or Reference windows for a clean arm and a flagged arm. Verify
+  one interruption across overlapping windows produces one cluster, a
+  capture gap keeps epochs separate, and unknown coverage never displays
+  as zero candidates. Check an unconfirmed arm in the receipt and the
+  results layout at Deck and phone widths.
 - During a manual capture, change a live sender setting and verify the
   window export marks the observed change without assigning it to an exact
   ADC frame. Check the unavailable readback case and verify that the sweep

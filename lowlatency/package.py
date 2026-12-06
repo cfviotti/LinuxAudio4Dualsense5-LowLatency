@@ -99,7 +99,8 @@ def package(build, staging, revision, *, source_archive, epoch=0, build_receipt=
         for filename in BINARIES:
             shutil.copy2(build / filename, payload / "bin" / filename)
         copy_tracked_sources(payload, source_archive)
-        shutil.copy2(payload / "research/methods/waveform.py", payload / "harness")
+        for method in ("waveform.py", "score.py"):
+            shutil.copy2(payload / "research/methods" / method, payload / "harness")
         if build_receipt is not None:
             (payload / "BUILD.json").write_text(json.dumps(build_receipt, indent=2, sort_keys=True) + "\n")
         hashes = {item.relative_to(payload).as_posix(): sha256(item.read_bytes()).hexdigest()

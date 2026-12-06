@@ -20,6 +20,7 @@ from clock_alignment import deck_bounds
 from clock_echo import capture as clock_capture
 from graph import targets
 from resample_stream import StereoResampler
+from score import continuity_screen
 from stimulus import ProbeSource
 from sender_state import packet_snapshot
 from wasapi_stream import WasapiStream
@@ -195,6 +196,7 @@ class Harness:
         self.cancel = Event()
         self.worker = None
         self.samples = deque(maxlen=3840)
+        self.continuity = None
         self.state = "idle"
         self.message = "Ready for a two-jack measurement"
         self.settings = DEFAULT.copy()
@@ -257,6 +259,7 @@ class Harness:
             self.capture_fd = self._rig_for_panel() if reservation is None else os.dup(reservation)
             self.local_at = time.monotonic_ns() // 1_000_000
             self.samples.clear()
+            self.continuity = None
             self.context.clear()
             self.route = None
             self.recording_id = secrets.token_hex(8)
@@ -300,6 +303,7 @@ class Harness:
             snapshot = [row.copy() for row in self.samples]
             state, message, route, settings = self.state, self.message, self.route, self.settings
             recording_id = self.recording_id
+            continuity = self.continuity
             context = {"first": self.first_context, "latest": self.context[-1] if self.context else None}
         try:
             recorder()
@@ -310,6 +314,8 @@ class Harness:
                    for key in ("deck_ms", "edge_ms", "delay_ms")}
         summary["windows"] = len(snapshot)
         summary["flagged_edge_only_windows"] = sum(row.get("edge_only", False) for row in snapshot)
+        if continuity is not None:
+            summary["continuity"] = continuity
         # Keep only chartable scalar measurements in the real-time API.
         chart_rows = [{field: row[field] for field in ("t_s", "deck_ms", "edge_ms", "delay_ms", "uncertainty_ms", "edge_only")
                        if field in row} for row in snapshot[-480:]]
@@ -394,9 +400,13 @@ class Harness:
             self._set_state("error", message or "The timed capture stopped.")
         finally:
             with self.lock:
-                self.local_at = time.monotonic_ns() // 1_000_000
-                os.close(self.capture_fd)
-                self.capture_fd = None
+                try:
+                    if settings["probe"] in ("program", "reference") and self.samples:
+                        self.continuity = continuity_screen(self.samples)
+                finally:
+                    self.local_at = time.monotonic_ns() // 1_000_000
+                    os.close(self.capture_fd)
+                    self.capture_fd = None
 
     def _collect(self, settings, endpoint, wired, output, work, scan_readback, expected_profile):
         ssh, friendly_name = endpoint

@@ -24,6 +24,7 @@ nav { display: flex; align-items: center; gap: 1.2rem; margin-bottom: 1.4rem; bo
 nav a { display: inline-flex; align-items: center; min-height: 3.2rem; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; }
 nav a[aria-current] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 650; }
 .layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr)); gap: 1rem; }
+#sweeps > .layout { grid-template-columns: minmax(0, 1fr); }
 .tuning-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .94fr); gap: 1rem; align-items: start; }
 .tuning-monitor { min-width: 0; }
 .tuning-capture { border-top: 1px solid var(--line); margin-top: .9rem; padding-top: .9rem; }

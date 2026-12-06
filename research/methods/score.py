@@ -47,6 +47,36 @@ def _numbers(rows, key):
     }
 
 
+def _edge_interval(event, start, end):
+    offset, duration = event.get('offset_ms'), event.get('duration_ms')
+    if not _number(offset) or not _number(duration) or offset < 0 or duration <= 0:
+        return None
+    onset = start + round(offset * RATE / 1000)
+    stop = onset + round(duration * RATE / 1000)
+    return (onset, stop) if start <= onset < stop <= end else None
+
+
+def continuity_screen(rows):
+    """Summarize observed waveform coverage across the retained live windows."""
+    available = []
+    events_by_epoch = {}
+    unresolved = 0
+    for row in rows:
+        end = row['anchor']['adc_frame_end']
+        start = end - row['window_frames']
+        if _number(row.get('delay_ms')) and all(row.get(key, {}).get('status') == 'available'
+                for key in ('integrity', 'deck_integrity', 'gap_comparison')):
+            available.append((start, end))
+        events = row.get('gap_comparison', {}).get('edge_events', ())
+        unresolved += any(event.get('classification') == 'unknown' for event in events)
+        for event in events:
+            if event.get('classification') == 'edge_only' and (span := _edge_interval(event, start, end)):
+                events_by_epoch.setdefault(row['epoch'], []).append(span)
+    clusters = sum(len(_merge(events, EVENT_MERGE_GAP)) for events in events_by_epoch.values())
+    return {'assessed_windows': len(available), 'assessed_seconds': _measure(available)['seconds'],
+            'candidate_clusters': clusters if available or clusters else None, 'unresolved_windows': unresolved}
+
+
 def scored(rows, *, settle_s=0, duration_s=480, duration_frames=None):
     """Describe a fixed duration from the first valid anchored window.
 
@@ -132,16 +162,11 @@ def scored(rows, *, settle_s=0, duration_s=480, duration_frames=None):
             flags[classification] += 1
             if classification != 'edge_only':
                 continue
-            offset, duration = event.get('offset_ms'), event.get('duration_ms')
-            if not _number(offset) or not _number(duration) or offset < 0 or duration <= 0:
+            span = _edge_interval(event, start, end)
+            if span is None:
                 malformed_events += 1
                 continue
-            onset = start + round(offset * RATE / 1000)
-            stop = onset + round(duration * RATE / 1000)
-            if not start <= onset < stop <= end:
-                malformed_events += 1
-                continue
-            event_intervals.append((onset, stop))
+            event_intervals.append(span)
     clusters = _merge(event_intervals, EVENT_MERGE_GAP)
     good_rows = [row for row, _, _ in good]
     timed_rows = [row for row, _, _ in timed]

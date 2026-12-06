@@ -485,6 +485,13 @@ function windowReason(reason) {
   return common[reason];
 }
 
+function continuityLabel(screen) {
+  if (!screen) return "Unavailable";
+  const events = Number.isInteger(screen.candidate_clusters) ? String(screen.candidate_clusters) : "Unscored";
+  return events + " · " + screen.assessed_seconds.toFixed(2) + " s assessed"
+    + (screen.unresolved_windows ? " · " + screen.unresolved_windows + " unresolved windows" : "");
+}
+
 function drawCapture(state) {
   captureSnapshot = state;
   const running = isActive(state.state);
@@ -509,6 +516,7 @@ function drawCapture(state) {
     [state.external ? "Recent chart windows matched" : "Matched windows"]:
       (state.summary.delay_ms?.count ?? 0) + " of " + state.summary.windows,
     ...(state.external ? {} : { "Flagged Edge-only windows": state.summary.flagged_edge_only_windows }),
+    ...(state.summary.continuity ? { "Edge-only candidates": continuityLabel(state.summary.continuity) } : {}),
   });
   const context = state.context.latest;
   const captureContext = el("capture-context");
@@ -663,13 +671,15 @@ function drawSweepPage() {
   el("sweep-results").replaceChildren(...rows.map((row) => {
     const result = row.capture;
     const stats = result.summary?.delay_ms;
+    const continuity = (result.summary || result.observed_summary)?.continuity;
     const changes = Object.entries(row.changes).map(([key, value]) => (options.fields[key]?.label || key) + " " + value);
     const timing = (reading) => reading ? reading.median_ms + " / " + reading.p90_ms + " ms" : "Unavailable";
     const cells = [row.number, changes.length ? changes.join(" · ") : row.number === 1 ? "Reference" : "Reference repeat",
       timing(result.summary?.deck_ms), timing(result.summary?.edge_ms), timing(stats),
       result.summary ? (stats?.count ?? 0) + " of " + result.summary.windows : "—",
+      continuityLabel(continuity),
       pageScanLabel(result.context?.first?.page_scan),
-      result.state === "idle" && stats ? "Measured" : result.message || result.state];
+      result.state === "idle" ? stats ? "Timing measured" : "No matched timing" : result.message || result.state];
     const tr = document.createElement("tr");
     for (const value of cells) {
       const cell = document.createElement("td");

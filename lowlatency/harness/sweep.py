@@ -211,8 +211,10 @@ class Sweep:
         receipt = {key: result[key] for key in ("id", "state", "message", "route", "sender_at_start", "context")}
         if self.cancel.is_set():
             receipt.update(state="cancelled", message="Cancelled before the sweep arm finished.")
-        elif result["state"] == "idle":
+        if receipt["state"] == "idle":
             receipt["summary"] = result["summary"]
+        elif result["summary"]["windows"]:
+            receipt["observed_summary"] = result["summary"]
         return receipt
 
     def _run(self, profiles, options, reservation, restart_each):
