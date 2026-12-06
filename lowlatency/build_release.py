@@ -3,12 +3,11 @@
 from argparse import ArgumentParser
 import os
 from pathlib import Path
-import re
 import subprocess
 import tarfile
 from tempfile import TemporaryDirectory
 
-from package import BINARIES, ROOT, package, snapshot
+from package import BINARIES, ROOT, elf_dependencies, package, snapshot
 
 
 MODULES = ("libpipewire-0.3", "opus", "zlib")
@@ -51,13 +50,7 @@ def build_release(staging):
         for path, *targets in BUILD_STEPS:
             subprocess.run(["make", "-C", path, "CC=gcc", f"OUTPUT={build}", *targets],
                            cwd=source, env=env, check=True)
-        abi = {}
-        for name in BINARIES:
-            binary = str(build / name)
-            dynamic = command(["readelf", "--dynamic", "--wide", binary], env)
-            version = command(["readelf", "--version-info", "--wide", binary], env)
-            abi[name] = {"libraries": sorted(set(re.findall(r"Shared library: \[([^\]]+)\]", dynamic))),
-                         "glibc_versions": sorted(set(re.findall(r"\bGLIBC_\d+(?:\.\d+)+\b", version)))}
+        abi = {name: elf_dependencies(build / name) for name in BINARIES}
         receipt = {"source_revision": revision, "source_tree": source_tree, "source_date_epoch": epoch, "compiler": compiler,
                    "compiler_target": target, "pkg_config_versions": dependencies,
                    "make_targets": [list(step) for step in BUILD_STEPS], "elf_dependencies": abi}

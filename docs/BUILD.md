@@ -13,8 +13,9 @@ The command compiles the reference FE24 sender, the two lab senders,
 and the native probe. It writes an archive and its SHA-256 checksum.
 Run it with a fresh destination for each build. The command snapshots
 the Git commit once, compiles from that snapshot and puts source and
-research files from the same snapshot in the download. The requested
-output directory appears when the archive and checksum are ready.
+research files from the same snapshot in the download. The native probe's
+C source and Makefile are in the extracted `harness/` directory. The
+requested output directory appears when the archive and checksum are ready.
 
 | Release file | What it records |
 |---|---|
@@ -43,11 +44,12 @@ python3 -B lowlatency/verify_release.py \
 ```
 
 The verifier checks the adjacent checksum, internal file list and hashes,
-binary file headers, and both receipts. It compares the archived source,
-including the recorder helpers, to the expected Git snapshot without
-extracting or running the download. The JSON output records the selected
-source commit, source tree and archive hash. GitHub runs this check before
-uploading the package for review. Compare independent builds to establish
+binary file headers, and both receipts. It compares archived source to the
+expected Git snapshot and uses `readelf` on temporary copies of the binaries
+to check their linked libraries and glibc requirements. The JSON output
+records the source commit, source tree, archive hash and number of binaries
+checked. GitHub includes that receipt alongside the review download.
+Compare independent builds to establish
 that the executable bytes can be reproduced. The metadata cannot prove
 that a downloaded executable was compiled from those source files.
 

@@ -5,11 +5,12 @@ from hashlib import file_digest
 import json
 from pathlib import Path, PurePosixPath
 import re
+import shutil
 import subprocess
 import tarfile
 from tempfile import TemporaryDirectory
 
-from package import BINARIES, BUNDLED_METHODS, NAME, ROOT, snapshot, source_members
+from package import BINARIES, BUNDLED_METHODS, NAME, ROOT, elf_dependencies, snapshot, source_members
 
 
 def git_identity(ref):
@@ -73,6 +74,18 @@ def read_receipt(bundle, item):
     return record
 
 
+def verify_dependencies(bundle, files, recorded):
+    if not isinstance(recorded, dict) or recorded.keys() != set(BINARIES):
+        raise ValueError("The build receipt needs dependency information for every packaged binary.")
+    with TemporaryDirectory(prefix=".release-elf-", dir=ROOT / "dist") as directory:
+        for name in BINARIES:
+            binary = Path(directory) / name
+            with bundle.extractfile(files[f"bin/{name}"]) as source, binary.open("xb") as copy:
+                shutil.copyfileobj(source, copy)
+            if elf_dependencies(binary) != recorded[name]:
+                raise ValueError(f"ELF dependencies differ from the build receipt: {name}.")
+
+
 def verify(archive, checksum, ref):
     identity = git_identity(ref)
     sources = source_files(identity)
@@ -112,8 +125,9 @@ def verify(archive, checksum, ref):
                     raise ValueError(f"Archive checksum mismatch: {name}.")
                 if name in sources and (actual, item.mode) != sources[name]:
                     raise ValueError(f"Archived file differs from Git: {name}.")
+            verify_dependencies(bundle, files, build.get("elf_dependencies"))
     return identity | {"archive_sha256": digest, "source_files_verified": len(sources),
-                       "payload_files_verified": len(files)}
+                       "payload_files_verified": len(files), "elf_dependencies_verified": len(BINARIES)}
 
 
 if __name__ == "__main__":

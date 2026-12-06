@@ -39,9 +39,17 @@ settings interface. The milestones below are part of the same release project.
   copies to verify that a different source revision, broken checksum,
   unexpected archive entry, or altered source is detected. The verifier
   runs independently of the installer and playback.
+- In a disposable archive, change the recorded glibc requirement for a
+  binary and update the manifest and archive checksums to match. Verify
+  that the release verifier still rejects the dependency mismatch. Check
+  the extracted native probe source and Makefile against the same Git tag.
 - On clean SteamOS, exercise installation before pairing, volume, normal
   audio outputs, controller input, jack changes, sleep/reconnect, updates,
   rollback, reboot and uninstall. Use the regular logged-in account.
+- Interrupt uninstall after the unit file is removed and again after some
+  package files are deleted. Retry from the extracted package. Check for
+  a clean service removal, a completed cleanup and retained user recipes.
+  Confirm a version directory containing unrecognized files is preserved.
 - Exercise the read-only package check with a clean Deck and before pairing.
   Use a disposable copy to verify checksum errors and invalid package
   entries. Confirm installer failure happens before file staging or a service

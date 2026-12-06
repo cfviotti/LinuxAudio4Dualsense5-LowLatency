@@ -59,6 +59,8 @@ If the installer process was interrupted and `status` shows a pending
 activation, run `python3 -B install.py recover` from the extracted package
 before retrying. Recovery returns to the install state before the attempt and
 keeps saved recipes. On a first install, it removes the partial activation.
+If uninstall was interrupted, run uninstall again from the extracted package
+to finish removing the remaining verified files.
 Confirm playback after connecting an Edge and headset. [Build details](BUILD.md)
 
 The installer targets the normal SteamOS user account. It uses stock

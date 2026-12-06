@@ -1,9 +1,9 @@
 """Assemble a player release from the local sources and the compiled senders."""
 
-from argparse import ArgumentParser
 import gzip
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -40,14 +40,25 @@ def snapshot(revision, destination, *, env=None):
                    cwd=ROOT, env=env, check=True)
 
 
+def elf_dependencies(binary):
+    env = dict(os.environ, LC_ALL="C")
+    env.pop("LD_PRELOAD", None)
+    dynamic = subprocess.check_output(["readelf", "--dynamic", "--wide", str(binary)],
+                                      env=env, text=True)
+    versions = subprocess.check_output(["readelf", "--version-info", "--wide", str(binary)],
+                                       env=env, text=True)
+    return {
+        "libraries": sorted(set(re.findall(r"Shared library: \[([^\]]+)\]", dynamic))),
+        "glibc_versions": sorted(set(re.findall(r"\bGLIBC_\d+(?:\.\d+)+\b", versions))),
+    }
+
+
 def source_members(source):
     for item in source:
         path = Path(item.name)
         tree = next((parent for parent in SOURCE_TREES if path.is_relative_to(parent)), None)
         relative = ROOT_FILES.get(item.name)
         if tree is not None:
-            if tree == "lowlatency/harness" and (path.suffix == ".c" or path.name == "Makefile"):
-                continue
             relative = Path(SOURCE_TREES[tree]) / path.relative_to(tree)
         if relative is None or item.isdir():
             continue
@@ -85,7 +96,7 @@ def write_archive(payload, path, epoch):
                     archive.addfile(info)
 
 
-def package(build, staging, revision, *, source_archive, epoch=0, build_receipt=None):
+def package(build, staging, revision, *, source_archive, epoch, build_receipt):
     if not 0 <= epoch < 2 ** 32:
         raise ValueError("The archive timestamp is outside the gzip range.")
     if staging.exists() or staging.is_symlink():
@@ -107,8 +118,7 @@ def package(build, staging, revision, *, source_archive, epoch=0, build_receipt=
         copy_tracked_sources(payload, source_archive)
         for method in BUNDLED_METHODS:
             shutil.copy2(payload / "research/methods" / method, payload / "harness")
-        if build_receipt is not None:
-            (payload / "BUILD.json").write_text(json.dumps(build_receipt, indent=2, sort_keys=True) + "\n")
+        (payload / "BUILD.json").write_text(json.dumps(build_receipt, indent=2, sort_keys=True) + "\n")
         hashes = {item.relative_to(payload).as_posix(): sha256(item.read_bytes()).hexdigest()
                   for item in sorted(payload.rglob("*")) if item.is_file()}
         manifest = {"source_revision": revision, "source_date_epoch": epoch, "sha256": hashes}
@@ -120,19 +130,3 @@ def package(build, staging, revision, *, source_archive, epoch=0, build_receipt=
         if staging.exists() or staging.is_symlink():
             raise ValueError("The output directory appeared while assembling the package.")
         pending.rename(staging)
-
-
-if __name__ == "__main__":
-    parser = ArgumentParser(description=__doc__)
-    parser.add_argument("build", type=Path)
-    parser.add_argument("staging", type=Path, help="new disk-backed output directory")
-    parser.add_argument("--revision", help="full Git commit ID of the source used for the build (default: HEAD)")
-    parser.add_argument("--source-date-epoch", type=int, default=0, help="fixed timestamp in the archive")
-    args = parser.parse_args()
-    revision = args.revision or subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    scratch = ROOT / "dist"
-    scratch.mkdir(exist_ok=True)
-    with TemporaryDirectory(prefix=".package-source-", dir=scratch) as directory:
-        source_archive = Path(directory) / "source.tar"
-        snapshot(revision, source_archive)
-        package(args.build, args.staging, revision, source_archive=source_archive, epoch=args.source_date_epoch)

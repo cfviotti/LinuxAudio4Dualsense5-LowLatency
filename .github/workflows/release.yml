@@ -18,7 +18,7 @@ jobs:
       - name: Assemble player package
         run: python3 -B lowlatency/build_release.py dist/package
       - name: Verify archive and source revision
-        run: python3 -B lowlatency/verify_release.py dist/package/dualsense-edge-lowlatency-x86_64.tar.gz --revision "$GITHUB_SHA"
+        run: python3 -B lowlatency/verify_release.py dist/package/dualsense-edge-lowlatency-x86_64.tar.gz --revision "$GITHUB_SHA" > dist/package/verification.json
       - name: Upload package and checksum for review
         uses: actions/upload-artifact@v4
         with:
@@ -26,4 +26,5 @@ jobs:
           path: |
             dist/package/*.tar.gz
             dist/package/*.sha256
+            dist/package/verification.json
           if-no-files-found: error

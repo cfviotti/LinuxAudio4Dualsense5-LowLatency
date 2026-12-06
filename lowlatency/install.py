@@ -117,7 +117,7 @@ def set_unit(content):
         pending.replace(UNIT_PATH)
 
 
-def manifest(directory):
+def manifest(directory, *, allow_missing=False):
     if directory.is_symlink() or (directory / "MANIFEST.json").is_symlink():
         raise ValueError("Use an ordinary extracted package directory and manifest.")
     raw = (directory / "MANIFEST.json").read_bytes()
@@ -131,13 +131,13 @@ def manifest(directory):
             raise ValueError("Package entries must be ordinary files or directories.")
         if path.is_file() and path != directory / "MANIFEST.json":
             actual.add(path.relative_to(directory).as_posix())
-    if actual != files.keys():
+    if not actual <= files.keys() or (not allow_missing and actual != files.keys()):
         raise ValueError("Package contents do not match the manifest.")
-    for relative, digest in files.items():
+    for relative in actual:
         file = directory / relative
         if not file.resolve().is_relative_to(directory.resolve()):
             raise ValueError("Package files must use ordinary local paths.")
-        if sha256(file.read_bytes()).hexdigest() != digest:
+        if sha256(file.read_bytes()).hexdigest() != files[relative]:
             raise ValueError(f"Checksum mismatch for {relative}.")
     return sha256(raw).hexdigest()
 
@@ -362,22 +362,40 @@ def activate(target):
 
 
 def uninstall():
+    reload_needed = UNIT_PATH.exists() or installed("current") is not None or installed("previous") is not None
     if UNIT_PATH.exists():
         systemctl("disable", "--now", UNIT)
         UNIT_PATH.unlink()
+    if reload_needed:
         systemctl("daemon-reload")
     set_link("current", None)
     set_link("previous", None)
     versions = ROOT / "versions"
     if versions.is_dir() and not versions.is_symlink():
         for item in versions.iterdir():
-            if item.is_dir() and not item.is_symlink() and len(item.name) == 64:
-                try:
-                    owned = manifest(item) == item.name
-                except (OSError, ValueError, AttributeError):
-                    owned = False
-                if owned:
-                    shutil.rmtree(item)
+            if not re.fullmatch(r"[0-9a-f]{64}", item.name) or item.is_symlink() or not item.is_dir():
+                continue
+            if not any(item.iterdir()):
+                item.rmdir()
+                continue
+            try:
+                owned = manifest(item, allow_missing=True) == item.name
+            except (OSError, ValueError, AttributeError):
+                owned = False
+            if not owned:
+                continue
+            # Keep the manifest until the payload is gone. A retry can verify
+            # every remaining file even if an earlier uninstall removed some.
+            receipt = item / "MANIFEST.json"
+            for child in item.iterdir():
+                if child == receipt:
+                    continue
+                if child.is_dir():
+                    shutil.rmtree(child)
+                else:
+                    child.unlink()
+            receipt.unlink()
+            item.rmdir()
 
 
 def main():
