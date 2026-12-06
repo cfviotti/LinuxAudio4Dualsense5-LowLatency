@@ -165,6 +165,11 @@ settings interface. The milestones below are part of the same release project.
   removing the jack, disconnecting, closing the service, and renewing a
   lease. Check the restoration path after an interrupted process and the
   behavior when an external capture holds the rig lock. [Scan experiment](RADIO.md)
+- Restart the player after an interrupted scan lease. Verify that the
+  next process retains the prior baseline, reports pending restoration,
+  and allows a new hold only after the current adapter matches the saved
+  state. Check that an unrelated active hold is left to its owner, and
+  that regular playback still works while the radio check is pending.
 - Review the status and documentation of microphone, speaker, bass, LEDs,
   spectrum, headset types and regular DualSense separately.
 - In the optional playback lab, confirm headphone gain readback after

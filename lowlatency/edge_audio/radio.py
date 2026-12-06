@@ -4,6 +4,8 @@ from configparser import ConfigParser, Error as ConfigError
 from dataclasses import dataclass, replace
 import fcntl
 from hashlib import sha256
+import json
+import os
 from pathlib import Path
 import re
 import stat
@@ -12,6 +14,7 @@ from threading import Lock
 import time
 
 from device import command
+from sender_state import atomic_write
 
 
 HELPER = Path('/etc/edge-audio-scan-hold')
@@ -27,6 +30,11 @@ class Radio:
     adapter: Path
     page_scan: bool
     inquiry_scan: bool
+
+
+def scan_checkpoint(scan, mode, policy):
+    return {"adapter": str(scan.adapter), "page_scan": scan.page_scan, "inquiry_scan": scan.inquiry_scan,
+            "management": sorted(mode), "policy_sha256": policy.hex()}
 
 
 def physical_scan():
@@ -83,6 +91,7 @@ class ClassicScan:
         self.harness = harness
         self.sink = sink
         self.runtime = playback.runtime.parent
+        self.checkpoint = playback.runtime / 'classic-scan-baseline.json'
         self.lock = Lock()
         self.requested = False
         self.state = 'off'
@@ -90,6 +99,7 @@ class ClassicScan:
         self.readback = None
         self.observed_at_ms = None
         self.observed_monotonic = None
+        self.restored_at_ms = None
         self.helper_available = False
 
     def status(self):
@@ -98,6 +108,7 @@ class ClassicScan:
             return dict(requested=self.requested, state=self.state, message=self.message,
                         page_scan=self.readback if fresh else None,
                         observed_at_ms=self.observed_at_ms if fresh else None,
+                        restored_at_ms=self.restored_at_ms,
                         helper_available=self.helper_available)
 
     def capture_readback(self):
@@ -109,7 +120,7 @@ class ClassicScan:
         with self.lock:
             if enabled and not self.helper_available:
                 raise ValueError('The scoped Classic page scan helper is unavailable.')
-            if enabled and self.state == 'restoring':
+            if enabled and (self.state == 'restoring' or os.path.lexists(self.checkpoint)):
                 raise ValueError('Wait for the original scan state to return.')
             self.requested = enabled
             if not enabled and self.state in ('starting', 'held'):
@@ -149,7 +160,35 @@ class ClassicScan:
         except (OSError, subprocess.SubprocessError):
             return None
 
-    def restore(self, child, initial, mode, policy):
+    def baseline_returned(self, checkpoint):
+        scan = self.sample()
+        return (scan is not None and idle(UNIT) and idle(TRIAL)
+                and scan_checkpoint(scan, management_settings(), saved_policy()) == checkpoint)
+
+    def finish_restore(self):
+        self.checkpoint.unlink()
+        with self.lock:
+            self.restored_at_ms = time.time_ns() // 1_000_000
+
+    def observe_previous_hold(self):
+        if not os.path.lexists(self.checkpoint):
+            return False
+        try:
+            fd = os.open(self.checkpoint, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+            with os.fdopen(fd, encoding='utf-8') as source:
+                if not stat.S_ISREG(os.fstat(source.fileno()).st_mode):
+                    raise ValueError('Unexpected scan checkpoint file.')
+                checkpoint = json.loads(source.read(4096))
+            if self.baseline_returned(checkpoint):
+                self.finish_restore()
+                self.update('off', 'The Bluetooth scan policy returned after the previous hold.')
+                return True
+            self.update('restoring', 'Previous hold ended or is expiring. Waiting to confirm the original scan policy.')
+        except FAILURES:
+            self.update('restoring', 'The previous hold’s Bluetooth scan policy is still unconfirmed.')
+        return True
+
+    def restore(self, child, checkpoint):
         self.update('restoring', 'Restoring the original Bluetooth scan policy…')
         try:
             child.stdin.close()
@@ -163,7 +202,8 @@ class ClassicScan:
         deadline = time.monotonic() + 12
         while time.monotonic() < deadline:
             try:
-                if idle(UNIT) and self.sample() == initial and management_settings() == mode and saved_policy() == policy:
+                if self.baseline_returned(checkpoint):
+                    self.finish_restore()
                     return
             except FAILURES:
                 pass
@@ -183,6 +223,8 @@ class ClassicScan:
             return
         paused = replace(initial, page_scan=False)
         self.update('starting', 'Waiting for the adapter to confirm that page scan is paused…')
+        checkpoint = scan_checkpoint(initial, mode, policy)
+        atomic_write(self.checkpoint, json.dumps(checkpoint) + '\n')
         deadline = time.monotonic() + LEASE_SECONDS - 7
         child = subprocess.Popen(helper(LEASE_SECONDS), stdin=subprocess.PIPE, stdout=subprocess.DEVNULL)
         try:
@@ -200,13 +242,16 @@ class ClassicScan:
                 if self.playback.stop.wait(.75):
                     break
         finally:
-            self.restore(child, initial, mode, policy)
+            self.restore(child, checkpoint)
 
     def run(self):
         while not self.playback.stop.is_set():
             available = helper_present()
             with self.lock:
                 self.helper_available = available
+            if self.observe_previous_hold():
+                self.playback.stop.wait(2)
+                continue
             self.sample()
             if not self.wanted():
                 with self.lock:

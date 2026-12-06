@@ -232,6 +232,7 @@ function drawClassicScan(scan) {
   list(el("classic-scan-readback"), {
     "Built-in adapter": readback,
     "Read from adapter at": observed,
+    ...(scan.restored_at_ms ? { "Last confirmed restoration": timeFormat.format(scan.restored_at_ms) } : {}),
     "Experiment": scan.message,
   });
   if (scanPending) return;

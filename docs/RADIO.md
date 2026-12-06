@@ -39,6 +39,13 @@ runtime if its connection to the player is lost. Long sessions can include a
 lease renewal, which restores and then reacquires the hold. Use the actual
 readback to interpret captures across that interval.
 
+Before starting a hold, the player records the current adapter state for
+the SteamOS user session. If the player is interrupted, the next start
+waits for the previous hold to finish and checks the original state before
+allowing another pause. Diagnostics keeps the adapter readback visible and
+shows the last confirmed restoration time. Normal audio can start while
+the radio check is pending.
+
 To remove the optional system files, turn the experiment off and wait for
 the adapter readback to show the restored state. Then run the separate
 removal command from the extracted release.
