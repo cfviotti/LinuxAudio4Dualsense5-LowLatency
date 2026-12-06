@@ -1,0 +1,17 @@
+--- before/research.c
++++ after/research.c
+@@ -735,6 +735,12 @@
+     if (d->volume_only_state) {
+-        // Experimental headset-volume-only 0x31; does not set route or mic.
++        // Explicit stereo-headset route and mic mute, matching Neo's working
++        // 0x31 field/validity shape while retaining requested headphone volume.
+         memset(r, 0, sizeof(r));
+-        r[0]=0x31; r[1]=0x10; r[2]=0x10; r[3]=0x10;
++        r[0]=0x31; r[1]=0x00; r[2]=0x10;
++        r[3]=0xF0; // audio route plus HP/SP/mic volume validity
++        r[4]=0x82; // power-save (mic mute) plus preamp validity
+         r[7]=d->headphone_volume;
++        r[8]=d->headphone_volume; // speaker route inactive
++        r[9]=0x00; r[10]=0x00; // mic volume zero; L/R headphone route
++        r[12]=0x10; r[40]=0x00; // mic hardware mute; no speaker preamp
+     }

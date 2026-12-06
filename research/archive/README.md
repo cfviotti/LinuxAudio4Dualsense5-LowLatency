@@ -61,3 +61,51 @@ The historical builds used GCC with PipeWire, Opus and zlib development
 headers, `-O2 -Wall -Wextra`, `-lm` and `-pthread`. Binary
 identity depends on the exact toolchain. The [physical comparison](../ALTERNATE-PATHS.md#upstream-with-a-single-control-byte-change)
 records what these two generated sources were used to measure.
+
+## Older FE30 headset route variants
+
+The [retained FE30 C](senders/fe30-route-baseline.c) is the source used
+by the historical report fixture. The [initial-route patch](analysis/fe30-route-control/initial-route.patch)
+changes the setup report. The [repeated-state patch](analysis/fe30-nested-validity/repeated-validity.patch)
+then adds the route validity bit while keeping that setup. Reconstruct
+the variants from the source checkout with `patch`, GCC and the
+PipeWire, Opus and zlib development headers.
+
+```sh
+archive=research/archive
+work=dist/fe30-route-fixture
+mkdir -p "$work/base" "$work/initial" "$work/repeated"
+cp "$archive/senders/fe30-route-baseline.c" "$work/base/research.c"
+patch -o "$work/initial/research.c" "$work/base/research.c" \
+  "$archive/analysis/fe30-route-control/initial-route.patch"
+patch -o "$work/repeated/research.c" "$work/initial/research.c" \
+  "$archive/analysis/fe30-nested-validity/repeated-validity.patch"
+sha256sum "$work/base/research.c" "$work/initial/research.c" "$work/repeated/research.c"
+```
+
+| File | Historical source SHA-256 |
+|---|---|
+| Base | `a7ec576c1a67e24eda1cfb31e4c2e96f1a2a95a8f7bb16d127507f7c5a97819d` |
+| Initial route | `cca03348d10ec2e9f9b6adf71a4ea1c2c02483d3e971b9bdb221869e45c894ff` |
+| Repeated route validity | `46ed0b8c490e22d85ebb3ac167e8240dcae2d4dbac3aaa0246dd604bca213946` |
+
+Compile the fake writer with each of those files as its include. It
+intercepts HID writes and supplies placeholder encoder output. Run its
+packet checkers on the resulting generated reports.
+
+```sh
+for arm in base initial repeated; do
+  cc -O2 -DEDGE_RESEARCH_MATCHED_SLOT -Wno-unused-function -I "$work/$arm" \
+    "$archive/analysis/fe30-route-control/capture.c" -o "$work/$arm/capture" \
+    $(pkg-config --cflags --libs libpipewire-0.3 opus) -lz -lm -lpthread
+  EDGE_RESEARCH_CONTROL_SLOT=30 "$work/$arm/capture" > "$work/$arm/reports.hex"
+done
+python3 -I -B "$archive/analysis/fe30-route-control/check_reports.py" \
+  "$work/base/reports.hex" "$work/initial/reports.hex"
+python3 -I -B "$archive/analysis/fe30-nested-validity/check_reports.py" \
+  "$work/initial/reports.hex" "$work/repeated/reports.hex"
+```
+
+This reproduces the packet comparison method. The physical arms used
+one-use owners and the original recorder and analog wiring.
+[Physical results](../ALTERNATE-PATHS.md#a-running-sender-with-a-quiet-jack)

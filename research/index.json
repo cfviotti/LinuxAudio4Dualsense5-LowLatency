@@ -1166,6 +1166,96 @@
           "blob": "579b3fd98977f04bd7a84779a8bba6b97adf42bc"
         }
       ]
+    },
+    {
+      "id": "fe30-quiet-jack-neo-positive-control",
+      "date": "2026-11-12",
+      "name": "FE30 silent jack with a working Neo positive control",
+      "evidence_kind": "paired analog and host monitor",
+      "archive": "ALTERNATE-PATHS.md#a-running-sender-with-a-quiet-jack",
+      "provenance": [
+        {
+          "path": "notes/fe30-positive-control-physical-20261112.md",
+          "last_revision": "d3bea5d245c50ed659cc52da877521b6fe05349d",
+          "blob": "1cd32b554fc4bda1929ec55c69ea96781cc9d044"
+        }
+      ],
+      "recorded_source": {
+        "base": "archive/senders/fe30-route-baseline.c",
+        "patches": [],
+        "sha256": "a7ec576c1a67e24eda1cfb31e4c2e96f1a2a95a8f7bb16d127507f7c5a97819d"
+      }
+    },
+    {
+      "id": "fe30-quiet-jack-initial-route",
+      "date": "2026-11-12",
+      "name": "Explicit initial jack route and mic mute kept the Edge quiet",
+      "evidence_kind": "paired analog and host monitor",
+      "archive": "ALTERNATE-PATHS.md#a-running-sender-with-a-quiet-jack",
+      "provenance": [
+        {
+          "path": "notes/fe30-explicit-route-negative-physical-20261112.md",
+          "last_revision": "9d19ab70eccb039db6b3cc107780e3bdd2523211",
+          "blob": "148611787dc7f5564578412e2aca2552e6562575"
+        },
+        {
+          "path": "notes/fe30-explicit-route-candidate-20261112.md",
+          "last_revision": "d3bea5d245c50ed659cc52da877521b6fe05349d",
+          "blob": "f0639f4870c89765535a73bbc37701abbf4d1907"
+        },
+        {
+          "path": "analysis/fe30-route-control/capture.c",
+          "last_revision": "d3bea5d245c50ed659cc52da877521b6fe05349d",
+          "blob": "a759275e8aeb260aebc631b8143dfee3f3a8d9ca",
+          "exact_copy": "archive/analysis/fe30-route-control/capture.c"
+        },
+        {
+          "path": "analysis/fe30-route-control/check_reports.py",
+          "last_revision": "d3bea5d245c50ed659cc52da877521b6fe05349d",
+          "blob": "244029856610ad894cfcab4c6a9dd2a699006fce",
+          "exact_copy": "archive/analysis/fe30-route-control/check_reports.py"
+        }
+      ],
+      "recorded_source": {
+        "base": "archive/senders/fe30-route-baseline.c",
+        "patches": [
+          "archive/analysis/fe30-route-control/initial-route.patch"
+        ],
+        "sha256": "cca03348d10ec2e9f9b6adf71a4ea1c2c02483d3e971b9bdb221869e45c894ff"
+      }
+    },
+    {
+      "id": "fe30-quiet-jack-repeated-validity",
+      "date": "2026-11-12",
+      "name": "Repeated state validity change kept the Edge quiet",
+      "evidence_kind": "paired analog and host monitor",
+      "archive": "ALTERNATE-PATHS.md#a-running-sender-with-a-quiet-jack",
+      "provenance": [
+        {
+          "path": "notes/fe30-nested-validity-negative-physical-20261112.md",
+          "last_revision": "d0801f1a0d46430b589f8eb1c842cc42ab9fc253",
+          "blob": "1762fb059e0b8a468a6f83b869c45c2f7b4cad89"
+        },
+        {
+          "path": "notes/fe30-nested-validity-candidate-20261112.md",
+          "last_revision": "d0801f1a0d46430b589f8eb1c842cc42ab9fc253",
+          "blob": "f127eec3f83e53aca66a60d2cb794c39a4cd1b36"
+        },
+        {
+          "path": "analysis/fe30-nested-validity/check_reports.py",
+          "last_revision": "707427140616b3638685848547f56d36f14da2fa",
+          "blob": "6a896c2149c1e723d27552d25e7c34eff9d579b1",
+          "exact_copy": "archive/analysis/fe30-nested-validity/check_reports.py"
+        }
+      ],
+      "recorded_source": {
+        "base": "archive/senders/fe30-route-baseline.c",
+        "patches": [
+          "archive/analysis/fe30-route-control/initial-route.patch",
+          "archive/analysis/fe30-nested-validity/repeated-validity.patch"
+        ],
+        "sha256": "46ed0b8c490e22d85ebb3ac167e8240dcae2d4dbac3aaa0246dd604bca213946"
+      }
     }
   ]
 }

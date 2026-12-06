@@ -58,6 +58,36 @@ observed coverage and detector limits explicitly.
 
 ## Upstream with a single control-byte change
 
+### A running sender with a quiet jack
+
+On November 12 the patched FE30 sender consumed the same signal as a
+working Neo control. Both host monitor channels measured about
+−22.8 dBFS in all three arms. Windows Line In received the Deck jack
+in each arm and received the Edge jack only during Neo playback.
+
+| Arm | Edge jack | Deck jack |
+|---|---:|---:|
+| FE30, opening | −76.4 dBFS | −45.1 dBFS |
+| Neo V0 | −36.4 dBFS | −45.1 dBFS |
+| FE30, closing | −76.8 dBFS | −45.1 dBFS |
+
+The FE30 readings were near the Edge quiet floor. Both FE30 arms
+failed the analog signal check, so neither supplies a latency estimate.
+An earlier FE30 result with valid audio belongs to a different session.
+
+Two isolated changes also left the Edge at its quiet floor. The first
+changed the initial `0x31` report to request the stereo jack and mic
+mute while keeping the `0x36` payload. The second added audio-route
+validity to the repeated nested state while preserving the new setup
+report. A fake writer verified the intended report differences and
+checksums. Both physical runs still measured about −76.6 dBFS on the
+Edge in their middle window, with the Deck branch at −45.1 dBFS.
+The tests narrow those individual changes. Initial controller state
+and other packet fields remain possible explanations.
+[Reconstruct the FE30 source variants](archive/README.md#older-fe30-headset-route-variants)
+
+### An audible stock-sender control
+
 The November 12 stock bracket used upstream LinuxAudio adapted only
 to identify the Edge as its control. The middle arm also set the fifth
 audio-control byte in extended report `0x36` to 30. The stock controls

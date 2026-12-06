@@ -1,0 +1,7 @@
+--- before/research.c
++++ after/research.c
+@@ -605,3 +605,3 @@
+         memset(pkt + 13, 0, STATE_SNAP_SIZE);
+-        pkt[13] = 0x10; pkt[13 + 4] = d->headphone_volume;
++        pkt[13] = 0x90; pkt[13 + 4] = d->headphone_volume;
+     } else if (d->minimal_state) {
