@@ -33,7 +33,7 @@ BASE_ENV = {
     "PIPEWIRE_PROPS": SINK_PROPS,
 }
 STATS_FIELDS = ("sample_ms", "fe", "block_observed", "block_requested", "codec_applied",
-                "headset_report_id", "headphone_volume", "phase_margin_us", "sent", "failed",
+                "headset_report_id", "phase_margin_us", "sent", "failed",
                 "reprime_requested", "reprime_resumed", "max_gap_us", "max_write_us")
 
 
@@ -60,6 +60,7 @@ class Playback:
         self.stats = runtime / "packets.json"
         self.reprime = runtime / "reprime-command"
         self.tuning = runtime / "audio-tuning"
+        self.preset = runtime / "fe-preset"
         self.stop = threading.Event()
         self.lock = threading.Lock()
         self.info = {"status": "Starting", "running": None}
@@ -88,9 +89,11 @@ class Playback:
         self.stats.unlink(missing_ok=True)
         self.reprime.unlink(missing_ok=True)
         atomic_write(self.tuning, f'{recipe["gain"]} 0 125 512 1\n')
+        atomic_write(self.preset, f'{recipe["fe"]}\n')
         env = {key: value for key, value in os.environ.items() if not key.startswith(
             ("LD_", "FAKE_", "EDGE_", "NEO_EXPERIMENT_", "LINUXAUDIO_EXPERIMENT_"))}
         env.update(BASE_ENV, EDGE_RESEARCH_CONTROL_SLOT=str(recipe["fe"]),
+                   EDGE_RESEARCH_PRESET_FILE=str(self.preset),
                    EDGE_AUDIO_TUNING_FILE=str(self.tuning), EDGE_PACKET_STATS_FILE=str(self.stats),
                    EDGE_AUDIO_REPRIME_FILE=str(self.reprime))
         prime = StartupPrime(self.stats, self.reprime,
@@ -111,6 +114,8 @@ class Playback:
             return
         reader = os.open("/dev/" + device, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
         next_check = retry_at = 0
+        output_available = False
+        startup_deadline = 0
         child = prime = active = jack = None
         try:
             while not self.stop.is_set():
@@ -118,21 +123,26 @@ class Playback:
                 if now >= next_check:
                     if connected_devices() != [selected]:
                         break
+                    output_available = child is not None and SINK in sinks()
                     next_check = now + 1
                 observed = read_jack(reader)
                 if observed is not None:
                     jack = observed
                 state = self.config.read()
-                if child and (not jack or state != active or child.poll() is not None):
-                    exited = child.poll() is not None
+                failed = child is not None and (
+                    child.poll() is not None or now >= startup_deadline and not output_available)
+                if child and (not jack or state != active or failed):
                     stop_child(child)
-                    retry_at = now + (3 if exited else .25)
+                    retry_at = now + (3 if failed else .25)
                     child = prime = active = None
+                    output_available = False
+                    if failed:
+                        self.report("Audio output failed to start or stopped. Retrying.")
                 if not jack:
                     self.report("Waiting for headphones at the Edge jack")
                 elif child:
                     prime.poll()
-                    self.report("Output available" if SINK in sinks() else "Starting audio output",
+                    self.report("Output available" if output_available else "Starting audio output",
                                 active["settings"])
                 elif now >= retry_at:
                     if self.has_competitor():
@@ -141,6 +151,7 @@ class Playback:
                         continue
                     child, prime = self.launch(device, address, state["settings"])
                     active = state
+                    startup_deadline = time.monotonic() + 12
         finally:
             try:
                 if child:
