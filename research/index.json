@@ -1,0 +1,239 @@
+{
+  "schema": 1,
+  "scope": "Reviewed milestones from the investigation, with private Git source provenance.",
+  "revision": "541cfd1dfff77288dd008fbdcb4e1be3f1fe485c",
+  "source_repository_visibility": "private local research checkout",
+  "runs": [
+    {
+      "id": "early-hardware-listening",
+      "date": "2026-11-08",
+      "name": "Early Neo, LinuxAudio and vDS listening trials",
+      "evidence_kind": "physical listening",
+      "archive": "HISTORY.md#1-early-listening-trials",
+      "provenance": [
+        {
+          "path": "notes/original-experiment-log-20261108.md",
+          "last_revision": "0401548ccf99cd35c051e057da97eef00de7f804",
+          "blob": "d363c4e10e57f39c50ae444c78f1f89a60e8be55"
+        },
+        {
+          "path": "notes/research-handoff-20261109.md",
+          "last_revision": "53fa55f8d7619ad203627c765604e494490d7735",
+          "blob": "0ae5685031f0dc9cf4de9709d0ba58514f9508a2"
+        }
+      ]
+    },
+    {
+      "id": "early-vds-report-and-mic-mask",
+      "date": "2026-11-08",
+      "name": "vDS send cadence, packet decoding and microphone mask",
+      "evidence_kind": "physical listening and host diagnostics",
+      "archive": "HISTORY.md#1-early-listening-trials",
+      "provenance": [
+        {
+          "path": "notes/original-experiment-log-20261108.md",
+          "last_revision": "0401548ccf99cd35c051e057da97eef00de7f804",
+          "blob": "d363c4e10e57f39c50ae444c78f1f89a60e8be55"
+        }
+      ]
+    },
+    {
+      "id": "early-linuxaudio-fe-bracket",
+      "date": "2026-11-10",
+      "name": "Early LinuxAudio FE32 / FE24 / FE32 bracket",
+      "evidence_kind": "paired analog",
+      "archive": "HISTORY.md#2-same-clock-measurements-and-the-fe-control",
+      "provenance": [
+        {
+          "path": "notes/linuxaudio-fe32-24-bracket-physical-20261110.md",
+          "last_revision": "05ddb3da6b812529fbabba1699255baf8271930f",
+          "blob": "637a7d30bc958dc979916021c5beb1fa76cad016"
+        },
+        {
+          "path": "notes/windows-wasapi-fe24-offline-loss-review-20261110.md",
+          "last_revision": "fd39bd2f298015acb2d4b0228663e417d1dd29fb",
+          "blob": "f2d9ff6d86dd83e6e3ec45cdcb09a1e07a23b94b"
+        }
+      ],
+      "active_seconds_per_arm": 12,
+      "edge_minus_deck_medians_ms": [
+        36.485,
+        23.537,
+        35.896
+      ]
+    },
+    {
+      "id": "neo-stock-neo",
+      "date": "2026-11-12",
+      "name": "Neo and PID-only upstream LinuxAudio",
+      "evidence_kind": "paired analog",
+      "archive": "HISTORY.md#2-same-clock-measurements-and-the-fe-control",
+      "provenance": [
+        {
+          "path": "notes/stock-edge-neo-bracket-physical-20261112.md",
+          "last_revision": "d8520ef42b1739de31769698d1bfe2d11250db9a",
+          "blob": "61876cd4893a4164c2527db9bd39a28ae614e25e"
+        }
+      ],
+      "active_seconds_per_arm": 12,
+      "edge_minus_deck_medians_ms": [
+        53.946,
+        65.465,
+        51.882
+      ]
+    },
+    {
+      "id": "classic-page-scan-policy",
+      "date": "2026-11-28",
+      "name": "Fixed FE24 page scan bracket",
+      "evidence_kind": "physical radio readback and paired analog",
+      "archive": "SYSTEM-POLICY.md#the-physical-scan-bracket",
+      "provenance": [
+        {
+          "path": "analysis/fe24-scan-bracket/README.md",
+          "last_revision": "c884841dd4c758e1544d680596f8dd83c2014492",
+          "blob": "62098928aceb4fe1afbe7c16fcc4fb11c9cab740"
+        },
+        {
+          "path": "notes/held-classic-page-scan-diagnostic-20261126.md",
+          "last_revision": "e86b3539f6587c48b59c6a200bae49e40e916c3a",
+          "blob": "fb813e8b8c315f519b0edcabfda030e55fae6f16"
+        }
+      ],
+      "edge_minus_deck_medians_ms": [
+        5.12,
+        5.0,
+        4.38
+      ]
+    },
+    {
+      "id": "fixed-profile-fe23-fe24-fe25",
+      "date": "2026-11-28",
+      "name": "Eight-minute FE23, FE24 and FE25 comparison",
+      "evidence_kind": "paired analog",
+      "archive": "HISTORY.md#3-lower-delay-and-game-callback-isolation",
+      "provenance": [
+        {
+          "path": "analysis/fe23-25-timed-endurance/README.md",
+          "last_revision": "85c9d4599a3f22836b6bb8d71c779f2fcfa53bf6",
+          "blob": "6edd438baa1d475821e970d467aeb10ac7e81f5c"
+        }
+      ],
+      "scored_seconds_per_arm": 480,
+      "edge_minus_deck_medians_ms": [
+        4.75,
+        4.62,
+        6.12
+      ],
+      "edge_minus_deck_p90s_ms": [
+        6.75,
+        6.75,
+        7.38
+      ]
+    },
+    {
+      "id": "shared-graph-transition",
+      "date": "2026-11-28",
+      "name": "Shared callback transition and incomplete recovery",
+      "evidence_kind": "physical timing",
+      "archive": "HISTORY.md#3-lower-delay-and-game-callback-isolation",
+      "provenance": [
+        {
+          "path": "analysis/fe23-25-timed-endurance/README.md",
+          "last_revision": "85c9d4599a3f22836b6bb8d71c779f2fcfa53bf6",
+          "blob": "6edd438baa1d475821e970d467aeb10ac7e81f5c"
+        },
+        {
+          "path": "analysis/fe24-private-driver/README.md",
+          "last_revision": "feca4388c3b1acd7c81e68586ecf1a37cc64db6f",
+          "blob": "2a9fcc94fd606c37098871eab4c462eb7cb09b6a"
+        }
+      ]
+    },
+    {
+      "id": "final-fe24-endurance",
+      "date": "2026-11-29",
+      "name": "Qualified FE24 480-second capture",
+      "evidence_kind": "paired analog",
+      "archive": "HISTORY.md#4-qualification-and-its-limits",
+      "provenance": [
+        {
+          "path": "notes/fe24-final-qualification-20261129.md",
+          "last_revision": "b5ea1dd950e72eb03d00890b18e1798cfb181a08",
+          "blob": "fa5a911eaddb3cba6071ecd6377c858fd2b557f8"
+        }
+      ],
+      "example": "examples/fe24-endurance-result.json"
+    },
+    {
+      "id": "recorder-cross-check",
+      "date": "2026-11-29",
+      "name": "Shared vs exclusive recorder timing bounds",
+      "evidence_kind": "paired analog and timing audit",
+      "archive": "HISTORY.md#4-qualification-and-its-limits",
+      "provenance": [
+        {
+          "path": "notes/fe24-final-qualification-20261129.md",
+          "last_revision": "b5ea1dd950e72eb03d00890b18e1798cfb181a08",
+          "blob": "fa5a911eaddb3cba6071ecd6377c858fd2b557f8"
+        }
+      ]
+    },
+    {
+      "id": "fe24-versus-upstream",
+      "date": "2026-11-29",
+      "name": "FE24 versus upstream under ordinary scanning",
+      "evidence_kind": "paired analog",
+      "archive": "README.md",
+      "provenance": [
+        {
+          "path": "notes/stock-edge-fe24-shared-program-20261129.md",
+          "last_revision": "da5ad18e0b7ebc418dc133125c5bc05d92126b4d",
+          "blob": "32960b8559617ac7b6affc7f20fe1e0be712598f"
+        }
+      ],
+      "scored_seconds_per_arm": 30,
+      "edge_minus_deck_medians_ms": [
+        6.25,
+        47.62
+      ],
+      "example": "examples/short-dropout-window-excerpt.json"
+    },
+    {
+      "id": "native-usb-edge",
+      "date": "2026-11-29",
+      "name": "Native USB Edge jack vs Deck jack",
+      "evidence_kind": "paired analog",
+      "archive": "README.md",
+      "provenance": [
+        {
+          "path": "notes/usb-edge-jack-20261129.md",
+          "last_revision": "7e675896252d45ca532ac4ffa50d1a77f75c115c",
+          "blob": "ece67f05a48442a6b686f7a4ea63cb1fe67b36ab"
+        }
+      ],
+      "scored_seconds": 30,
+      "edge_minus_deck_median_ms": 43.0
+    },
+    {
+      "id": "optional-playback-lab",
+      "date": "2026-11-30",
+      "name": "Optional playback features and intermittent dips",
+      "evidence_kind": "physical and simulated",
+      "archive": "HISTORY.md#4-qualification-and-its-limits",
+      "provenance": [
+        {
+          "path": "analysis/fe24-optional-features/README.md",
+          "last_revision": "fa15f867fe950d1ca13817845876769af89a41e9",
+          "blob": "87ba499194cf1bc1c054a3804b180d420199e08c"
+        },
+        {
+          "path": "analysis/fe24-optional-features/mic-evidence.md",
+          "last_revision": "39ab98ee42ce9997102174bfec7628da4320e247",
+          "blob": "e90abad4d561ca33ae2a991c28995e22687b1288"
+        }
+      ],
+      "provenance_limit": "Later physical feature results also use the reviewed working-tree notes recorded in the release handoff."
+    }
+  ]
+}

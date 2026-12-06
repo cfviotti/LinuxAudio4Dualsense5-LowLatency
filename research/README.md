@@ -49,10 +49,13 @@ It retains interval and signal evidence used by the scorer and replaces the
 capture ID and time origin. It contains no audio. The excerpt illustrates
 the detected event and cannot establish run-wide continuity by itself.
 
-## Archive status
+## Follow the investigation
 
-This index starts with the headline measurements and two small examples.
-The full archive import still needs per-experiment review, wiring diagrams,
-and the historical sweeper dependencies. The live Windows recorder is now
-part of the staged tooling. See the [recorder guide](RECORDER.md).
-The player install uses only the Deck, controller and headphones.
+- [History and findings](HISTORY.md) traces the experiments, unsuccessful approaches and qualification.
+- [Run index](index.json) connects the reviewed milestones to their original Git revisions and evidence types.
+- [Physical rig](RIG.md) shows the wiring and timing points. [Recorder guide](RECORDER.md) covers setup.
+- [Radio policy and permissions](SYSTEM-POLICY.md) explains the held-scan experiment and the standard install.
+- [Prior art](PRIOR-ART.md) records community sources and what their measurements cover.
+
+The archive covers the reviewed milestones above. The wider experiment
+inventory still needs per-item provenance and release review.

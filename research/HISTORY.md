@@ -1,0 +1,130 @@
+# How the low-latency profile was developed
+
+The project began with a specific playback problem. Pair a DualSense Edge
+over the Deck's built-in Bluetooth, plug a wired headset into the
+controller, and use it for local or streamed games. The release traces
+back to LinuxAudio4Dualsense5, and the investigation included other
+senders and earlier configurations that did not meet the same bar.
+
+## 1. Early listening trials
+
+On November 8, 2026, physically connected Bluetooth Edge headphones
+played audible audio in Neo, vDS and a local LinuxAudio build that
+recognized the Edge's Bluetooth product ID. In the listening trials,
+all three had some kind of audible interruption or crackling. Gains
+varied, and these were qualitative tests. A direct probe of the Edge's
+left and right channels verified audible stereo in the LinuxAudio and
+Neo tests. Early audio routed to a live game also exposed a controller
+disconnect and input loss. Those short comparisons left reliability and
+latency open.
+
+vDS used an emulated wired USB interface and required a temporary change
+to Bluetooth input handling for that experiment. It reconnected and
+recreated the audio sink in one trial. A separate vDS change in send
+cadence did not produce a clear listening improvement. A microphone
+mask experiment could change labelled input traffic, but the first
+counter ignored a second microphone subtype. That made early claims
+about no mic packets too broad. Host transmit timing and digitally
+decoded packets also could not determine the sound emitted by the Edge.
+
+## 2. Same-clock measurements and the FE control
+
+By November 10, the test paired the Deck and Edge jacks on the same
+Windows stereo input with each branch first verified separately. It
+played a known nonperiodic waveform and matched both analog channels.
+A host digital monitor confirmed the source reached each sender branch
+during the run. The paired timing compares electrical output delay.
+A host write returning successfully still says nothing about reception
+or analog playback on its own.
+
+An early LinuxAudio comparison used one executable and changed the
+controller control byte from FE32 to FE24 and back. Each arm captured
+about 12 seconds of active signal.
+
+| Arm | Edge after Deck median | Edge/source correlation |
+|---|---:|---:|
+| FE32 before | 36.485 ms | 0.929 |
+| FE24 | 23.537 ms | 0.476 |
+| FE32 after | 35.896 ms | 0.931 |
+
+The faster FE24 arm had substantially poorer correlation and many short
+low-energy candidates, so this configuration did not qualify as the
+player profile. The five-millisecond analysis slices overlap. A run with
+542 flagged slices did not establish 542 independent audible cuts. An
+extended waveform search recovered some signal at a different lag and
+left most flagged slices unresolved. This investigation treated FE as an
+empirically tuned byte. Its precise firmware semantics remain unknown.
+
+On November 12, installed Neo was compared with upstream LinuxAudio
+adapted only to recognize the Edge. Using the same known waveform and
+rig, the Edge-after-Deck medians were 53.946 ms on Neo, 65.465 ms on
+LinuxAudio and 51.882 ms on Neo after switching back. The comparison
+used a different gain between sender configurations. It established an
+observed difference between those setups over a short bracket. The
+later November 29 upstream comparison used a different probe setup and
+reports its own results.
+
+## 3. Lower delay and game callback isolation
+
+The November 28 eight-minute comparison used three pinned sender builds
+and held Bluetooth page scanning. FE23 had an interruption around
+352 seconds. FE25 had no classified Edge-only events but added 6.12 ms
+median and 7.38 ms p90. FE24 had no classified Edge-only events, one
+unresolved opening window, and added 4.62 ms median and 6.75 ms p90.
+Those results apply to those specific builds.
+
+Bench tests then reproduced a game-use problem. A shared PipeWire
+driver could switch the Edge from a 512-frame callback to 256 frames.
+When the client exited, the sender could carry a stale half block
+forward and recover inconsistently. One FE24 run went from 35.33 ms
+Edge median to 40.43 ms, then stayed at 41.25 ms after returning to
+512. The wired reference was 28.34 ms initially and 28.11 ms afterward.
+An attempted FE25 idle re-prime failed to acknowledge recovery in one
+of the brackets.
+
+The eventual sender gives the Edge sink its own 512-frame timer driver
+and verifies the actual callback size. Frame accounting, startup priming
+and an empirical timing feedback signal from input byte 65 address
+different stages of the pipeline. The feedback signal is useful as
+observed. Its exact Sony-defined meaning remains open. The subsequent
+qualification exercised 128-, 256- and 1024-frame synthetic clients,
+local Sonic Mania, local Resident Evil 4, and a 960-frame Steam Remote
+Play stream.
+
+## 4. Qualification and its limits
+
+The final qualification used the fixed Program waveform at -30 dBFS,
+two physical jacks on one ADC, and a qualified FE24 build. It retained
+1,919 overlapping timed windows across 480 scored seconds. With Classic
+page scanning held off it measured 5.50 ms added median and 5.88 ms
+added p90, with zero detected cuts. Jack unplug and replug returned
+the expected route and scan policy on that Deck. A separate comparison
+with ordinary Classic page scanning measured 6.25 ms added median and
+one detected interruption in a short FE24 run. The corresponding
+upstream-with-Edge-ID arm measured 47.62 ms with zero detected cuts.
+
+The two-source timing fixtures and the continuous Program used different
+start definitions. Windows shared and exclusive recorder modes also
+shifted the absolute readings for both jacks. Differences within the
+same capture are the clearest comparison. Independent medians or
+percentiles from the two jacks cannot be subtracted to derive a paired
+median or p90.
+
+In later short tests, both the earlier FE24 build and the optional
+playback build had brief dips. The Edge often took several additional
+milliseconds to resume. The ordinary output path with every optional
+feature off had a similar delay to the earlier build, within the
+variation observed in those short runs. Live spectrum and LEDs were
+seen. The bass sender reported outgoing vibration during right-channel
+pulses, which left physical motor response in that run unconfirmed.
+A mic-on attempt decoded 34 mic frames before Steam requested
+disconnect. A valid mic-on headphone latency measurement remains open.
+
+## 5. Remaining comparisons
+
+These measurements do not resolve performance on standard DualSense,
+native PS5 headset behavior, or direct comparisons with aptX. Projects
+like Neo, PadForge, vDS, Decky DualSense Wired and DS5Dongle helped
+clarify packet layout, timing, haptics and how to test the physical
+output. Their measurements use different signal paths and conditions.
+[Prior art](PRIOR-ART.md) · [Run index](index.json)
