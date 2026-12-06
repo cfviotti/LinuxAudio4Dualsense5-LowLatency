@@ -1256,6 +1256,60 @@
         ],
         "sha256": "46ed0b8c490e22d85ebb3ac167e8240dcae2d4dbac3aaa0246dd604bca213946"
       }
+    },
+    {
+      "id": "fe24-unmuted-sonic-screen",
+      "date": "2026-11-29",
+      "name": "Sonic Mania unmuted Edge attenuation screen",
+      "evidence_kind": "physical unmuted waveform screen",
+      "archive": "MEASUREMENT-HISTORY.md#unmuted-gameplay-continuity",
+      "assessed_slices": 1222,
+      "assessed_seconds": 24.44,
+      "attenuation_candidates": 0,
+      "provenance": [
+        {
+          "path": "notes/fe24-final-qualification-20261129.md",
+          "last_revision": "b5ea1dd950e72eb03d00890b18e1798cfb181a08",
+          "blob": "fa5a911eaddb3cba6071ecd6377c858fd2b557f8"
+        },
+        {
+          "path": "analysis/sonic-independent-marker/analyze_game.py",
+          "last_revision": "a68fb3c7223671c30eede95b5eb9f6097d120268",
+          "blob": "bf2da5f8f2023f712b62389a7b14572b688040fd"
+        }
+      ]
+    },
+    {
+      "id": "fe24-unmuted-furi-exact-handoff",
+      "date": "2026-11-29",
+      "name": "Furi unmuted Edge attenuation screen accepted for this qualification",
+      "evidence_kind": "physical unmuted waveform screen",
+      "archive": "MEASUREMENT-HISTORY.md#unmuted-gameplay-continuity",
+      "assessed_slices": 795,
+      "assessed_seconds": 15.9,
+      "attenuation_candidates": 0,
+      "provenance": [
+        {
+          "path": "notes/fe24-final-qualification-20261129.md",
+          "last_revision": "b5ea1dd950e72eb03d00890b18e1798cfb181a08",
+          "blob": "fa5a911eaddb3cba6071ecd6377c858fd2b557f8"
+        },
+        {
+          "path": "analysis/sonic-independent-marker/analyze_game.py",
+          "last_revision": "a68fb3c7223671c30eede95b5eb9f6097d120268",
+          "blob": "bf2da5f8f2023f712b62389a7b14572b688040fd"
+        },
+        {
+          "path": "analysis/fe24-frozen-ruler/stage4.py",
+          "last_revision": "c131e99599ea98587b584412a3f5a545ee5bf4b4",
+          "blob": "773a9c2875d2b20c073563c4b752b5b61a1fd590"
+        },
+        {
+          "path": "analysis/fe24-frozen-ruler/game_phases.py",
+          "last_revision": "3bec55c506eb1d2f36ad8c32860e4ca4f95e0a80",
+          "blob": "4a11385a3025ef6e19b291e06b3a815de0695665"
+        }
+      ]
     }
   ]
 }

@@ -51,9 +51,28 @@ Edge-only interruptions. In the Remote Play run, the median individual
 Edge reading rose 0.55 ms from before to after and the paired median
 rose 0.38 ms. The test starts with playback on the Deck. It measures
 neither interactive input timing nor video and audio transit from the
-host PC. Separate unmuted game checks had limited analyzable coverage.
-The [game-transition example](examples/fe24-game-transitions.json) includes
-both individual jack readings and the paired values.
+host PC. The [game-transition example](examples/fe24-game-transitions.json)
+includes both individual jack readings and the paired values.
+
+### Unmuted gameplay continuity
+
+The separate unmuted checks used actual game audio. They compared the
+game monitor with the Edge jack's left analog channel on Windows Line
+In. The scorer looked for an energy deficit above 12 dB in 20 ms
+slices with reliable waveform matches on both sides. The screen could
+miss shorter events or distortion that preserves energy.
+
+| Game | Assessable audio | Attenuation candidates | Coverage notes |
+|---|---:|---:|---|
+| Sonic Mania | 24.44 seconds | 0 | 1,222 assessable slices and 28 low-level unknown slices in the selected 25-second domain of a valid recording prefix. |
+| Furi | 15.90 seconds | 0 | 795 distinct assessable slices. Overlapping analysis crops were deduplicated. The rest of the recording remained unassessed. |
+
+The user accepted the specific Furi recording in place of the second
+20-second playback check. Other recorded attempts had shorter coverage
+or could not be aligned. These are totals of assessable slices, which
+can be noncontiguous. This check used the Edge jack and game monitor as
+an attenuation screen. It supplied no paired Deck-jack or latency result.
+[Run provenance](index.json)
 
 ## Why the individual jack numbers moved
 
