@@ -29,7 +29,7 @@ Environment=PYTHONNOUSERSITE=1
 UnsetEnvironment=LD_PRELOAD PYTHONPATH
 UMask=0077
 KillMode=mixed
-TimeoutStopSec=32
+TimeoutStopSec=90
 Restart=on-failure
 RestartSec=3
 
@@ -39,7 +39,7 @@ WantedBy=default.target
 
 
 def systemctl(*args, check=True):
-    return subprocess.run(["systemctl", "--user", *args], check=check, timeout=60)
+    return subprocess.run(["systemctl", "--user", *args], check=check, timeout=110)
 
 
 def check_ownership():

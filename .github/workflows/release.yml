@@ -19,7 +19,7 @@ jobs:
         run: |
           make -C lowlatency/sender all labs
           make -C lowlatency/harness
-          python3 -B lowlatency/package.py dist/lowlatency dist/package
+          python3 -B lowlatency/package.py dist/lowlatency dist/package --revision "$GITHUB_SHA"
       - name: Upload package and checksum for review
         uses: actions/upload-artifact@v4
         with:

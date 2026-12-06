@@ -1,7 +1,13 @@
 # Steam Deck setup
 
-Use the x86-64 release archive and its SHA-256 checksum. Extract the
-archive, open a terminal in the extracted directory and run:
+Download the x86-64 release archive and its `.sha256` file to the same
+directory. Open a terminal there and verify the archive.
+
+```sh
+sha256sum -c dualsense-edge-lowlatency-x86_64.tar.gz.sha256
+```
+
+Extract the verified archive and run the installer from its directory.
 
 ```sh
 python3 -B install.py install
@@ -46,5 +52,4 @@ back to the qualified headphone configuration.
 
 The Harness page starts a two-channel analog measurement when a Windows
 recorder has been configured. Native USB and Bluetooth headphone routes can
-both be measured. Setup details are in the research recorder guide in the
-source checkout.
+both be measured. [Recorder guide](../research/RECORDER.md)
