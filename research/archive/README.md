@@ -5,6 +5,9 @@ their original relative layout. The [run index](../index.json) records
 the original source revisions and Git blob IDs. The player uses its
 own service and current recorder.
 
+The [recovered sender source snapshots](senders/README.md) include the
+experimental compact build and the exact C for the three timed recipes.
+
 ## Rhythm tap v4
 
 The [prototype and synthetic fixture](analysis/rhythm-tap-v4/README.md)

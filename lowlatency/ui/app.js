@@ -750,6 +750,59 @@ async function apply(recipe, revision = editingRevision) {
   }
 }
 
+async function setupHistoricalProfiles() {
+  const select = el("historical-profile");
+  const button = el("historical-draft");
+  const note = el("historical-note");
+  const guidance = {
+    reference: "Copy the release reference recipe. The measurements belong to the archived executable.",
+    compact: "Copy compatible values into the current compact sender. This draft uses its own timing implementation and current radio policy.",
+    features: "Copy the playback route into the current optional sender. Features start off.",
+  };
+  try {
+    const data = await request("/api/catalog");
+    const entries = new Map(data.profiles.map((row) => [row.id, row]));
+    for (const row of entries.values()) select.add(new Option(row.label, row.id));
+    function show() {
+      const row = entries.get(select.value);
+      const spec = row.spec;
+      list(el("historical-details"), {
+        "Recorded FE": row.saved_fe,
+        "Requested block": spec.frames + " frames",
+        "Report in manifest": Number.isInteger(spec.report) ? "0x" + spec.report.toString(16) : "Unavailable",
+        "Historical executable SHA-256": spec.sha256,
+      });
+      note.textContent = guidance[row.draft_kind] || "This sender is available as a research reference.";
+      button.disabled = !row.draft_kind;
+    }
+    select.disabled = false;
+    select.addEventListener("change", show);
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      select.disabled = true;
+      let message;
+      try {
+        const value = await post("/api/catalog/draft", { id: select.value });
+        editingRevision = snapshot.revision;
+        fill(value.settings);
+        const mode = el("mode");
+        mode.scrollIntoView({ block: "center" });
+        mode.focus({ preventScroll: true });
+        message = "Recipe loaded into the editor. Apply changes to use it.";
+      } catch (error) {
+        message = error.message;
+      } finally {
+        select.disabled = false;
+        show();
+        el("notice").textContent = message;
+      }
+    });
+    show();
+  } catch (error) {
+    note.textContent = error.message;
+  }
+}
+
 async function init() {
   options = await request("/api/options");
   setupCapture();
@@ -806,6 +859,7 @@ async function init() {
   }));
   list(el("fixed"), options.fixed);
   await refresh();
+  setupHistoricalProfiles();
   setupSweeps();
   el("export-sweep").addEventListener("click", async () => {
     try {

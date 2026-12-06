@@ -56,6 +56,7 @@ the detected event and cannot establish run-wide continuity by itself.
 - [Measurement history](MEASUREMENT-HISTORY.md) explains the tapping experiment, game transition results, and the effect of recorder timing.
 - [Failed candidates](FAILED-CANDIDATES.md) explains negative relative readings, repeated cuts and the controls that separated startup drift from game transitions.
 - [Run index](index.json) connects the reviewed milestones to their original Git revisions and evidence types.
+- [Historical picker catalog](PROFILE-CATALOG.md) maps each saved profile to its executable hash, launch settings and available source.
 - [Physical rig](RIG.md) shows the wiring and timing points. [Recorder guide](RECORDER.md) covers setup.
 - [Capture formats and replay](CAPTURE-FORMAT.md) covers exported windows, saved WAV analysis and calibration of the two inputs.
 - [Radio policy and permissions](SYSTEM-POLICY.md) explains the held-scan experiment and the standard install.

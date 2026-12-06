@@ -120,6 +120,11 @@
         }
       ],
       "scored_seconds_per_arm": 480,
+      "recovered_sources": [
+        "archive/senders/fe23-byte8-screen.c",
+        "archive/senders/compact-fe0-28.c",
+        "archive/senders/fe25-phase-screen.c"
+      ],
       "edge_minus_deck_medians_ms": [
         4.75,
         4.62,

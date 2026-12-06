@@ -7,6 +7,7 @@ import re
 import secrets
 from threading import Lock
 
+from historical_catalog import catalog, draft
 from settings import DEFAULT, FIELDS, FIXED, MODES, RevisionMismatch, normalize_profile
 
 
@@ -49,6 +50,11 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                 self.send_json(200, config.read() | {"playback": playback.state(), "classic_scan": radio.status()})
             elif matches := PACKETS.fullmatch(self.path):
                 self.send_json(200, trace.read(int(matches[1]) if matches[1] is not None else None))
+            elif self.path == "/api/catalog":
+                try:
+                    self.send_json(200, catalog())
+                except (OSError, ValueError):
+                    self.send_json(503, {"error": "The archived profile catalog is unavailable."})
             elif self.path == "/api/options":
                 self.send_json(200, {"default": DEFAULT, "fields": FIELDS, "fixed": FIXED,
                                      "modes": {key: value["name"] for key, value in MODES.items()},
@@ -83,7 +89,7 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                 return
             if self.path not in ("/api/profile", "/api/preview", "/api/harness/start", "/api/harness/stop",
                                  "/api/sweep/preview", "/api/sweep/start", "/api/sweep/stop", "/api/reprime",
-                                 "/api/controller", "/api/radio/classic-scan", "/api/packets/mark"):
+                                 "/api/controller", "/api/radio/classic-scan", "/api/packets/mark", "/api/catalog/draft"):
                 self.send_error(404)
                 return
             try:
@@ -93,6 +99,11 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                 payload = json.loads(self.rfile.read(size))
                 if self.path == "/api/preview":
                     self.send_json(200, {"settings": normalize_profile(payload)})
+                    return
+                if self.path == "/api/catalog/draft":
+                    if not isinstance(payload, dict) or payload.keys() != {"id"} or not isinstance(payload["id"], str):
+                        raise ValueError("Choose an archived picker profile.")
+                    self.send_json(200, draft(payload["id"]))
                     return
                 if self.path == "/api/sweep/preview":
                     profiles, capture = plan(payload)
