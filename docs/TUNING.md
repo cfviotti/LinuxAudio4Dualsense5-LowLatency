@@ -8,6 +8,13 @@ temporary sweep recipes. Confirmed shows values available from fresh sender
 telemetry. It can lag a live change or remain unconfirmed while audio is
 idle. The editor keeps a separate draft while a sweep runs.
 
+An open tab reconnects when the audio service restarts with the same
+controls. Pending actions need a fresh check before retrying. If you were
+editing, compare the draft with the saved values and choose **Keep this
+draft** or **Reload saved profile**. Keeping a draft updates its reference
+point. **Apply changes** still controls activation. If an update changed
+the available controls, the panel asks you to reload the tab.
+
 | Control | Scope |
 |---|---|
 | FE byte, compact byte 8 and headphone gain | Set when the compact sender starts. FE and byte 8 are controller report values with empirical effects. |

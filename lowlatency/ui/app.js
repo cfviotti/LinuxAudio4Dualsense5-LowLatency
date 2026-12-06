@@ -6,6 +6,8 @@ const ready = el("apply");
 let options;
 let snapshot;
 let editingRevision;
+let editingService;
+let reloadRequired = false;
 let pending = false;
 let controllerPending = false;
 let scanPending = false;
@@ -66,20 +68,31 @@ function sameProfile(first, second) {
   return Object.keys(first).every((key) => first[key] === second[key]);
 }
 
+function draftIsCurrent(state) {
+  return editingRevision === state.revision && editingService === state.service_id;
+}
+
+function bindDraft(state) {
+  editingRevision = state.revision;
+  editingService = state.service_id;
+}
+
 function preview() {
   const recipe = formRecipe();
   const delta = Object.keys(recipe).filter((id) => recipe[id] !== snapshot.settings[id]);
   const valid = Object.keys(options.fields).every((id) => el(id).validity.valid);
-  ready.disabled = !delta.length || !valid || pending || snapshot.external_capture || snapshot.sweep_active;
-  const outdated = editingRevision !== snapshot.revision;
+  ready.disabled = !delta.length || !valid || pending || reloadRequired || snapshot.external_capture || snapshot.sweep_active;
+  const outdated = !draftIsCurrent(snapshot);
   ready.disabled ||= outdated;
   el("reload-profile").hidden = !outdated;
+  el("keep-draft").hidden = !outdated;
+  el("keep-draft").disabled = pending || reloadRequired;
   const names = delta.map((id) => options.fields[id]?.label || "Mode").join(", ");
   const restart = delta.some((id) => options.fields[id]?.apply !== "live");
   el("changes").textContent = delta.length
     ? names + (restart ? " will change. Active Edge audio restarts." : " will change during playback.")
     : "The editor matches your saved profile.";
-  if (outdated) el("changes").textContent = "A newer profile was saved. Reload it to continue editing.";
+  if (outdated) el("changes").textContent = "Review your draft against the current saved settings before applying.";
   if (snapshot.external_capture) el("changes").textContent = "Profile changes can be applied after the standalone capture ends.";
   if (snapshot.sweep_active) el("changes").textContent = "The sweep is applying temporary profiles. Your draft can be applied after it ends.";
   el("profile-report").textContent = recipe.route === "speaker" || recipe.bass || recipe.mic
@@ -286,17 +299,30 @@ function draw() {
 
 async function request(path, init) {
   const response = await fetch(path, init);
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || response.statusText);
+  const result = response.headers.get("Content-Type")?.includes("application/json") ? await response.json() : null;
+  if (!response.ok) throw Object.assign(new Error(result?.error || response.statusText), { code: result?.code });
+  if (result === null) throw new Error("The audio service did not return panel data.");
   return result;
 }
 
-function post(path, body) {
-  return request(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Edge-Control": options.token },
-    body: JSON.stringify(body),
-  });
+async function post(path, body) {
+  if (reloadRequired) throw new Error("Reload this tab to use the updated panel.");
+  const { token, service_id: service } = options;
+  try {
+    const result = await request(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Edge-Control": token },
+      body: JSON.stringify(body),
+    });
+    if (options.service_id !== service) throw new Error("Check the current state after the audio service restarted.");
+    return result;
+  } catch (error) {
+    if (error.code === "connection_expired") {
+      // Refresh readback only. This action may have changed audio or started a capture.
+      try { await refresh(); } catch { /* The regular poll can still reconnect. */ }
+    }
+    throw error;
+  }
 }
 
 function saveJson(filename, value) {
@@ -947,33 +973,61 @@ async function refresh() {
   const sequence = ++refreshIssued;
   const latest = await request("/api/state");
   if (sequence < refreshApplied) return;
+  if (latest.service_id !== options.service_id) {
+    const nextOptions = await request("/api/options");
+    if (sequence < refreshApplied || nextOptions.service_id !== latest.service_id) return;
+    refreshApplied = sequence;
+    const panelShape = (value) => JSON.stringify(Object.entries(value).filter(([key]) =>
+      key !== "token" && key !== "service_id"));
+    const status = el("panel-session");
+    reloadRequired = panelShape(nextOptions) !== panelShape(options);
+    status.hidden = false;
+    status.textContent = reloadRequired
+      ? "The installed panel changed. Reload this tab to use the new controls."
+      : "Reconnected after the audio service restarted.";
+    if (reloadRequired) {
+      el("connection").textContent = "Panel reload required";
+      if (!snapshot) throw new Error("Reload the tab to read the current settings.");
+      preview();
+      return;
+    }
+    options = nextOptions;
+    sweepPreview = undefined;
+    el("start-sweep").disabled = true;
+  }
   refreshApplied = sequence;
+  reloadRequired = false;
   const previous = snapshot;
   snapshot = latest;
   draw();
-  if (!previous || latest.revision !== previous.revision && editingRevision === previous.revision
-      && !pending && sameProfile(formRecipe(), previous.settings)) {
-    editingRevision = latest.revision;
+  if (!previous || (latest.revision !== previous.revision || latest.service_id !== previous.service_id)
+      && draftIsCurrent(previous) && !pending && sameProfile(formRecipe(), previous.settings)) {
+    bindDraft(latest);
     fill(latest.settings);
   } else {
     preview();
   }
 }
 
-async function apply(recipe, revision = editingRevision) {
-  if (pending || snapshot.external_capture || snapshot.sweep_active) return;
+async function apply(recipe, baseline = { revision: editingRevision, service_id: editingService }) {
+  if (pending || reloadRequired || snapshot.external_capture || snapshot.sweep_active) return;
+  if (baseline.revision !== snapshot.revision || baseline.service_id !== snapshot.service_id) return;
   const originalDraft = formRecipe();
+  const service = snapshot.service_id;
   pending = true;
   preview();
   try {
-    const saved = await post("/api/profile", { settings: recipe, revision });
+    const saved = await post("/api/profile", { settings: recipe, revision: baseline.revision });
     await refresh();
+    if (snapshot.service_id !== service || reloadRequired) {
+      throw new Error("The audio service changed during Apply. Review the saved settings before trying again.");
+    }
     const stillSaved = snapshot.revision === saved.revision && sameProfile(saved.settings, snapshot.settings);
     if (sameProfile(formRecipe(), originalDraft)) {
-      editingRevision = snapshot.revision;
+      bindDraft(snapshot);
       fill(snapshot.settings);
     } else if (stillSaved) {
-      editingRevision = saved.revision;
+      bindDraft(snapshot);
     }
     el("notice").textContent = stillSaved ? "Profile saved. Check Settings readback for sender confirmation."
       : "Profile saved, then changed in another session.";
@@ -986,7 +1040,7 @@ async function apply(recipe, revision = editingRevision) {
 }
 
 function loadDraft(recipe) {
-  editingRevision = snapshot.revision;
+  bindDraft(snapshot);
   fill(recipe);
   const mode = el("mode");
   mode.scrollIntoView({ block: "center" });
@@ -1273,7 +1327,7 @@ async function init() {
   form.addEventListener("input", preview);
   form.addEventListener("submit", (event) => { event.preventDefault(); apply(formRecipe()); });
   document.querySelectorAll(".restore").forEach((button) => {
-    button.addEventListener("click", () => apply(options.default, snapshot.revision));
+    button.addEventListener("click", () => apply(options.default, snapshot));
   });
   el("export").disabled = false;
   el("reprime").addEventListener("click", async () => {
@@ -1305,8 +1359,12 @@ async function init() {
     }
   });
   el("reload-profile").addEventListener("click", () => {
-    editingRevision = snapshot.revision;
+    bindDraft(snapshot);
     fill(snapshot.settings);
+  });
+  el("keep-draft").addEventListener("click", () => {
+    bindDraft(snapshot);
+    preview();
   });
   el("export").addEventListener("click", () => {
     saveJson("edge-audio-profile.json", { schema: snapshot.schema, settings: snapshot.settings });
@@ -1317,11 +1375,7 @@ async function init() {
       const file = event.target.files[0];
       if (!file) return;
       if (file.size > 4096) throw new Error("This profile file is too large.");
-      const imported = await request("/api/preview", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-Edge-Control": options.token },
-        body: await file.text(),
-      });
+      const imported = await post("/api/preview", JSON.parse(await file.text()));
       loadDraft(imported.settings);
       el("notice").textContent = previewMessage(imported);
     } catch (error) {

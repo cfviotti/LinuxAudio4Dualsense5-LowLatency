@@ -76,6 +76,12 @@ settings interface. The milestones below are part of the same release project.
   older state response and edit a draft during Apply to check that newer
   state and newer draft edits survive. Check that old sender telemetry is
   cleared as the service hands over to the new stream.
+- Restart the service with two tabs open, one with a dirty draft and one
+  with a clean editor. Verify that matching numeric revisions across service
+  sessions still require a draft review, and that clean tabs update their
+  controls. Submit with an expired control token and verify the panel
+  refreshes state without replaying the write. Check the reload notice
+  when an upgrade changes the editor controls.
 - Compare Playback's reported headset jack, available Edge output and SteamOS
   default with the physical jack and audio menu. Cover unplugged headphones,
   the optional speaker profile and selection of a different SteamOS output.

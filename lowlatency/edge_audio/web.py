@@ -29,6 +29,7 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
     from sweep import MAX_ARMS, plan
 
     token = secrets.token_urlsafe(24)
+    service_id = secrets.token_hex(12)
     actions = Lock()
     library = ProfileLibrary(config.path.with_name("profiles.json"), UI.parent)
 
@@ -52,6 +53,7 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                 self.send_error(403)
             elif self.path == "/api/state":
                 self.send_json(200, config.read() | {"playback": playback.state(), "classic_scan": radio.status(),
+                                                    "service_id": service_id,
                                                     "external_capture": harness.external_capture_active(),
                                                     "capture_active": not harness.wait(0),
                                                     "sweep_active": sweep.active()})
@@ -74,7 +76,7 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                                      "modes": {key: value["name"] for key, value in MODES.items()},
                                      "harness": {"choices": CHOICES, "defaults": HARNESS_DEFAULT},
                                      "sweep_max_arms": MAX_ARMS,
-                                     "token": token})
+                                     "token": token, "service_id": service_id})
             elif self.path == "/api/harness":
                 self.send_json(200, harness.panel_status())
             elif self.path == "/api/harness/windows":
@@ -110,9 +112,12 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                 self.send_error(404)
 
         def do_POST(self):
-            if (self.headers.get("Host") != HOST or self.headers.get("Origin") != ORIGIN
-                    or self.headers.get("X-Edge-Control") != token):
+            if self.headers.get("Host") != HOST or self.headers.get("Origin") != ORIGIN:
                 self.send_error(403)
+                return
+            if self.headers.get("X-Edge-Control") != token:
+                self.send_json(403, {"code": "connection_expired",
+                                     "error": "The control connection expired. Check the current state before trying again."})
                 return
             if self.path not in ("/api/profile", "/api/preview", "/api/harness/start", "/api/harness/stop",
                                  "/api/sweep/preview", "/api/sweep/start", "/api/sweep/stop", "/api/reprime", "/api/restart",
