@@ -320,11 +320,11 @@ class Harness:
 
     def panel_status(self):
         local = self.status()
-        if local["state"] in STANDALONE_ACTIVE:
-            return local
         with self.lock:
             local_at, reserved = self.local_at, self.sweep_fd is not None
         if reserved:
+            return local | {"sweep_owned": True}
+        if local["state"] in STANDALONE_ACTIVE:
             return local
         active = self.external_capture_active()
         feed = standalone_chart(active, local_at)

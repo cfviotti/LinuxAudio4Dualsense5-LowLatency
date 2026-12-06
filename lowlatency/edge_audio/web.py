@@ -50,7 +50,8 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                 self.send_error(403)
             elif self.path == "/api/state":
                 self.send_json(200, config.read() | {"playback": playback.state(), "classic_scan": radio.status(),
-                                                    "external_capture": harness.external_capture_active()})
+                                                    "external_capture": harness.external_capture_active(),
+                                                    "sweep_active": sweep.active()})
             elif matches := PACKETS.fullmatch(self.path):
                 self.send_json(200, trace.read(int(matches[1]) if matches[1] is not None else None))
             elif self.path == "/api/catalog":
@@ -74,13 +75,16 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                 self.send_json(200, harness.panel_status())
             elif self.path == "/api/harness/windows":
                 chart = harness.panel_status()
-                metadata = None if chart.get("external") else harness.window_metadata()
                 if chart.get("external"):
                     self.send_json(409, {"error": "The standalone recorder retains its own window data."})
-                elif metadata is None:
-                    self.send_json(404, {"error": "No captured windows are available."})
+                elif chart.get("sweep_owned"):
+                    self.send_json(409, {"error": "Use the Sweeps page to save the comparison data."})
                 else:
-                    self.send_json(200, metadata)
+                    metadata = harness.window_metadata()
+                    if metadata is None:
+                        self.send_json(404, {"error": "No captured windows are available."})
+                    else:
+                        self.send_json(200, metadata)
             elif self.path == "/api/sweep":
                 self.send_json(200, sweep.status())
             elif self.path == "/api/sweep/receipt":
