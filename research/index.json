@@ -998,6 +998,91 @@
           "blob": "331c218771eb93175991bf3b8497a3a5e7242784"
         }
       ]
+    },
+    {
+      "id": "edge-update-container-leads",
+      "date": "2026-11-10",
+      "name": "Pinned Edge container and bounded public plaintext audit",
+      "evidence_kind": "offline source and artifact review",
+      "archive": "FIRMWARE-BOUNDARIES.md",
+      "provenance": [
+        {
+          "path": "notes/edge-public-plaintext-lead-audit-20261110.md",
+          "last_revision": "69d4e237cb7cfe3c89ee3a84e3474fcc4bb55921",
+          "blob": "d3269d604469f608cccba23a252ab68658169662"
+        },
+        {
+          "path": "notes/edge-firmware-structure.md",
+          "last_revision": "f9f7f42cfda0ad245f8631e1bc3daab51b5ae454",
+          "blob": "520efd551102c1c723e2feb32bdc34fdbb47f471"
+        }
+      ]
+    },
+    {
+      "id": "edge-opacity-negative-control",
+      "date": "2026-11-09",
+      "name": "Independent entropy check and known compressed-code control",
+      "evidence_kind": "offline source and artifact review",
+      "archive": "FIRMWARE-BOUNDARIES.md",
+      "provenance": [
+        {
+          "path": "notes/sony-firmware-opacity-independent-review.md",
+          "last_revision": "001acf0bf7c1dcc1399740c18fee73c7c0e1ceaf",
+          "blob": "d3f77c9ff4a7fc65f27696bd0be2cf2913ca9320"
+        }
+      ]
+    },
+    {
+      "id": "sony-updater-transport-boundary",
+      "date": "2026-11-09",
+      "name": "Selected updater path from managed buffer to native report",
+      "evidence_kind": "offline source and artifact review",
+      "archive": "FIRMWARE-BOUNDARIES.md",
+      "provenance": [
+        {
+          "path": "notes/sony-update-data-path.md",
+          "last_revision": "d53fc92f90a17a672a66c292205d4acf637b9d0d",
+          "blob": "45a05ab43589555a1ee928bb55f960239a995268"
+        },
+        {
+          "path": "notes/sony-updater-start-write-sequence-static.md",
+          "last_revision": "167e18e64c46331dceea8fbafb539535dd092ffd",
+          "blob": "7b076de58b05016acfafedfb9d4e68fbe962f26c"
+        }
+      ]
+    },
+    {
+      "id": "sony-updater-resource-limits",
+      "date": "2026-11-09",
+      "name": "Managed cryptography and resource caller boundary",
+      "evidence_kind": "offline source and artifact review",
+      "archive": "FIRMWARE-BOUNDARIES.md",
+      "provenance": [
+        {
+          "path": "notes/sony-resource-caller-boundary.md",
+          "last_revision": "47f5696ed3c0d8d56f3948b5efb7617fbb5b5cca",
+          "blob": "9bf8fbc4af0b7808908d331aaecb3258c16a2836"
+        },
+        {
+          "path": "notes/sony-managed-crypto-reference-inventory.md",
+          "last_revision": "f7467af6def19f89841c3084ea079049f95b3b63",
+          "blob": "0cc5da17f14d2ec9f01729551e115d32eb4a2c08"
+        }
+      ]
+    },
+    {
+      "id": "ps5-native-audio-boundary",
+      "date": "2026-11-10",
+      "name": "PS5 public full-mix and Bluetooth event source audit",
+      "evidence_kind": "offline source and artifact review",
+      "archive": "FIRMWARE-BOUNDARIES.md",
+      "provenance": [
+        {
+          "path": "notes/ps5-native-junction-avcap-bt-event-negative-20261110.md",
+          "last_revision": "94ccbbee41256d17c3c61fc010b470605c10d1d4",
+          "blob": "a1fdd5077bbd8c52e3dead2c68528f06b9f785db"
+        }
+      ]
     }
   ]
 }

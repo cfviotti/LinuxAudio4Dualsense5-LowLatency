@@ -13,3 +13,4 @@
 Sony's internal firmware and the exact semantics of the tuning fields
 remain unverified. No matched comparison with a native PS5 headset path
 or an aptX LL transmitter and receiver is part of this release evidence.
+[Firmware and updater investigation](FIRMWARE-BOUNDARIES.md)

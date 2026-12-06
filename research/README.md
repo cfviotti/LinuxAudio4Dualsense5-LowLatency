@@ -65,6 +65,7 @@ the detected event and cannot establish run-wide continuity by itself.
 - [Capture formats and replay](CAPTURE-FORMAT.md) covers exported windows, saved WAV analysis and calibration of the two inputs.
 - [Radio policy and permissions](SYSTEM-POLICY.md) explains the held-scan experiment and the standard install.
 - [Prior art](PRIOR-ART.md) records community sources and what their measurements cover.
+- [Firmware investigation](FIRMWARE-BOUNDARIES.md) records what the update-package, Windows updater and PS5 source reviews established.
 
 The archive covers the reviewed milestones above. The wider experiment
 inventory still needs per-item provenance and release review.
