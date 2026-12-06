@@ -24,6 +24,8 @@ StartLimitIntervalSec=60
 StartLimitBurst=5
 
 [Service]
+Type=notify
+TimeoutStartSec=20
 ExecStart=/usr/bin/python3 -B "%h/.local/share/dualsense-edge-lowlatency/current/edge_audio/service.py"
 Environment=PYTHONNOUSERSITE=1
 UnsetEnvironment=LD_PRELOAD PYTHONPATH
@@ -110,23 +112,31 @@ def stage():
 
 def activate(target):
     previous = installed("current")
+    former_rollback = installed("previous")
     first_install = not UNIT_PATH.exists()
-    if first_install:
-        UNIT_PATH.parent.mkdir(parents=True, exist_ok=True)
-        with UNIT_PATH.open("x") as unit:
-            unit.write(UNIT_TEXT)
     if target == previous and not first_install:
         systemctl("enable", "--now", UNIT)
         return
+    created_unit = False
     try:
-        if not first_install:
+        if first_install:
+            UNIT_PATH.parent.mkdir(parents=True, exist_ok=True)
+            with UNIT_PATH.open("x") as unit:
+                created_unit = True
+                unit.write(UNIT_TEXT)
+        else:
             systemctl("stop", UNIT)
+        # Preserve a usable rollback target before changing what systemd starts.
+        set_link("previous", previous)
         set_link("current", target)
         systemctl("daemon-reload")
         systemctl("enable", "--now", UNIT)
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, subprocess.SubprocessError, KeyboardInterrupt):
+        if first_install and not created_unit:
+            raise
         systemctl("stop", UNIT, check=False)
         set_link("current", previous)
+        set_link("previous", former_rollback)
         if first_install:
             systemctl("disable", UNIT, check=False)
             UNIT_PATH.unlink(missing_ok=True)
@@ -134,7 +144,6 @@ def activate(target):
         elif previous:
             systemctl("start", UNIT, check=False)
         raise
-    set_link("previous", previous)
 
 
 def uninstall():

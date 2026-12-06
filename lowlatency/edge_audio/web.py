@@ -18,7 +18,7 @@ HOST = f"127.0.0.1:{PORT}"
 ORIGIN = "http://" + HOST
 
 
-def serve(config, playback, harness, sweep):
+def serve(config, playback, harness, sweep, ready):
     from session import CHOICES, DEFAULT as HARNESS_DEFAULT
     from sweep import plan
 
@@ -139,5 +139,6 @@ def serve(config, playback, harness, sweep):
 
     with ThreadingHTTPServer(("127.0.0.1", PORT), Handler) as server:
         server.timeout = .5
+        ready()
         while not playback.stop.is_set():
             server.handle_request()

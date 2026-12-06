@@ -8,6 +8,7 @@ from pathlib import Path
 import secrets
 import select
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -469,14 +470,26 @@ def main():
     worker = threading.Thread(target=playback.run, daemon=True)
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: playback.stop.set())
-    worker.start()
+
+    def ready():
+        if playback.stop.is_set():
+            return
+        worker.start()
+        endpoint = os.environ.get("NOTIFY_SOCKET")
+        if endpoint:
+            if endpoint.startswith("@"):
+                endpoint = "\0" + endpoint[1:]
+            with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as notifier:
+                notifier.sendto(b"READY=1", endpoint)
+
     try:
-        serve(config, playback, harness, sweep)
+        serve(config, playback, harness, sweep, ready)
     finally:
         playback.stop.set()
         sweep.close()
         harness.close()
-        worker.join(timeout=25)
+        if worker.ident is not None:
+            worker.join(timeout=25)
 
 
 if __name__ == "__main__":

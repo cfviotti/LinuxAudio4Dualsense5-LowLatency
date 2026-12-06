@@ -30,6 +30,9 @@ settings interface. The milestones below are part of the same release project.
 - On clean SteamOS, exercise installation before pairing, volume, normal
   audio outputs, controller input, jack changes, sleep/reconnect, updates,
   rollback, reboot and uninstall. Use the regular logged-in account.
+- During an update on the verification system, occupy the panel's port
+  temporarily. Verify the installer reports the launch error and returns
+  the previous install. Release the port and verify a normal update.
 - Connect two Edges and verify that **Automatic** waits. Select each Edge
   in turn, then disconnect and reconnect the preferred one. Verify the
   output has one sender at a time, never follows the other controller
