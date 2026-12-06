@@ -29,8 +29,9 @@ class StartupPrime:
 
     def __init__(self, stats, command, spec):
         self.spec = spec
-        self.match = {'fe': self.spec['fe'], 'codec_applied': 1, 'block_requested': self.spec['frames'],
-                      'block_observed': self.spec['frames'], 'phase_pacing': 1,
+        self.match = {'fe': self.spec['fe'], 'codec_applied': self.spec.get('codec_applied', 1),
+                      'block_requested': self.spec['frames'],
+                      'block_observed': self.spec['frames'], 'phase_pacing': self.spec.get('phase_pacing', 1),
                       'phase_margin_us': self.spec.get('phase_margin_us', 400),
                       'reprime_available': 1}
         if self.spec['report'] != 0x36:

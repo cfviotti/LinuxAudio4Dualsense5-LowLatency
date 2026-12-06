@@ -15,7 +15,7 @@ import zlib
 from descriptor import report_shapes
 from device import connected_devices, known_competing_writer, sinks, stop_child
 from sender_state import StartupPrime, atomic_write, packet_snapshot
-from settings import BASS_FIELDS, FEATURES, FIELDS, MODES, RevisionMismatch, Settings, report_id
+from settings import BASS_FIELDS, FEATURES, MODES, TUNING_FIELDS, RevisionMismatch, Settings, report_id
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,10 +33,13 @@ BASE_ENV = {
     "EDGE_AUDIO_WORKER_POLL_US": "250",
     "LINUXAUDIO_EXPERIMENT_CHUNK_DIAG": "1",
 }
-STATS_FIELDS = ("sample_ms", "fe", "block_observed", "block_requested", "codec_applied",
+STATS_FIELDS = ("sample_ms", "stream", "fe", "block_observed", "block_requested", "codec_applied",
                 "headset_report_id", "phase_margin_us", "sent", "failed",
-                "non512_callbacks", "staging_carry_events", "reprime_requested", "reprime_resumed",
+                "non512_callbacks", "staging_carry_events", "reprime_available", "reprime_requested",
+                "reprime_started", "reprime_resumed",
                 "max_gap_us", "max_write_us", "queue_full", "unadmitted_frames", "feature_route",
+                "phase_pacing", "compact_prefix8", "worker_poll_us", "sample_period_ms",
+                "lab_gain", "lab_spacing_ms", "lab_feedback_fixed", "lab_rate_ppm",
                 "feature_pid", "mic_decoded", "mic_age_ms",
                 *("feature_" + key for key in (*FEATURES, *BASS_FIELDS)))
 
@@ -57,6 +60,37 @@ def meters(path, packet, now):
             type(value) is int and 0 <= value <= 100 for value in (*bands, *levels.values())):
         return levels | {"bands": bands}
     return None
+
+
+def confirmed_settings(packet):
+    if not packet.get("sent"):
+        return {}
+    values = {}
+    fields = {
+        "fe": ("fe", int),
+        "codec": ("codec_applied", lambda v: "low_delay" if v else "audio"),
+        "pacing": ("phase_pacing", lambda v: "phase" if v else "spacing"),
+        "phase_margin_us": ("phase_margin_us", int),
+        "compact_prefix8": ("compact_prefix8", str),
+        "worker_poll_us": ("worker_poll_us", str),
+        "stats_interval_ms": ("sample_period_ms", str),
+        "gain": ("lab_gain", int),
+        "feedback": ("lab_feedback_fixed", lambda v: "fixed" if v else "adaptive"),
+        "route": ("feature_route", str),
+        **{key: ("feature_" + key, bool) for key in FEATURES},
+        **{key: ("feature_" + key, int) for key in BASS_FIELDS},
+    }
+    for key, (field, convert) in fields.items():
+        if field in packet:
+            values[key] = convert(packet[field])
+    if values.get("pacing") == "spacing":
+        if "lab_spacing_ms" in packet:
+            values["min_spacing_ms"] = packet["lab_spacing_ms"]
+        values.pop("phase_margin_us", None)
+        values.pop("worker_poll_us", None)
+    if values.get("feedback") == "fixed" and type(packet.get("lab_rate_ppm")) is int:
+        values["fixed_trim_ppm"] = packet["lab_rate_ppm"]
+    return values
 
 
 def read_jack(reader):
@@ -87,27 +121,33 @@ class Playback:
         self.meter = runtime / "meters.json"
         self.stop = threading.Event()
         self.lock = threading.Lock()
-        self.info = {"status": "Starting", "running": None, "output_ready": False}
+        self.info = {"status": "Starting", "running": None, "output_ready": False, "startup_primed": False}
         self.events = deque(maxlen=50)
+        self.pending_reprime = None
+        self.inflight_reprime = None
 
-    def report(self, status, running=None, *, ready=False):
+    def report(self, status, running=None, *, ready=False, primed=False):
         with self.lock:
             if status != self.info["status"]:
                 self.events.append({"timestamp_ms": time.time_ns() // 1_000_000, "status": status})
-            self.info = {"status": status, "running": running, "output_ready": ready}
+            self.info = {"status": status, "running": running, "output_ready": ready, "startup_primed": primed}
 
     def state(self):
         with self.lock:
             result = dict(self.info)
             result["events"] = list(reversed(self.events))
+            busy = self.pending_reprime is not None or self.inflight_reprime is not None
         packet = packet_snapshot(self.stats) if result["running"] else {}
         stamp = packet.get("sample_ms")
         now = time.monotonic_ns() // 1_000_000
         age = now - stamp if type(stamp) is int else None
         valid = age is not None and 0 <= age <= 2500
         result["confirmed"] = {k: packet[k] for k in STATS_FIELDS if k in packet} if valid else {}
+        result["confirmed_settings"] = confirmed_settings(result["confirmed"])
         result["age_ms"] = age if valid else None
         result["meter"] = meters(self.meter, packet, now) if valid else None
+        result["reprime_ready"] = (not busy and result["startup_primed"]
+                                   and self.reprime_available(result["confirmed"]))
         try:
             result["output"] = subprocess.check_output(
                 ["pactl", "get-default-sink"], text=True, timeout=2).strip()
@@ -115,14 +155,56 @@ class Playback:
             result["output"] = None
         return result
 
+    @staticmethod
+    def reprime_available(packet):
+        return (packet.get("reprime_available") == 1 and packet.get("sent", 0) > 0
+                and type(packet.get("stream")) is int and type(packet.get("reprime_requested")) is int
+                and packet.get("reprime_requested") == packet.get("reprime_started") == packet.get("reprime_resumed"))
+
+    def request_reprime(self):
+        with self.lock:
+            packet = packet_snapshot(self.stats)
+            now = time.monotonic_ns() // 1_000_000
+            if (not self.info["startup_primed"] or self.pending_reprime or self.inflight_reprime
+                    or not self.reprime_available(packet)
+                    or type(packet.get("sample_ms")) is not int or not 0 <= now - packet["sample_ms"] <= 2500):
+                raise ValueError("Wait for the active sender to confirm playback and initial re-prime.")
+            self.pending_reprime = (packet["stream"], packet["reprime_requested"])
+
+    def process_reprime(self, recipe):
+        with self.lock:
+            if not (self.pending_reprime or self.inflight_reprime):
+                return
+            packet = packet_snapshot(self.stats)
+            identity = (packet.get("stream"), packet.get("reprime_requested"))
+            if self.inflight_reprime is not None:
+                submitted, limit = self.inflight_reprime
+                if submitted != identity or time.monotonic() >= limit:
+                    self.inflight_reprime = None
+            request = self.pending_reprime
+            self.pending_reprime = None
+            if (request and request == identity
+                    and packet.get("fe") == recipe["fe"] and self.reprime_available(packet)):
+                atomic_write(self.reprime, f'{time.monotonic_ns()} {recipe["fe"]}\n')
+                self.inflight_reprime = request, time.monotonic() + 3
+
     def save_bass(self, recipe):
         atomic_write(self.feature_tuning, " ".join(str(recipe[key]) for key in BASS_FIELDS) + "\n")
 
+    def save_tuning(self, recipe):
+        # The Edge driver's callback geometry is held at 512. The file can
+        # change telemetry, encoder selection and fixed report spacing.
+        values = (recipe["gain"], recipe["min_spacing_ms"], recipe["stats_interval_ms"],
+                  512, int(recipe["codec"] == "low_delay"))
+        atomic_write(self.tuning, " ".join(map(str, values)) + "\n")
+
     def launch(self, device, address, recipe):
+        with self.lock:
+            self.pending_reprime = self.inflight_reprime = None
         self.stats.unlink(missing_ok=True)
         self.reprime.unlink(missing_ok=True)
         self.meter.unlink(missing_ok=True)
-        atomic_write(self.tuning, f'{recipe["gain"]} 0 125 512 1\n')
+        self.save_tuning(recipe)
         atomic_write(self.preset, f'{recipe["fe"]}\n')
         env = {key: value for key, value in os.environ.items() if not key.startswith(
             ("LD_", "FAKE_", "EDGE_", "NEO_EXPERIMENT_", "LINUXAUDIO_EXPERIMENT_"))}
@@ -145,8 +227,19 @@ class Playback:
         else:
             props = " ".join(f'{key} = "{SINK}"' for key in ("node.name", "node.description", "node.nick", "media.name"))
             env["PIPEWIRE_PROPS"] = "{ " + props + " }"
+        if recipe["mode"] == "adjustable":
+            env.update(EDGE_AUDIO_PHASE_PACING_US=str(recipe["phase_margin_us"]),
+                       EDGE_AUDIO_COMPACT_PREFIX8=recipe["compact_prefix8"],
+                       EDGE_AUDIO_WORKER_POLL_US=recipe["worker_poll_us"],
+                       EDGE_LAB_PACER=recipe["pacing"])
+            if recipe["feedback"] == "fixed":
+                env["EDGE_LAB_FIXED_FEEDBACK_PPM"] = str(recipe["fixed_trim_ppm"])
+        phase_pacing = recipe["pacing"] == "phase"
         prime = StartupPrime(self.stats, self.reprime,
-                             {"fe": recipe["fe"], "frames": 512, "report": report_id(recipe), "phase_margin_us": 400})
+                             {"fe": recipe["fe"], "frames": 512, "report": report_id(recipe),
+                              "codec_applied": int(recipe["codec"] == "low_delay"),
+                              "phase_pacing": int(phase_pacing),
+                              "phase_margin_us": recipe["phase_margin_us"] if phase_pacing else 0})
         executable = ROOT / "bin" / MODES[recipe["mode"]]["binary"]
         child = subprocess.Popen([str(executable), "--audio-only-research", "--device",
                                   "/dev/" + device, "--controller-address", address,
@@ -192,12 +285,15 @@ class Playback:
                 report = report_id(recipe)
                 needs_jack = recipe["route"] == "jack" and jack is not True
                 changed = child is not None and recipe != active["settings"]
-                if changed and recipe["mode"] == active["settings"]["mode"] == "features":
+                if changed and recipe["mode"] == active["settings"]["mode"]:
                     keys = {key for key, value in recipe.items() if active["settings"][key] != value}
-                    if keys and all(key in BASS_FIELDS and FIELDS[key]["apply"] == "live" for key in keys):
+                    if recipe["mode"] == "features" and keys <= set(BASS_FIELDS):
                         self.save_bass(recipe)
-                        if last_ready == active["settings"]:
-                            last_ready = recipe
+                        active, changed = state, False
+                    elif recipe["mode"] == "adjustable" and keys <= set(TUNING_FIELDS):
+                        self.save_tuning(recipe)
+                        if not prime.done:
+                            prime.match["codec_applied"] = int(recipe["codec"] == "low_delay")
                         active, changed = state, False
                 failed = child is not None and (
                     child.poll() is not None or now >= startup_deadline and not output_available)
@@ -214,10 +310,12 @@ class Playback:
                     self.report("Waiting for headphones at the Edge jack")
                 elif child:
                     prime.poll()
+                    if prime.done:
+                        self.process_reprime(active["settings"])
                     if output_available and prime.done and not active["trial"]:
                         last_ready = active["settings"]
                     self.report("Output available" if output_available else "Starting audio output",
-                                active["settings"], ready=output_available)
+                                active["settings"], ready=output_available, primed=prime.done)
                 elif now >= retry_at:
                     if (report, (269 if report == 0x34 else 397) * 8) not in reports:
                         if self.rollback(state, last_ready):

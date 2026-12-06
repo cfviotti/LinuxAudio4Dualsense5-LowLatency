@@ -63,7 +63,7 @@ sweeps are covered by the research history and release checklist.
 ## Sweeps
 
 Use **Sweeps** to preview how many profiles a set of axes produces.
-An FE sweep can use `{"fe":[23,24,25,28]}` with the adjustable profile.
+In Compact tuning lab, choose the FE byte and enter 23, 24, 25, 28.
 Use the six-second Harness option for screening and repeat promising
 settings under longer matched conditions before drawing reliability
 conclusions. The reference profile is first. Each candidate temporarily

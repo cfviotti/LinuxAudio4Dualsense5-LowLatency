@@ -8,14 +8,14 @@ settings interface. The milestones below are part of the same release project.
 - Review the staged lab controls for speaker, bass vibration, microphone,
   LEDs and spectrum. Check startup, teardown, capability constraints and
   ordinary game-rumble behavior.
-- Inventory supported settings and add the remaining independently editable
-  packet, scheduling and audio controls. Use one schema for the UI, API and
-  sweeps. Preserve the measured reference and safe recovery.
+- Reconcile the [tuning controls](TUNING.md) with the archived picker
+  catalog. Check which controls need their original sender or capture path.
+  Review how each control applies and how the UI confirms it.
 - Complete the capture workflow around the staged Windows recorder, clock
-  alignment, USB/BT route selection and three-series chart. Add calibrated
-  recorder variants, retained run metadata, physical interruption scoring
-  and automated sweeps. Confirm that any game tests restore the exact
-  starting mute state.
+  alignment, USB/BT route selection and three-series chart. The staged sweep
+  runner stores a receipt per arm. Review capture continuity, score validity,
+  and how to retain the recorder profile and run metadata. Confirm that any
+  game tests restore the exact starting mute state.
 - Inventory all experiments and review their public evidence and license
   boundaries. Add wiring illustrations, methods, build recipes, dead ends
   and references. Keep raw examples small, distinct and replayable.

@@ -23,5 +23,8 @@ connection. It uses stereo Opus low delay, a 512-frame PipeWire schedule,
 512-to-480 sample conversion, FE 24, prefix byte 8 set to 32, a 400 μs phase
 margin and 250 μs worker polling. It observes controller report byte 65 for
 feedback. The firmware's meaning for either tuning byte is still unverified.
-The adjustable sibling preserves this same starting recipe and changes the
-three guards needed to allow a user-selected FE from 0 to 255 at launch.
+The configurable sibling starts from this same recipe. Its independent
+controls cover the FE and compact report bytes, Opus mode, pacing, polling,
+fixed clock trim and telemetry. The generated C is distinct from the
+qualified binary. The recipe keeps the 512-frame driver and exact
+512-to-480 conversion. [Tuning controls](../../docs/TUNING.md)

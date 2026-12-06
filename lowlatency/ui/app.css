@@ -69,17 +69,19 @@ details { margin-bottom: .9rem; }
 .delta-line { color: var(--accent); }
 #latency-plot { display: block; width: 100%; height: clamp(14rem, 40vw, 21rem); }
 nav { overflow-x: auto; white-space: nowrap; scrollbar-width: thin; }
-textarea {
-  width: 100%;
-  padding: .65rem;
-  min-height: 6rem;
-  resize: vertical;
-  color: inherit;
-  background: #141910;
-  border: 1px solid #657259;
-  border-radius: .4rem;
-  font: .95rem/1.5 ui-monospace, monospace;
+.advanced-fields, .axis {
+  border: 1px solid var(--line);
+  border-radius: .45rem;
+  margin: 1rem 0;
+  padding: .5rem .8rem .8rem;
+  min-width: 0;
 }
+.advanced-fields legend, .axis legend { color: var(--muted); padding-inline: .4rem; }
+.axis button { margin-top: .65rem; }
+.choices { display: flex; flex-wrap: wrap; gap: .4rem .9rem; }
+.choices label { display: inline-flex; align-items: center; gap: .35rem; }
+.choices input { width: 1.1rem; height: 1.1rem; min-height: 0; accent-color: var(--accent); }
+.setting-diff td:last-child { color: #e9ad83; }
 .table-scroll { overflow: auto; max-height: 25rem; }
 .table-scroll table { border-collapse: collapse; width: 100%; text-align: left; }
 .table-scroll caption { text-align: left; color: var(--muted); margin-block: .3rem .6rem; }

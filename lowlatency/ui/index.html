@@ -49,7 +49,7 @@
       <div class="layout">
         <article class="card">
           <h2>Playback profile</h2>
-          <p>Use the tested headphone recipe, adjust FE and gain, or choose the optional playback and microphone lab.</p>
+          <p>Use the tested headphone recipe, tune the compact sender, or choose the optional playback and microphone lab.</p>
           <form id="profile">
             <label for="mode">Mode</label>
             <select id="mode" name="mode" disabled></select>
@@ -67,8 +67,13 @@
           <p id="profile-report"></p>
           <dl class="readback" id="fixed"></dl>
           <details>
-            <summary>All saved settings</summary>
-            <dl class="readback" id="saved-values"></dl>
+            <summary>All settings and live readback</summary>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th scope="col">Setting</th><th scope="col">Saved</th><th scope="col">Sender</th></tr></thead>
+                <tbody id="saved-values"></tbody>
+              </table>
+            </div>
           </details>
           <div class="actions">
             <button id="export" class="secondary" type="button" disabled>Export saved profile</button>
@@ -114,9 +119,9 @@
           <h2>Compare profiles</h2>
           <p id="sweep-base">Reading the saved headphone settings</p>
           <form id="sweep-form">
-            <label for="sweep-axes">Settings to vary</label>
-            <textarea id="sweep-axes" spellcheck="false" rows="4" required aria-describedby="sweep-help">{"fe": [23, 24, 25, 28]}</textarea>
-            <p id="sweep-help">Use a JSON object with a list of values per setting. The sweep measures the base recipe first and uses the Harness probe settings for each comparison.</p>
+            <div id="sweep-axes" aria-label="Settings to vary"></div>
+            <button id="add-sweep-axis" type="button" class="secondary">Add setting</button>
+            <p id="sweep-help">Choose the values to try for each setting. The sweep measures the base recipe first and uses the Harness probe settings for each comparison.</p>
             <div class="actions">
               <button id="preview-sweep" type="button" class="secondary">Preview sweep</button>
               <button id="start-sweep" type="submit" disabled>Run sweep</button>
@@ -144,6 +149,8 @@
           <h2>Sender readback</h2>
           <p>The sender reports these values when audio is active. Jack latency requires an external recording of both outputs.</p>
           <dl class="readback" id="telemetry"></dl>
+          <button class="secondary" id="reprime" type="button" disabled>Re-prime sender</button>
+          <p class="muted">Re-priming briefly interrupts the current Edge audio stream.</p>
         </article>
         <article class="card">
           <h2>Live levels</h2>

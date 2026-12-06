@@ -29,9 +29,11 @@ queue. The firmware meaning of the feedback field remains open.
 [Sender source and build](lowlatency/sender/README.md)
 
 The control panel gives playback, tuning and diagnostics their own
-views. The tested recipe remains available in one action. The
-adjustable lab recipe exposes FE and gain, with separate readback for
-saved, running and observed state.
+views. One action restores the tested recipe. In the tuning lab you can
+adjust FE, gain, Opus mode, pacing and clock correction. The panel shows
+which values you saved and which values the sender reports. It also
+shows which changes take effect live and which restart the sender.
+[Tuning guide](docs/TUNING.md)
 
 ## What we measured
 

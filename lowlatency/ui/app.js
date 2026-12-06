@@ -36,7 +36,8 @@ function label(recipe) {
 
 function editable(field, recipe) {
   return field.modes.includes(recipe.mode) && (!field.route || field.route === recipe.route)
-    && (!field.requires || recipe[field.requires]);
+    && (!field.requires || recipe[field.requires])
+    && Object.entries(field.when || {}).every(([key, value]) => recipe[key] === value);
 }
 
 function fieldValue(id, field) {
@@ -80,12 +81,16 @@ function fill(recipe) {
   for (const [id, field] of Object.entries(options.fields)) {
     const input = el(id);
     const value = field.modes.includes(recipe.mode) && (!field.route || field.route === recipe.route)
+      && Object.entries(field.when || {}).every(([key, item]) => recipe[key] === item)
       ? recipe[id] : field.default;
     if (field.type === "boolean") input.checked = value;
     else input.value = String(value);
     const visible = editable(field, recipe);
     input.disabled = !visible;
     groups.get(id).hidden = !visible;
+  }
+  for (const section of el("fields").querySelectorAll("fieldset")) {
+    section.hidden = [...section.querySelectorAll(".setting")].every((group) => group.hidden);
   }
   preview();
 }
@@ -111,15 +116,36 @@ function drawEvents(entries) {
   }));
 }
 
+function formatSetting(field, value) {
+  if (value === undefined) return "Unconfirmed";
+  if (field.type === "boolean") return value ? "On" : "Off";
+  return field.choices?.[value] ?? value;
+}
+
+function drawSettings(saved, reported) {
+  el("saved-values").replaceChildren(...Object.entries(options.fields).map(([id, field]) => {
+    const row = document.createElement("tr");
+    const title = document.createElement("th");
+    title.scope = "row";
+    title.textContent = field.label;
+    row.append(title);
+    for (const source of [saved, reported]) {
+      const cell = document.createElement("td");
+      cell.textContent = formatSetting(field, source[id]);
+      row.append(cell);
+    }
+    if (reported[id] !== undefined && reported[id] !== saved[id]) row.classList.add("setting-diff");
+    return row;
+  }));
+}
+
 function draw() {
   const { playback, settings } = snapshot;
   el("connection").textContent = playback.status;
   el("system-output").textContent = playback.output || "Unavailable";
   el("saved").textContent = label(settings);
   el("running").textContent = label(playback.running);
-  list(el("saved-values"), Object.fromEntries(Object.entries(options.fields).map(([id, field]) => [
-    field.label, field.type === "boolean" ? (settings[id] ? "On" : "Off") : field.choices?.[settings[id]] ?? settings[id],
-  ])));
+  drawSettings(settings, playback.confirmed_settings);
   const packet = playback.confirmed;
   const audioActive = Number.isInteger(packet.block_observed) && packet.block_observed > 0 && packet.sent > 0;
   el("verified").textContent = audioActive
@@ -134,6 +160,9 @@ function draw() {
     "Maximum write gap": packet.max_gap_us + " µs",
     "Maximum write time": packet.max_write_us + " µs",
     "Queue full": packet.queue_full,
+    "Telemetry interval": packet.sample_period_ms + " ms",
+    "Sender rate correction": Number.isInteger(packet.lab_rate_ppm) ? packet.lab_rate_ppm + " ppm" : "Unconfirmed",
+    "Re-prime completed": packet.reprime_resumed ?? "Unconfirmed",
     "Unexpected callback sizes": packet.non512_callbacks,
     "Frame carryovers": packet.staging_carry_events,
     "Audio report": Number.isInteger(packet.headset_report_id) ? "0x" + packet.headset_report_id.toString(16) : "Unavailable",
@@ -149,6 +178,7 @@ function draw() {
   } : { Status: "Waiting for fresh sender data" });
   drawMeters(playback.meter);
   drawEvents(playback.events);
+  el("reprime").disabled = !playback.reprime_ready;
 }
 
 async function request(path, init) {
@@ -313,7 +343,8 @@ function sweepBase() {
 function drawSweep(sweep) {
   el("sweep-base").textContent = "Base profile " + label(sweepBase());
   el("sweep-run").textContent = sweep.run || "Waiting for a sweep";
-  el("sweep-axes").disabled = sweep.active;
+  for (const control of el("sweep-axes").querySelectorAll("input, select, button")) control.disabled = sweep.active;
+  el("add-sweep-axis").disabled = sweep.active;
   el("preview-sweep").disabled = sweep.active;
   el("start-sweep").disabled = sweep.active || sweepPreview === undefined;
   el("stop-sweep").disabled = !sweep.active;
@@ -338,16 +369,105 @@ function drawSweep(sweep) {
 }
 
 function setupSweeps() {
-  function draft() {
-    const capture = captureOptions();
-    return { base: sweepBase(), axes: JSON.parse(el("sweep-axes").value), capture };
+  let rowNumber = 0;
+  const axes = el("sweep-axes");
+  let editedBase;
+
+  function available() {
+    const base = sweepBase();
+    return Object.entries(options.fields).filter(([, field]) => editable(field, base));
   }
+
+  function valuesFor(input, field) {
+    if (field.type === "boolean") return [...input.querySelectorAll(":checked")].map((box) => box.value === "true");
+    if (field.type === "choice") return [...input.querySelectorAll(":checked")].map((box) => box.value);
+    return input.value.split(",").map((value) => {
+      const clean = value.trim();
+      if (!/^-?\d+$/.test(clean)) throw new Error(field.label + " needs comma-separated whole numbers.");
+      return Number(clean);
+    });
+  }
+
+  function draft() {
+    const matrix = {};
+    for (const row of axes.children) {
+      const key = row.querySelector("select").value;
+      if (key in matrix) throw new Error("Choose each sweep setting once.");
+      const input = row.querySelector(".axis-values");
+      const values = valuesFor(input, options.fields[key]);
+      if (!values.length) throw new Error("Select a value for " + options.fields[key].label + ".");
+      matrix[key] = [...new Set(values)];
+    }
+    return { base: sweepBase(), axes: matrix, capture: captureOptions() };
+  }
+
   function invalidate() {
     sweepPreview = undefined;
     el("start-sweep").disabled = true;
   }
+
+  function addAxis(key = undefined, initial = undefined) {
+    const choices = available();
+    if (!choices.length) return;
+    const selected = choices.find(([id]) => id === key)?.[0] || choices[0][0];
+    const fieldset = document.createElement("fieldset");
+    fieldset.className = "axis";
+    const title = document.createElement("legend");
+    title.textContent = "Setting " + (++rowNumber);
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", title.textContent);
+    for (const [id, field] of choices) select.add(new Option(field.label, id));
+    select.value = selected;
+    const container = document.createElement("div");
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "secondary";
+    remove.textContent = "Remove this setting";
+    remove.addEventListener("click", () => {
+      fieldset.remove();
+      invalidate();
+    });
+    fieldset.append(title, select, container, remove);
+    axes.append(fieldset);
+    function inputs(start) {
+      const id = select.value;
+      const field = options.fields[id];
+      const baseline = sweepBase()[id];
+      if (field.type === "integer") {
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.id = "axis-" + title.textContent.replace(" ", "-");
+        input.className = "axis-values";
+        input.value = (start || [baseline]).join(", ");
+        label.htmlFor = input.id;
+        label.textContent = "Values (" + field.min + " to " + field.max + ")";
+        container.replaceChildren(label, input);
+      } else {
+        const row = document.createElement("div");
+        row.className = "axis-values choices";
+        const values = field.choices || { false: "Off", true: "On" };
+        for (const [value, name] of Object.entries(values)) {
+          const label = document.createElement("label");
+          const box = document.createElement("input");
+          box.type = "checkbox";
+          box.value = value;
+          box.checked = (start || [String(baseline)]).includes(value);
+          label.append(box, name);
+          row.append(label);
+        }
+        container.replaceChildren(row);
+      }
+    }
+    select.addEventListener("change", () => inputs());
+    inputs(initial);
+  }
+
   el("capture-form").addEventListener("change", invalidate);
-  el("sweep-axes").addEventListener("input", invalidate);
+  axes.addEventListener("input", invalidate);
+  el("add-sweep-axis").addEventListener("click", () => {
+    addAxis();
+    invalidate();
+  });
   el("preview-sweep").addEventListener("click", async () => {
     try {
       const requestBody = draft();
@@ -381,7 +501,19 @@ function setupSweeps() {
   });
   async function pollSweep() {
     try {
-      if (!document.hidden && !el("sweeps").hidden) drawSweep(await request("/api/sweep"));
+      if (!document.hidden && !el("sweeps").hidden) {
+        const value = await request("/api/sweep");
+        const base = sweepBase();
+        if (!editedBase || !sameProfile(editedBase, base)) {
+          axes.replaceChildren();
+          rowNumber = 0;
+          editedBase = { ...base };
+          if (base.mode === "adjustable") addAxis("fe", [23, 24, 25, 28]);
+          else addAxis();
+          invalidate();
+        }
+        drawSweep(value);
+      }
     } catch {
       el("sweep-status").textContent = "Could not read sweep status";
     } finally {
@@ -430,6 +562,7 @@ async function init() {
   for (const [id, name] of Object.entries(options.modes)) {
     mode.add(new Option(name, id));
   }
+  const fieldsets = new Map();
   for (const [id, spec] of Object.entries(options.fields)) {
     const group = document.createElement("div");
     group.className = "setting";
@@ -455,8 +588,21 @@ async function init() {
       group.append(description);
     }
     groups.set(id, group);
-    el("fields").append(group);
+    if (spec.group) {
+      if (!fieldsets.has(spec.group)) {
+        const section = document.createElement("fieldset");
+        const title = document.createElement("legend");
+        title.textContent = spec.group;
+        section.append(title);
+        el("fields").append(section);
+        fieldsets.set(spec.group, section);
+      }
+      fieldsets.get(spec.group).append(group);
+    } else {
+      el("fields").append(group);
+    }
   }
+  for (const section of fieldsets.values()) section.classList.add("advanced-fields");
   el("spectrum").replaceChildren(...Array.from({ length: 28 }, () => {
     const bar = document.createElement("meter");
     bar.max = 100;
@@ -467,8 +613,9 @@ async function init() {
   setupSweeps();
   mode.disabled = false;
   mode.addEventListener("change", () => fill(mode.value === "final" ? options.default : formRecipe()));
-  el("route").addEventListener("change", () => fill(formRecipe()));
-  el("bass").addEventListener("change", () => fill(formRecipe()));
+  for (const field of ["route", "bass", "pacing", "feedback"]) {
+    el(field).addEventListener("change", () => fill(formRecipe()));
+  }
   form.addEventListener("input", preview);
   form.addEventListener("submit", (event) => { event.preventDefault(); apply(formRecipe()); });
   document.querySelectorAll(".restore").forEach((button) => {
@@ -476,6 +623,15 @@ async function init() {
     button.addEventListener("click", () => apply(options.default, snapshot.revision));
   });
   el("export").disabled = false;
+  el("reprime").addEventListener("click", async () => {
+    el("reprime").disabled = true;
+    try {
+      await post("/api/reprime", {});
+      el("notice").textContent = "Re-prime requested. Diagnostics show the completion count.";
+    } catch (error) {
+      el("notice").textContent = error.message;
+    }
+  });
   el("reload-profile").addEventListener("click", () => {
     editingRevision = snapshot.revision;
     fill(snapshot.settings);

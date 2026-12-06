@@ -19,7 +19,8 @@ Open the control panel at <http://127.0.0.1:43131/> from the Deck.
 default output that SteamOS reports. **Tuning** lets you load, modify
 and export a compact headphone profile. **Restore tested FE24**
 selects the full reference configuration. The regular Deck volume
-controls remain available for everyday level changes.
+controls remain available for everyday level changes. See the
+[tuning guide](TUNING.md) for the editable settings and their apply behavior.
 
 Use `python3 -B install.py status` to inspect the service. Run
 `python3 -B install.py update` from a new extracted package.

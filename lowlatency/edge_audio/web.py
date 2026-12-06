@@ -66,7 +66,7 @@ def serve(config, playback, harness, sweep):
                 self.send_error(403)
                 return
             if self.path not in ("/api/profile", "/api/preview", "/api/harness/start", "/api/harness/stop",
-                                 "/api/sweep/preview", "/api/sweep/start", "/api/sweep/stop"):
+                                 "/api/sweep/preview", "/api/sweep/start", "/api/sweep/stop", "/api/reprime"):
                 self.send_error(404)
                 return
             try:
@@ -105,6 +105,11 @@ def serve(config, playback, harness, sweep):
                 return 202, sweep.status()
             if sweep.active():
                 raise RevisionMismatch("The sweep currently owns the audio profile and capture.")
+            if path == "/api/reprime":
+                if payload != {}:
+                    raise ValueError("The re-prime action takes an empty object.")
+                playback.request_reprime()
+                return 202, {"requested": True}
             if path == "/api/harness/start":
                 harness.start(payload)
                 return 202, harness.status()

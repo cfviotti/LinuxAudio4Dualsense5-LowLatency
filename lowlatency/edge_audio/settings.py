@@ -8,10 +8,10 @@ import threading
 from sender_state import atomic_write
 
 
-SCHEMA = 2
+SCHEMA = 3
 MODES = {
     "final": {"name": "Tested FE24", "binary": "sender-bin"},
-    "adjustable": {"name": "Adjustable FE lab", "binary": "sender-adjustable"},
+    "adjustable": {"name": "Compact tuning lab", "binary": "sender-adjustable"},
     "features": {"name": "Optional playback and mic lab", "binary": "sender-optional"},
 }
 FEATURES = ("bass", "leds", "mic", "analyser")
@@ -41,11 +41,43 @@ FIELDS = {
     "bass_gain_tenths": {"label": "Bass gain (tenths)", "type": "integer", "min": 0, "max": 80,
                         "default": 10, "modes": ["features"], "requires": "bass", "apply": "live"},
 }
+V2_KEYS = {"mode", *FIELDS}
+TUNING_FIELDS = ("min_spacing_ms", "stats_interval_ms", "codec")
+FIELDS.update({
+    "codec": {"label": "Opus mode", "type": "choice", "default": "low_delay",
+              "choices": {"low_delay": "Restricted low delay", "audio": "Audio"},
+              "modes": ["adjustable"], "apply": "live", "group": "Audio and packet format"},
+    "compact_prefix8": {"label": "Compact byte 8", "type": "choice", "default": "32",
+                        "choices": {"24": "24", "28": "28", "32": "32"},
+                        "description": "Raw controller report field. Its firmware meaning is unknown.",
+                        "modes": ["adjustable"], "apply": "restart", "group": "Audio and packet format"},
+    "pacing": {"label": "Packet timing", "type": "choice", "default": "phase",
+               "choices": {"phase": "Phase pacing", "spacing": "Fixed minimum spacing"},
+               "modes": ["adjustable"], "apply": "restart", "group": "Scheduling"},
+    "phase_margin_us": {"label": "Phase margin (µs)", "type": "integer", "min": 0, "max": 1500,
+                        "default": 400, "modes": ["adjustable"], "when": {"pacing": "phase"},
+                        "apply": "restart", "group": "Scheduling"},
+    "min_spacing_ms": {"label": "Minimum packet spacing (ms)", "type": "integer", "min": 0, "max": 10,
+                       "default": 0, "modes": ["adjustable"], "when": {"pacing": "spacing"},
+                       "apply": "live", "group": "Scheduling"},
+    "worker_poll_us": {"label": "Worker poll policy", "type": "choice", "default": "250",
+                       "choices": {"250": "250 µs near expected block", "1000": "1,000 µs"},
+                       "modes": ["adjustable"], "when": {"pacing": "phase"},
+                       "apply": "restart", "group": "Scheduling"},
+    "feedback": {"label": "Rate control", "type": "choice", "default": "adaptive",
+                 "choices": {"adaptive": "Adaptive byte 65 feedback", "fixed": "Fixed trim"},
+                 "modes": ["adjustable"], "apply": "restart", "group": "Scheduling"},
+    "fixed_trim_ppm": {"label": "Fixed trim (ppm)", "type": "integer", "min": -160, "max": 0,
+                       "default": -64, "modes": ["adjustable"], "when": {"feedback": "fixed"},
+                       "apply": "restart", "group": "Scheduling"},
+    "stats_interval_ms": {"label": "Sender telemetry interval (ms)", "type": "choice", "default": "125",
+                          "choices": {v: v for v in ("125", "250", "500", "1000")},
+                          "modes": ["adjustable"], "apply": "live", "group": "Diagnostics"},
+})
 DEFAULT = {"mode": "final", **{key: field["default"] for key, field in FIELDS.items()}}
 FIXED = {
     "Input rate": "48 kHz", "PipeWire block": "512 frames", "Opus frame": "480 samples",
-    "Codec": "Stereo Opus low delay", "Compact prefix byte 8": 32, "Send margin": "400 µs",
-    "Worker poll": "250 µs", "Rate feedback": "Controller byte 65", "Page scanning": "System default",
+    "Channels": "Stereo on headphones", "Page scanning": "System default",
 }
 
 
@@ -63,6 +95,8 @@ def normalize_profile(document):
     recipe = document.get("settings")
     schema = document.get("schema")
     if type(schema) is int and schema == 1 and isinstance(recipe, dict) and recipe.keys() == {"mode", "fe", "gain"}:
+        return validate(DEFAULT | recipe)
+    if type(schema) is int and schema == 2 and isinstance(recipe, dict) and recipe.keys() == V2_KEYS:
         return validate(DEFAULT | recipe)
     if type(schema) is int and schema == SCHEMA:
         return validate(recipe)
@@ -85,7 +119,9 @@ def validate(recipe):
             raise ValueError(f"{label} needs an on or off value.")
         if kind == "choice" and (not isinstance(value, str) or value not in field["choices"]):
             raise ValueError(f"Choose a supported option for {label}.")
-        if (mode not in field["modes"] or field.get("route", recipe["route"]) != recipe["route"]) and value != field["default"]:
+        unavailable = (mode not in field["modes"] or field.get("route", recipe["route"]) != recipe["route"]
+                       or any(recipe.get(k) != v for k, v in field.get("when", {}).items()))
+        if unavailable and value != field["default"]:
             raise ValueError(f"{label} is fixed in this playback mode or route.")
     return dict(recipe)
 
