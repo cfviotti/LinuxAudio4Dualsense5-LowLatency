@@ -29,9 +29,9 @@
     <section id="playback">
       <div class="layout">
         <article class="card output">
-          <h2>Headphone output</h2>
-          <p class="lead">DualSense Edge headphones (BT-LL)</p>
-          <p>Pair your Edge over Bluetooth, plug your headphones into the controller, then select this output in SteamOS.</p>
+          <h2>Edge audio output</h2>
+          <p id="edge-output" class="lead" hidden></p>
+          <p id="output-help">Checking for an audio output.</p>
           <div class="value"><span>SteamOS default</span><strong id="system-output">Checking</strong></div>
           <div id="controller-picker" hidden>
             <label for="controller">Bluetooth controller</label>
@@ -46,6 +46,7 @@
             <dt>Saved profile</dt><dd id="saved">Checking</dd>
             <dt>Running profile</dt><dd id="running">Checking</dd>
             <dt>Connected audio controller</dt><dd id="attached-controller">Checking</dd>
+            <dt>Headset jack</dt><dd id="headset-jack">Checking</dd>
             <dt>Sender readback</dt><dd id="verified">Waiting for playback</dd>
             <dt>Built-in Classic page scan</dt><dd id="scan-overview">Checking</dd>
           </dl>

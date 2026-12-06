@@ -129,6 +129,7 @@ class Playback:
         self.controller_key = secrets.token_bytes(16)
         self.connected = []
         self.observed_controller = None
+        self.observed_jack = None
         self.pending_reprime = None
         self.inflight_reprime = None
 
@@ -144,6 +145,7 @@ class Playback:
         with self.lock:
             result = dict(self.info)
             result["events"] = list(reversed(self.events))
+            result["headset_jack"] = self.observed_jack
             busy = self.pending_reprime is not None or self.inflight_reprime is not None
         result["controller"] = result_controller
         packet = packet_snapshot(self.stats) if result["running"] else {}
@@ -162,6 +164,7 @@ class Playback:
                 ["pactl", "get-default-sink"], text=True, timeout=2).strip()
         except (OSError, subprocess.SubprocessError):
             result["output"] = None
+        result["edge_output"] = sink_name(result["running"]) if result["output_ready"] else None
         return result
 
     def controller_id(self, address):
@@ -373,8 +376,10 @@ class Playback:
                     output_available = child is not None and sink_name(active["settings"]) in sinks()
                     next_check = now + 1
                 observed = read_jack(reader)
-                if observed is not None:
+                if observed is not None and observed != jack:
                     jack = observed
+                    with self.lock:
+                        self.observed_jack = jack
                 state = self.config.desired()
                 recipe = state["settings"]
                 report = report_id(recipe)
@@ -438,6 +443,7 @@ class Playback:
                 os.close(reader)
                 with self.lock:
                     self.observed_controller = None
+                    self.observed_jack = None
                 self.report("Checking controller connection")
 
     @staticmethod

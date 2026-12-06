@@ -160,6 +160,36 @@ function drawController(state) {
   el("controller-picker").hidden = state.available.length === 0 && !state.preferred;
 }
 
+function drawOutput(playback, settings) {
+  const output = el("edge-output");
+  const available = playback.edge_output;
+  output.hidden = !available;
+  output.textContent = available || "";
+  el("system-output").textContent = playback.output || "Unavailable";
+
+  const controller = playback.controller;
+  const jack = playback.headset_jack;
+  el("headset-jack").textContent = jack === true ? "Plugged in" : jack === false ? "Unplugged" : "Waiting for controller data";
+  let help = "";
+  if (available) {
+    help = playback.output === available ? "SteamOS has selected this output."
+      : "Choose this output in the SteamOS audio menu.";
+  } else if (controller.preferred && !controller.available.some((item) => item.id === controller.preferred)) {
+    help = "Reconnect the selected Edge, or choose another controller below.";
+  } else if (!controller.available.length) {
+    help = "Pair your DualSense Edge in SteamOS Bluetooth settings.";
+  } else if (!controller.preferred && controller.available.length > 1) {
+    help = "Choose which Edge should play audio.";
+  } else if (playback.running) {
+    help = "Waiting for the selected output to appear in SteamOS.";
+  } else if (settings.route === "jack" && jack !== true) {
+    help = "Plug your headphones into the Edge jack.";
+  }
+  const guidance = el("output-help");
+  guidance.hidden = !help;
+  guidance.textContent = help;
+}
+
 function pageScanLabel(value) {
   return value === true ? "On" : value === false ? "Off" : "Unavailable";
 }
@@ -186,7 +216,7 @@ function drawClassicScan(scan) {
 function draw() {
   const { playback, settings } = snapshot;
   el("connection").textContent = playback.status;
-  el("system-output").textContent = playback.output || "Unavailable";
+  drawOutput(playback, settings);
   el("saved").textContent = label(settings);
   el("running").textContent = label(playback.running);
   drawController(playback.controller);

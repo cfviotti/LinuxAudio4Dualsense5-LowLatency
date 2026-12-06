@@ -31,8 +31,10 @@ service waits for one connected Edge with headphones and publishes a
 selectable PipeWire output. SteamOS manages the default audio route.
 
 Open the control panel at <http://127.0.0.1:43131/> from the Deck.
-**Playback** shows the saved profile, the running sender and the
-default output that SteamOS reports. Use **Bluetooth controller** if
+**Playback** shows the saved profile, the running sender, the controller's
+headset-jack report and the default output that SteamOS reports. When the
+selected profile creates an output, Playback shows its name as it appears
+in the audio menu. Use **Bluetooth controller** if
 you have more than one connected Edge. The service remembers your
 choice and waits for that controller. **Automatic** starts audio when
 exactly one Edge is connected. Each choice uses the same SteamOS output

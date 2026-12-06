@@ -55,6 +55,9 @@ settings interface. The milestones below are part of the same release project.
 - Check live readback in multiple browser windows, reconnects, mode changes,
   invalid imports, and an unsuccessful apply. Check keyboard, touch and
   controller navigation at Deck and desktop widths.
+- Compare Playback's reported headset jack, available Edge output and SteamOS
+  default with the physical jack and audio menu. Cover unplugged headphones,
+  the optional speaker profile and selection of a different SteamOS output.
 - Review the historical catalog in Tuning. Check that copying a compact
   recipe changes only the draft, that unsupported historical engines stay
   read-only, and that the sealed FE24 recipe remains available directly.
