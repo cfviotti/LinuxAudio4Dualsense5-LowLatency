@@ -192,5 +192,6 @@ Review the source and Git history for private data and third-party
 material. Stage the public branch against the upstream fork. Upload the
 verified archive and its checksum with the matching source tag. Compare
 the download checksum with the verification record and check the public
-README links. Keep historical results labeled with their original build
+README links. Link the verified download from the installation section
+once it is available. Keep historical results labeled with their original build
 and conditions when the release verification uses a different setup.
