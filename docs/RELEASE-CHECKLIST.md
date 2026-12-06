@@ -31,7 +31,9 @@ settings interface. The milestones below are part of the same release project.
   Inspect `BUILD.json` for the compiler, linked libraries and GLIBC
   versions. Compare the recorded source tree ID with the release commit.
   Compare a packaged source digest with the corresponding Git blob after
-  a build from the frozen snapshot. [Build procedure](BUILD.md)
+  a build from the frozen snapshot. Confirm a failed package assembly
+  leaves its requested output path available for a retry.
+  [Build procedure](BUILD.md)
 - On clean SteamOS, exercise installation before pairing, volume, normal
   audio outputs, controller input, jack changes, sleep/reconnect, updates,
   rollback, reboot and uninstall. Use the regular logged-in account.

@@ -82,6 +82,8 @@ def write_archive(payload, path, epoch):
 def package(build, staging, revision, *, source_archive, epoch=0, build_receipt=None):
     if not 0 <= epoch < 2 ** 32:
         raise ValueError("The archive timestamp is outside the gzip range.")
+    if staging.exists() or staging.is_symlink():
+        raise ValueError("Choose a new output directory for this package.")
     for name in BINARIES:
         file = build / name
         with file.open("rb") as binary:
@@ -89,23 +91,28 @@ def package(build, staging, revision, *, source_archive, epoch=0, build_receipt=
         if (not file.stat().st_mode & 0o111 or not header.startswith(b"\x7fELF\x02\x01\x01")
                 or header[18:20] != b"\x3e\x00"):
             raise ValueError(f"{name} needs to be an executable x86-64 ELF.")
-    payload = staging / NAME
-    payload.mkdir(parents=True)
-    (payload / "bin").mkdir()
-    for filename in BINARIES:
-        shutil.copy2(build / filename, payload / "bin" / filename)
-    copy_tracked_sources(payload, source_archive)
-    shutil.copy2(payload / "research/methods/waveform.py", payload / "harness")
-    if build_receipt is not None:
-        (payload / "BUILD.json").write_text(json.dumps(build_receipt, indent=2, sort_keys=True) + "\n")
-    hashes = {item.relative_to(payload).as_posix(): sha256(item.read_bytes()).hexdigest()
-              for item in sorted(payload.rglob("*")) if item.is_file()}
-    manifest = {"source_revision": revision, "source_date_epoch": epoch, "sha256": hashes}
-    (payload / "MANIFEST.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
-    archive = staging / (NAME + "-x86_64.tar.gz")
-    write_archive(payload, archive, epoch)
-    (staging / (archive.name + ".sha256")).write_text(
-        f"{sha256(archive.read_bytes()).hexdigest()}  {archive.name}\n")
+    staging.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".package-staging-", dir=staging.parent) as directory:
+        pending = Path(directory) / "release"
+        payload = pending / NAME
+        (payload / "bin").mkdir(parents=True)
+        for filename in BINARIES:
+            shutil.copy2(build / filename, payload / "bin" / filename)
+        copy_tracked_sources(payload, source_archive)
+        shutil.copy2(payload / "research/methods/waveform.py", payload / "harness")
+        if build_receipt is not None:
+            (payload / "BUILD.json").write_text(json.dumps(build_receipt, indent=2, sort_keys=True) + "\n")
+        hashes = {item.relative_to(payload).as_posix(): sha256(item.read_bytes()).hexdigest()
+                  for item in sorted(payload.rglob("*")) if item.is_file()}
+        manifest = {"source_revision": revision, "source_date_epoch": epoch, "sha256": hashes}
+        (payload / "MANIFEST.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+        archive = pending / (NAME + "-x86_64.tar.gz")
+        write_archive(payload, archive, epoch)
+        (pending / (archive.name + ".sha256")).write_text(
+            f"{sha256(archive.read_bytes()).hexdigest()}  {archive.name}\n")
+        if staging.exists() or staging.is_symlink():
+            raise ValueError("The output directory appeared while assembling the package.")
+        pending.rename(staging)
 
 
 if __name__ == "__main__":

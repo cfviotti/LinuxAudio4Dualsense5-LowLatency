@@ -13,7 +13,8 @@ The command compiles the reference FE24 sender, the two lab senders,
 and the native probe. It writes an archive and its SHA-256 checksum.
 Run it with a fresh destination for each build. The command snapshots
 the Git commit once, compiles from that snapshot and puts source and
-research files from the same snapshot in the download.
+research files from the same snapshot in the download. The requested
+output directory appears when the archive and checksum are ready.
 
 | Release file | What it records |
 |---|---|
