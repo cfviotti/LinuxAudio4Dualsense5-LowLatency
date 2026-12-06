@@ -1,0 +1,57 @@
+# DualSense Edge latency research
+
+The governing measurement compares two analog outputs captured by one
+stereo ADC. The Deck headphone jack is the wired reference. The Edge
+headphone jack is the test output.
+
+| Condition | Edge minus Deck median / p90 | Continuity |
+|---|---:|---|
+| Final FE24, page scanning held off | 5.50 / 5.88 ms | Zero detected cuts in 480 scored seconds |
+| Final FE24, ordinary page scanning | 6.25 / 7.50 ms | One detected interruption in 30 scored seconds |
+| Upstream LinuxAudio adapted to recognize the Edge device ID, ordinary scan | 47.62 / 50.00 ms | Zero detected cuts in the same 30-second comparison |
+| Native USB Edge audio, separate 30-second run | 43.00 / 43.12 ms | Zero detected cuts |
+
+The wired and Edge absolute readings include the Windows capture timing
+reference and an uncalibrated common offset. The difference uses the
+same ADC clock. It does not measure game input, streaming network delay,
+or button-to-ear delay. There was no direct aptX or PS5 comparison.
+
+On short runs, the Edge sometimes resumed farther behind after a dip.
+In seven measured cases it resumed 6.88–8.38 ms behind the wired jack.
+This pattern occurred with and without the optional playback build. It
+does not establish why the cut occurred. The passing endurance run and
+these shorter results describe different runs.
+
+## Reproduce the probe and inspect an example
+
+Record Windows Line In with the Edge wired to the left capture channel
+and the Deck wired to the right. Route the generated probe's left
+source channel to the Deck jack and its right source channel to the
+Edge jack. Verify both paths with individual channel playback before
+starting the comparison. Keep the same signal, gain, capture mode and
+switching policy across arms. Report the actual correlation coverage.
+
+```sh
+python3 -B research/methods/replay.py probe program.wav
+python3 -B research/methods/replay.py score research/examples/short-dropout-window-excerpt.json
+```
+
+The probe command writes one synthetic 48 kHz stereo period. The
+historical packed PCM SHA-256 was
+`e1c1793d144a73ae6f8269b82cb0ae2d9104223bc2a76e6b193e33ad675a108a`.
+Use continuous playback for the bench measurement. The waveform
+matching code needs the FFTW shared library when it runs the correlation.
+
+The [endurance example](examples/fe24-endurance-result.json) contains
+the measurements reported for the full run. The [dropout example](examples/short-dropout-window-excerpt.json)
+contains four seconds of detector windows from the ordinary-scan comparison.
+It retains interval and signal evidence used by the scorer and replaces the
+capture ID and time origin. It contains no audio. The excerpt illustrates
+the detected event and cannot establish run-wide continuity by itself.
+
+## Archive status
+
+This index starts with the headline measurements and two small examples.
+The full archive import still needs per-experiment review, wiring diagrams,
+portable live Windows capture and the historical sweeper dependencies.
+The player install uses only the Deck, controller and headphones.

@@ -1,0 +1,15 @@
+{
+  "run": "20261129T031522Z-fe24-stage4-endurance",
+  "sender_sha256": "7a2f3fa69264e6a11a713176b89a2ebd353aa2c8f2df7ffdd41b35e31b934b72",
+  "radio_policy": "Classic page scanning held off",
+  "probe": "Program, -30 dBFS",
+  "scored_s": 480.0,
+  "paired_windows": 1919,
+  "edge_minus_deck_ms": {
+    "median": 5.5,
+    "p90": 5.88,
+    "n": 1919
+  },
+  "edge_only_interruptions": 0,
+  "unresolved_event_windows": 0
+}
