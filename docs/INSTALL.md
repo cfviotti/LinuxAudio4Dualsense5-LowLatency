@@ -56,9 +56,7 @@ Confirm playback after connecting an Edge and headset. [Build details](BUILD.md)
 
 The installer targets the normal SteamOS user account. It uses stock
 HID access, PipeWire, BlueZ and the user's systemd session. The default
-leaves Bluetooth scanning under normal system control. Stop an older
-DualSense Bluetooth audio sender before installing this service.
-[Research picker migration](MIGRATION.md)
+leaves Bluetooth scanning under normal system control.
 
 **Diagnostics → Classic Bluetooth page scan** reports the built-in adapter's
 actual scan state when SteamOS exposes it. An optional Deck-only helper lets
@@ -79,3 +77,29 @@ back to the qualified headphone configuration.
 The Harness page starts a two-channel analog measurement when a Windows
 recorder has been configured. Native USB and Bluetooth headphone routes can
 both be measured. [Recorder guide](../research/RECORDER.md)
+
+## Existing Bluetooth audio install
+
+Use one Bluetooth audio sender at a time. The package check, install,
+update and rollback stop before activation if the upstream Bluetooth
+unit is running or enabled for automatic start. The installer leaves the
+upstream files and settings in your home directory.
+
+To switch from the upstream Bluetooth service, run this as your
+SteamOS user before installing LowLatency.
+
+```sh
+systemctl --user disable --now ds5-membrane-sink.service
+```
+
+To switch back, disable LowLatency and start the existing upstream unit.
+
+```sh
+systemctl --user disable --now dualsense-edge-lowlatency.service
+systemctl --user enable --now ds5-membrane-sink.service
+```
+
+If you launched a research sender by hand or use a differently named
+service, stop it using its own controls. When the player detects another
+writer at runtime, Playback shows the conflict. Keep its existing
+configuration for switching back. [Research picker migration](MIGRATION.md)

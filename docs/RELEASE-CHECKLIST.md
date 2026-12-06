@@ -37,6 +37,10 @@ settings interface. The milestones below are part of the same release project.
   Use a disposable copy to verify checksum errors and invalid package
   entries. Confirm installer failure happens before file staging or a service
   change when a playback prerequisite is missing.
+- Verify the conflict check with upstream's Bluetooth unit active and
+  with it enabled but stopped. Confirm LowLatency activation works once
+  the upstream unit is stopped and disabled. Compare upstream's unit and
+  saved configuration before and after switching both ways.
 - During an update on the verification system, occupy the panel's port
   temporarily. Verify the installer reports the launch error and returns
   the previous install. Release the port and verify a normal update.

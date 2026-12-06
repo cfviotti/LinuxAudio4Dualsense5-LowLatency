@@ -18,6 +18,7 @@ import tempfile
 
 NAME = "dualsense-edge-lowlatency"
 UNIT = NAME + ".service"
+UPSTREAM_UNIT = "ds5-membrane-sink.service"
 ROOT = Path.home() / ".local/share" / NAME
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 UNIT_PATH = CONFIG / "systemd/user" / UNIT
@@ -136,6 +137,19 @@ def probe(args):
         return None
 
 
+def upstream_conflict():
+    output = probe(["systemctl", "--user", "show", UPSTREAM_UNIT, "--property=ActiveState,UnitFileState"])
+    if output is None:
+        # systemd can return a nonzero status when the unit is absent.
+        return None
+    state = dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
+    if state.get("ActiveState") in {"active", "activating", "reloading", "deactivating"}:
+        return "is running or changing state"
+    if state.get("UnitFileState") in {"enabled", "enabled-runtime"}:
+        return "is still enabled for automatic start"
+    return None
+
+
 def library_missing(names):
     missing = []
     for soname in names:
@@ -182,6 +196,9 @@ def preflight(directory, *, report=False):
         raise RuntimeError("Open the installer in your regular SteamOS session so its user services are reachable.")
     if probe(["pactl", "info"]) is None:
         raise RuntimeError("The session sound server is unavailable. Check SteamOS audio and retry.")
+    if conflict := upstream_conflict():
+        raise RuntimeError(f"The upstream Bluetooth service ({UPSTREAM_UNIT}) {conflict}. "
+                           "Switch between senders using the existing-install section in docs/INSTALL.md.")
     if report:
         print("Package checksums, x86-64 sender, user service manager and audio dependencies are ready.")
         print(f"Host C library: {runtime or 'unavailable'}. Playback requirement: "

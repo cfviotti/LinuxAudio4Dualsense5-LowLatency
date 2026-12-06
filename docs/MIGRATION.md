@@ -19,7 +19,7 @@ A measurement from an older executable still belongs to that executable.
 | Classic page scan hold and HCI diagnostics | Diagnostics shows readback and the optional page scan pause. SteamOS controls scan by default. The broader HCI traces and original comparisons remain research workflows. [Scan experiment](RADIO.md) · [Radio evidence](../research/SYSTEM-POLICY.md) |
 | SteamOS output and normal controller input | Select **DualSense Edge headphones (BT-LL)** for controller audio. The user service monitors the jack and SteamOS owns the system output choice. Native USB remains a distinct device. |
 
-Stop playback in the old sender before starting the new one. Keep the
-old build and its saved settings available until the release package has
-passed its playback, reconnect and uninstall checks on the target Deck.
-Do not force two senders to drive the same Edge at once. [Install guide](INSTALL.md)
+Keep the old build and its saved settings available while switching
+senders. Use its own stop command for a research install or follow the
+upstream unit handoff for an ordinary LinuxAudio installation.
+[Existing-install instructions](INSTALL.md#existing-bluetooth-audio-install)
