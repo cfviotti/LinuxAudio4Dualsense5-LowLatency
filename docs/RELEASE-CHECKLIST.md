@@ -108,8 +108,19 @@ settings interface. The milestones below are part of the same release project.
 
 ## Publish
 
-Review the source and history for private data and third-party material.
-Stage the public branch against a genuine upstream GitHub fork. Upload the
-tested release and its checksum with the matching source and version tag.
-Check that the public README links resolve and that the download matches
-the exact package that was verified.
+Keep one verification record for the candidate you intend to publish.
+
+| Record | Evidence to retain |
+|---|---|
+| Source and package | Full Git commit, package SHA-256, extracted `MANIFEST.json` and `BUILD.json`, and the historical FE24 reference digest for comparison. |
+| Installation | Deck model and SteamOS version, regular user account, check/install/update/rollback/uninstall outcomes, and the visible SteamOS output before and after. Include the upstream handoff if exercised. |
+| Gameplay | Built-in Bluetooth, actual jack and profile state, game or stream and its observed PipeWire frames, and whether controller input and other Steam audio worked. |
+| Measurements | Recorder mode and period, probe and source hash, page scan state, precise interval, coverage, paired median and p90, and detected or unresolved events. Include individual jack estimates only when available, with their timing basis. |
+| Optional features | For each exercised feature, record the sender mode, observed output or input, restoration outcome and distinct limitations. Keep untested combinations identified. |
+
+Review the source and Git history for private data and third-party
+material. Stage the public branch against the upstream fork. Upload the
+verified archive and its checksum with the matching source tag. Compare
+the download checksum with the verification record and check the public
+README links. Keep historical results labeled with their original build
+and conditions when the release verification uses a different setup.
