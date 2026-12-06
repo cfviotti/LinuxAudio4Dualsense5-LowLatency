@@ -63,6 +63,11 @@ If uninstall was interrupted, run uninstall again from the extracted package
 to finish removing the remaining verified files.
 Confirm playback after connecting an Edge and headset. [Build details](BUILD.md)
 
+The installer checks which service file systemd resolves under the
+LowLatency name. A different service, alias or mask using that name causes
+setup to stop. Use the status command above to identify the conflict.
+[Systemd user service lookup](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html#Unit%20File%20Load%20Path)
+
 The installer targets the normal SteamOS user account. It uses stock
 HID access, PipeWire, BlueZ and the user's systemd session. The default
 leaves Bluetooth scanning under normal system control.

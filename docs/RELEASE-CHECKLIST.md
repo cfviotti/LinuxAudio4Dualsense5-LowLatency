@@ -65,6 +65,12 @@ settings interface. The milestones below are part of the same release project.
   update with a unit change, preserves a locally edited unit, and restores
   the previous enablement and running state after a failed update. Cover an
   existing disabled service and an existing enabled but stopped service.
+- In an isolated user service manager, check a missing unit, an alternate
+  same-name unit, an alias and a runtime mask. Confirm setup distinguishes
+  each from an owned service and leaves the other unit alone. Check the
+  resolved path after reload and the enabled and active states after
+  activation. Include recovery after writing the unit but before its first
+  reload, and a conflicting unit that appears during an interrupted update.
 - On a verification system, terminate the installer during first install and
   update after the links change and before startup completes. Confirm `status`
   reports the pending activation. Run `recover`, verify the old package links,
