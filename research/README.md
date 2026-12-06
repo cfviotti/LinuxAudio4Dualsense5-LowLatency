@@ -52,6 +52,7 @@ the detected event and cannot establish run-wide continuity by itself.
 ## Follow the investigation
 
 - [History and findings](HISTORY.md) traces the experiments, unsuccessful approaches and qualification.
+- [Failed candidates](FAILED-CANDIDATES.md) explains negative relative readings, repeated cuts and the controls that separated startup drift from game transitions.
 - [Run index](index.json) connects the reviewed milestones to their original Git revisions and evidence types.
 - [Physical rig](RIG.md) shows the wiring and timing points. [Recorder guide](RECORDER.md) covers setup.
 - [Radio policy and permissions](SYSTEM-POLICY.md) explains the held-scan experiment and the standard install.

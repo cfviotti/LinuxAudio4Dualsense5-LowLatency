@@ -1,0 +1,68 @@
+# Why the fastest readings did not become defaults
+
+The rig records the wired Deck jack and the Bluetooth Edge jack on one ADC.
+A negative Edge-minus-Deck value means the Edge signal reached that ADC
+first. Both signals took positive time to arrive. This mattered because
+changes to the game, analog reference or recorder could move the difference
+without changing Edge playback.
+
+## FE21 could arrive earlier, with cuts
+
+A November 27 comparison used a common release cue and compared FE21 with
+FE22 at fixed graph settings. A follow-up aligned the same 17 markers in
+both runs after the strict analysis failed at FE21 marker 13. All 17
+retained markers had earlier Edge arrival under FE21 within the measured
+bounds. Median release-to-ADC time was bounded at 28.15–31.14 ms on Edge
+and 31.67–34.99 ms on the wired Deck for that FE21 arm. This gives evidence
+that the Edge output itself moved earlier on those markers. The exclusion
+and the scope of the measurement leave continuity unresolved.
+
+Short physical screens found negative results at FE20 and FE21 with
+ordinary and held Classic page scan. Some six-second runs were clear.
+Other starts with the same settings had cuts or shifted into a higher-delay
+state. After a good 200 µs send-margin short test, a longer bracket fixed
+the sender, Edge, held page scan, low-delay Opus and observed 512-frame
+callbacks. Each arm independently restarted the sender and scored about
+31 seconds.
+
+| Send margin | PCM ready to host write p90 | Edge minus Deck p90 | Detected Edge-only clusters | Unresolved windows |
+|---:|---:|---:|---:|---:|
+| 400 µs | 507 µs | 5.62 ms | 15 | 10 |
+| 200 µs | 401 µs | 5.50 ms | 7 | 2 |
+| 400 µs | 506 µs | −3.50 ms | 9 | 2 |
+
+The faster margin advanced the host write by about 100 µs. The two
+400 µs controls differed by 9.12 ms of analog p90 with almost identical
+host timing. The trace ended at `hidraw`, so it could not distinguish
+controller playback, radio changes or a difference in initial buffer state.
+
+Silent warmup failed to stabilize the same low-delay mode. Reduced Opus
+prediction also left scored events in a separate short bracket. With
+Classic page scan held off, a test compared no observed BlueZ discovery
+with deliberately initiated Classic inquiry and LE discovery. Both
+discovery exposures had too little matched analog coverage to report p90.
+All three passive controls had cuts. This comparison leaves the effect
+of those discovery exposures unresolved.
+
+## Startup drift can resemble a game-induced delay
+
+The 512-frame private driver removed one source of stale samples when a
+client asked for smaller blocks. A later candidate still showed small
+post-exit shifts. In the same executable's no-client control, the three
+corresponding checkpoints shifted by +0.49, +0.66 and +0.39 ms. The client
+run shifted by +0.97, +1.27 and +1.07 ms at its exit checkpoints. Both
+traces also showed an early dip in the paired delay. Those results made
+start-to-start drift part of the diagnosis. The buffer size shown by
+PipeWire alone could only verify the callback behavior.
+
+The selected FE24 build kept the private driver, accounted for late wakes
+and initialized the byte-65 feedback state on each new stream activation.
+It also kept a tighter bound on the clock correction while the initial
+trend settled. In the 224-second mixed-client run the sender observed
+512-frame callbacks throughout, with zero carry events, write failures
+or detected continuity events. Edge median changes on exit were +0.44,
++0.41 and +0.43 ms. Subsequent game measurements used the same probe for
+each game's before, active and after phases. Those results and the
+endurance result apply to the archived build and rig.
+
+[Method and reference results](README.md) · [Run index](index.json)

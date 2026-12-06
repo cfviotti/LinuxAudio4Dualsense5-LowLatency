@@ -234,6 +234,65 @@
         }
       ],
       "provenance_limit": "Later physical feature results also use the reviewed working-tree notes recorded in the release handoff."
+    },
+    {
+      "id": "negative-relative-fe21",
+      "date": "2026-11-27",
+      "name": "FE21 earlier analog arrival and failed continuity",
+      "evidence_kind": "paired analog and host timing",
+      "archive": "FAILED-CANDIDATES.md#fe21-could-arrive-earlier-with-cuts",
+      "provenance": [
+        {
+          "path": "analysis/experimental-fe-capture/rapid-plan.md",
+          "last_revision": "f4f25831761f48609eb41330426f7a4fd3f6e857",
+          "blob": "331c218771eb93175991bf3b8497a3a5e7242784"
+        },
+        {
+          "path": "analysis/fe21-dual-marker/README.md",
+          "last_revision": "4365f45f8d13001f07dbdf82c50f37b37ecff451",
+          "blob": "793dbd20b782185b42520330f009b9e29833e990"
+        }
+      ],
+      "scored_seconds": [
+        31.25,
+        31.25,
+        31.5
+      ],
+      "edge_minus_deck_p90s_ms": [
+        5.62,
+        5.5,
+        -3.5
+      ],
+      "detected_edge_only_clusters": [
+        15,
+        7,
+        9
+      ]
+    },
+    {
+      "id": "fe24-startup-drift-control",
+      "date": "2026-11-29",
+      "name": "No-client timing control and FE24 transition pass",
+      "evidence_kind": "paired analog and host callback measurements",
+      "archive": "FAILED-CANDIDATES.md#startup-drift-can-resemble-a-game-induced-delay",
+      "provenance": [
+        {
+          "path": "analysis/fe24-radio-observability/byte65-late-catchup-control-20261129.json",
+          "last_revision": "aa37eb99d2332e533272cf9ebdd1f867854fbff8",
+          "blob": "3a9f796ec19aaf359df3b893830cb985d19e5814"
+        },
+        {
+          "path": "analysis/fe24-radio-observability/byte65-startup-floor-stage2-pass-20261129.json",
+          "last_revision": "1772d6b21585f46f1b8d57a91e2e9028d1bb1df5",
+          "blob": "7f8c4e1521428ffdf673716e792ab6bebea5b776"
+        }
+      ],
+      "qualified_scored_seconds": 224,
+      "qualified_absolute_edge_exit_median_changes_ms": [
+        0.44,
+        0.41,
+        0.43
+      ]
     }
   ]
 }

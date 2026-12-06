@@ -122,6 +122,10 @@ disconnect. A valid mic-on headphone latency measurement remains open.
 
 ## 5. Remaining comparisons
 
+Some lower FE combinations briefly preceded the wired jack. The matched
+controls, longer tests and startup diagnostics explain why those readings
+did not become release profiles. [Failed candidates](FAILED-CANDIDATES.md)
+
 These measurements do not resolve performance on standard DualSense,
 native PS5 headset behavior, or direct comparisons with aptX. Projects
 like Neo, PadForge, vDS, Decky DualSense Wired and DS5Dongle helped
