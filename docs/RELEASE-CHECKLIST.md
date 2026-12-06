@@ -34,6 +34,11 @@ settings interface. The milestones below are part of the same release project.
   a build from the frozen snapshot. Confirm a failed package assembly
   leaves its requested output path available for a retry.
   [Build procedure](BUILD.md)
+- Run the source-based archive verifier against each candidate and the
+  final downloaded artifact. Record its JSON receipt. Use disposable
+  copies to verify that a different source revision, broken checksum,
+  unexpected archive entry, or altered source is detected. The verifier
+  runs independently of the installer and playback.
 - On clean SteamOS, exercise installation before pairing, volume, normal
   audio outputs, controller input, jack changes, sleep/reconnect, updates,
   rollback, reboot and uninstall. Use the regular logged-in account.

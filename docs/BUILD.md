@@ -30,6 +30,27 @@ The [FE24 source record](../lowlatency/sender/README.md) lists the
 historical binary hash. Compare it with the packaged hash before using
 the historical latency figures to describe a release build.
 
+## Verify a package against its source
+
+From a checkout of the intended release commit or tag, with its source
+available locally, run the read-only archive check. The example assumes a
+local build at the current commit. For a download, point to the downloaded
+archive and give the trusted release tag or full commit explicitly.
+
+```sh
+python3 -B lowlatency/verify_release.py \
+  dist/package/dualsense-edge-lowlatency-x86_64.tar.gz --revision HEAD
+```
+
+The verifier checks the adjacent checksum, internal file list and hashes,
+binary file headers, and both receipts. It compares the archived source,
+including the recorder helpers, to the expected Git snapshot without
+extracting or running the download. The JSON output records the selected
+source commit, source tree and archive hash. GitHub runs this check before
+uploading the package for review. Compare independent builds to establish
+that the executable bytes can be reproduced. The metadata cannot prove
+that a downloaded executable was compiled from those source files.
+
 Run `python3 -B install.py check` from the extracted package to compare
 the playback binaries' recorded glibc requirement with the target Deck
 and check the local playback dependencies. A successful check describes

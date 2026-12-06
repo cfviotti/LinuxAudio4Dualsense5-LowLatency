@@ -30,6 +30,7 @@ ROOT_FILES = {
     "lowlatency/install.py": "install.py",
     f"lowlatency/{NAME}.service": f"{NAME}.service",
 }
+BUNDLED_METHODS = ("waveform.py", "score.py")
 
 
 def snapshot(revision, destination, *, env=None):
@@ -39,20 +40,25 @@ def snapshot(revision, destination, *, env=None):
                    cwd=ROOT, env=env, check=True)
 
 
+def source_members(source):
+    for item in source:
+        path = Path(item.name)
+        tree = next((parent for parent in SOURCE_TREES if path.is_relative_to(parent)), None)
+        relative = ROOT_FILES.get(item.name)
+        if tree is not None:
+            if tree == "lowlatency/harness" and (path.suffix == ".c" or path.name == "Makefile"):
+                continue
+            relative = Path(SOURCE_TREES[tree]) / path.relative_to(tree)
+        if relative is None or item.isdir():
+            continue
+        if not item.isfile() or path.is_absolute() or ".." in path.parts:
+            raise ValueError(f"Package source needs an ordinary committed file: {item.name}.")
+        yield item, Path(relative)
+
+
 def copy_tracked_sources(payload, source_archive):
     with tarfile.open(source_archive, mode="r:") as source:
-        for item in source:
-            path = Path(item.name)
-            tree = next((parent for parent in SOURCE_TREES if path.is_relative_to(parent)), None)
-            relative = ROOT_FILES.get(item.name)
-            if tree is not None:
-                if tree == "lowlatency/harness" and (path.suffix == ".c" or path.name == "Makefile"):
-                    continue
-                relative = Path(SOURCE_TREES[tree]) / path.relative_to(tree)
-            if relative is None or item.isdir():
-                continue
-            if not item.isfile() or path.is_absolute() or ".." in path.parts:
-                raise ValueError(f"Package source needs an ordinary committed file: {item.name}.")
+        for item, relative in source_members(source):
             destination = payload / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             with source.extractfile(item) as original, destination.open("xb") as copy:
@@ -99,7 +105,7 @@ def package(build, staging, revision, *, source_archive, epoch=0, build_receipt=
         for filename in BINARIES:
             shutil.copy2(build / filename, payload / "bin" / filename)
         copy_tracked_sources(payload, source_archive)
-        for method in ("waveform.py", "score.py"):
+        for method in BUNDLED_METHODS:
             shutil.copy2(payload / "research/methods" / method, payload / "harness")
         if build_receipt is not None:
             (payload / "BUILD.json").write_text(json.dumps(build_receipt, indent=2, sort_keys=True) + "\n")
