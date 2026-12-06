@@ -9,6 +9,63 @@ granted the logged-in user access to the Bluetooth Edge HID device with
 its stock permission rules. The packaged sender still needs a clean
 SteamOS install check.
 
+## Earlier FE35 and FE33 trials
+
+The November 26 trials used the Deck's built-in Bluetooth adapter and
+the same-clock Windows Line In rig. With `FastConnectable` enabled, the
+adapter reported a page scan interval of 256 slots (160 ms) and a
+window of 18 slots (11.25 ms). CRC-valid controller input reached the
+host in bursts with gaps that also recurred every 160 ms. With
+`FastConnectable` disabled, page scanning continued at 2,048 slots
+(1,280 ms) with the same 18-slot window. The host input gaps followed
+that new interval. Ordinary Bluetooth discovery was already off.
+[BlueZ setting](https://github.com/bluez/bluez/blob/5.87/src/main.conf#L57-L63)
+· [Linux implementation](https://code.googlesource.com/linux/torvalds/linux/+/23eb7901811a06805ec7d6e766dd82f083d03204/net/bluetooth/hci_sync.c#3519)
+
+| Historical sender and radio state | Verified duration | Edge minus Deck p90 | Continuity outcome |
+| --- | ---: | ---: | --- |
+| FE35, fast page scan, holdout | 484.50 s | 20.50 ms | Three Edge-only mute clusters in the first 480 s |
+| FE35, standard page scan, independent starts | 484.50 s each | 18.38 and 18.50 ms | No detected Edge-only or unresolved events in either run |
+| FE35, installed standard scan after adapter power cycle and reconnect | 58.00 s | 18.75 ms | No detected Edge-only or unresolved events |
+| FE33, standard scan, incomplete run | 423.75 s longest span | 15.88 ms | Two 250 ms gaps in verified coverage after overlaps |
+| FE33, standard scan, two independent qualifying starts | 484.50 s each | 16.00 ms each | No detected Edge-only or unresolved events in either run |
+
+The long-run gate used the first 480 seconds of verified continuous
+coverage and required distinct sender starts for each pair. The
+earlier FE33 pair failed the gate even though both runs had timing
+estimates below 18 ms. An offline review partially recovered the
+missing waveform matches and found extra tonal energy in the Edge
+branch. Its source remained open. A separate FE33 arm ended in a
+Bluetooth disconnect. The slowdown and continuity results apply to
+these historical senders and this adapter. The old persistent
+configuration was checked by powering the adapter off and on, with
+a full SteamOS reboot outside that check.
+
+The FE35 host input trace offered a way to narrow the investigation.
+The two exploratory recordings put all three first cut-source writes
+in an 11–15 ms band before a host receive gap. The long holdout included
+all three first cut-source writes within a band that covered 912 of
+45,463 comparable writes. The endpoint is the start of a host receive
+gap, and the cut's source write was matched by waveform. Those clocks
+and the probe phase limit attribution of an exact analog cut to a
+particular radio event.
+
+The next test asked whether the sender could write early enough to
+clear that band. For each consecutive report, the optimistic bound
+took the later of encoder readiness or the earliest preceding write
+plus 9.7 ms, capped at the actual write time. It allowed moving prior
+writes and assumed advance knowledge of receiver gaps. In a new
+physical readiness trace, zero of 32 risk-band writes could clear
+the band with a 1 ms guard. The p90 calculated advance among those
+writes was 4 µs. This rules out meaningful headroom for that specific
+steering method with the measured writer and encoder readiness.
+
+The historical standard-scan configuration and the optional FE24
+scan hold are distinct. Standard scan still accepts incoming Classic
+Bluetooth connections. The FE24 hold temporarily pauses page scan.
+The FE24 bracket below is the direct evidence for the release
+default. [Historical recipe identities](PROFILE-CATALOG.md)
+
 ## The physical scan bracket
 
 A November 28 bracket on the fixed FE24 sender compared three consecutive

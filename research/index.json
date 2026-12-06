@@ -1862,6 +1862,66 @@
       ]
     },
     {
+      "id": "fe35-fast-connectable-physical-bracket",
+      "date": "2026-11-26",
+      "name": "FE35 page scan interval, host input gaps and sustained jack audio",
+      "evidence_kind": "physical paired analog and host input timing",
+      "archive": "SYSTEM-POLICY.md#earlier-fe35-and-fe33-trials",
+      "page_scan_intervals_slots": [256, 2048],
+      "page_scan_window_slots": 18,
+      "fast_scan_holdout_p90_ms": 20.5,
+      "fast_scan_holdout_edge_only_mute_clusters": 3,
+      "standard_scan_p90_ms": [18.38, 18.5],
+      "standard_scan_edge_only_or_unresolved_events": [0, 0],
+      "provenance": [
+        {
+          "path": "notes/fe35-page-scan-discriminator-20261126.md",
+          "last_revision": "845c63f6139831cee72d3c119bdd54c8ca8bf417",
+          "blob": "2a4bad4dd061c95d5a8edd297ba820f587e1bf9e"
+        }
+      ]
+    },
+    {
+      "id": "fe35-readiness-bound",
+      "date": "2026-11-26",
+      "name": "Optimistic upper bound on advancing FE35 writes",
+      "evidence_kind": "offline analysis of physical host timing",
+      "archive": "SYSTEM-POLICY.md#earlier-fe35-and-fe33-trials",
+      "risk_band_writes": 32,
+      "cleared_with_predecessor_ramp": 0,
+      "optimistic_advance_p90_us": 4,
+      "provenance": [
+        {
+          "path": "notes/fe35-page-scan-discriminator-20261126.md",
+          "last_revision": "845c63f6139831cee72d3c119bdd54c8ca8bf417",
+          "blob": "2a4bad4dd061c95d5a8edd297ba820f587e1bf9e"
+        },
+        {
+          "path": "analysis/fe32-gameplay-profile/scan_advance_bound.py",
+          "last_revision": "707702e451d267efdd725579723da68c3a17863b",
+          "blob": "c9c210d9b3a38e32c140f7c4c47b355e09fd5451"
+        }
+      ]
+    },
+    {
+      "id": "fe33-standard-page-scan-endurance",
+      "date": "2026-11-26",
+      "name": "FE33 qualification after incomplete and disconnected captures",
+      "evidence_kind": "physical paired analog and offline waveform review",
+      "archive": "SYSTEM-POLICY.md#earlier-fe35-and-fe33-trials",
+      "qualified_p90_ms": [16.0, 16.0],
+      "qualified_contiguous_seconds": [484.5, 484.5],
+      "incomplete_p90_ms": 15.88,
+      "incomplete_longest_contiguous_seconds": 423.75,
+      "provenance": [
+        {
+          "path": "notes/fe35-page-scan-discriminator-20261126.md",
+          "last_revision": "845c63f6139831cee72d3c119bdd54c8ca8bf417",
+          "blob": "2a4bad4dd061c95d5a8edd297ba820f587e1bf9e"
+        }
+      ]
+    },
+    {
       "id": "owned-probe-physical-mute-control",
       "date": "2026-11-28",
       "name": "Same-probe mute and restoration verified at both jacks",

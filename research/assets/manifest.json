@@ -6,7 +6,7 @@
       "kind": "generated wiring illustration",
       "source": "The Windows capture handoff links to the original ChatGPT Library image.",
       "status": "unavailable",
-      "recovery": "The Library link requires the account with access. The accessible handoff is text, and the capture chat exposes no downloadable attachments.",
+      "recovery": "The Library link requires access. The downloaded handoff is text, and the original capture chat has an empty attachment list.",
       "reconstruction": "../RIG.md#check-the-edge-jack-in-stereo"
     },
     {

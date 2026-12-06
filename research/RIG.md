@@ -86,8 +86,9 @@ ordinary playback.
 
 The [asset inventory](assets/manifest.json) tracks each original and its
 reconstructed signal path. The Library lookup in the available browser
-session required sign-in. The capture chat and downloaded Markdown expose
-the description rather than the image files.
+session required sign-in. The original chat's attachment list is empty.
+The downloaded Markdown preserves the direct-wiring reference and the
+breakout description.
 
 ## What each observation establishes
 

@@ -68,6 +68,13 @@ reports its own results.
 
 ## 3. Lower delay and game callback isolation
 
+On November 26, changing the Deck from fast to standard Classic page
+scan shifted the recurring host input gaps from 160 ms to 1,280 ms
+apart. Under standard scan, FE35 finished two long runs at 18.38 and
+18.50 ms p90 above wired. FE33 later finished two at 16.00 ms p90.
+Both pairs had continuous verified audio with no detected Edge-only
+or unresolved events. [Scan comparison and failed arms](SYSTEM-POLICY.md#earlier-fe35-and-fe33-trials)
+
 The November 28 eight-minute comparison used three pinned sender builds
 and held Bluetooth page scanning. FE23 had an interruption around
 352 seconds. FE25 had no classified Edge-only events but added 6.12 ms
