@@ -191,6 +191,12 @@
             <div id="sweep-axes" aria-label="Settings to vary"></div>
             <button id="add-sweep-axis" type="button" class="secondary">Add setting</button>
             <p id="sweep-help">Choose the values to try for each setting. The sweep measures the base recipe first and uses the Harness probe settings for each comparison.</p>
+            <label for="sweep-switch">Between comparisons</label>
+            <select id="sweep-switch" aria-describedby="sweep-switch-help">
+              <option value="profile">Restart only when a setting requires it</option>
+              <option value="restart">Restart the sender every time</option>
+            </select>
+            <p id="sweep-switch-help" class="muted">A restart starts a new sender session. Use it for comparisons that need the same startup procedure.</p>
             <div class="actions">
               <button id="preview-sweep" type="button" class="secondary">Preview sweep</button>
               <button id="start-sweep" type="submit" disabled>Run sweep</button>

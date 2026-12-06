@@ -544,6 +544,7 @@ function drawSweep(sweep) {
   el("sweep-run").textContent = sweep.run || "Waiting for a sweep";
   for (const control of el("sweep-axes").querySelectorAll("input, select, button")) control.disabled = sweep.active;
   el("add-sweep-axis").disabled = sweep.active;
+  el("sweep-switch").disabled = sweep.active;
   el("preview-sweep").disabled = sweep.active;
   el("start-sweep").disabled = sweep.active || sweepPreview === undefined || snapshot.external_capture;
   el("stop-sweep").disabled = !sweep.active;
@@ -600,7 +601,8 @@ function setupSweeps() {
       if (!values.length) throw new Error("Select a value for " + options.fields[key].label + ".");
       matrix[key] = [...new Set(values)];
     }
-    return { base: sweepBase(), axes: matrix, capture: captureOptions() };
+    return { base: sweepBase(), axes: matrix, capture: captureOptions(),
+      restart_each: el("sweep-switch").value === "restart" };
   }
 
   function invalidate() {
@@ -665,6 +667,7 @@ function setupSweeps() {
   }
 
   el("capture-form").addEventListener("change", invalidate);
+  el("sweep-switch").addEventListener("change", invalidate);
   axes.addEventListener("input", invalidate);
   el("add-sweep-axis").addEventListener("click", () => {
     addAxis();
@@ -676,7 +679,8 @@ function setupSweeps() {
       const plan = await post("/api/sweep/preview", requestBody);
       sweepPreview = requestBody;
       el("sweep-status").textContent = plan.profiles + " comparisons at "
-        + plan.capture.duration_s + " seconds each, plus recorder setup.";
+        + plan.capture.duration_s + " seconds each, plus recorder setup."
+        + (plan.restart_each ? " The sender restarts before each arm." : "");
       el("start-sweep").disabled = snapshot.external_capture;
     } catch (error) {
       invalidate();

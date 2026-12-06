@@ -22,8 +22,12 @@ MAX_RECEIPT = 2 * 1024 * 1024
 
 
 def plan(request):
-    if not isinstance(request, dict) or request.keys() != {"base", "axes", "capture"}:
+    required = {"base", "axes", "capture"}
+    if not isinstance(request, dict) or not required <= request.keys() <= required | {"restart_each"}:
         raise ValueError("Provide one base profile, sweep axes and capture settings.")
+    restart_each = request.get("restart_each", False)
+    if type(restart_each) is not bool:
+        raise ValueError("Choose whether to restart the sender before every comparison.")
     base = validate(request["base"])
     if base["route"] != "jack":
         raise ValueError("This measurement requires the Edge headphone route.")
@@ -46,7 +50,7 @@ def plan(request):
             points.append(recipe)
     if len(points) > MAX_ARMS:
         raise ValueError(f"Include the reference within the limit of {MAX_ARMS} comparisons.")
-    return points, capture
+    return points, capture, restart_each
 
 
 class Sweep:
@@ -96,7 +100,7 @@ class Sweep:
             return self.worker is not None and self.worker.is_alive()
 
     def start(self, request):
-        profiles, measure = plan(request)
+        profiles, measure, restart_each = plan(request)
         recorder()
         if not self.harness.wait(0):
             raise ValueError("Stop the current measurement before starting the sweep.")
@@ -112,7 +116,8 @@ class Sweep:
                 self.index = 0
                 self.run = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(4)
                 self.message = "Starting the sweep"
-                self.worker = threading.Thread(target=self._run, args=(profiles, measure, reservation), daemon=True)
+                self.worker = threading.Thread(target=self._run, args=(profiles, measure, reservation, restart_each),
+                                               daemon=True)
                 self.worker.start()
             except BaseException:
                 self.harness.release_sweep(reservation)
@@ -149,19 +154,20 @@ class Sweep:
             pass
         return None
 
-    def _ready(self, profile):
+    def _ready(self, profile, generation):
         deadline = time.monotonic() + 15
         while not self.cancel.is_set() and time.monotonic() < deadline:
             with self.playback.lock:
                 playback = self.playback.info
-            if playback["output_ready"] and playback["running"] == profile:
+            if (playback["output_ready"] and playback["running"] == profile
+                    and playback.get("sender_generation") == generation):
                 return True
             self.cancel.wait(.2)
         return False
 
-    def _measure(self, profile, options, reservation):
-        self.settings.set_trial(profile)
-        if not self._ready(profile):
+    def _measure(self, profile, options, reservation, restart_each):
+        generation = self.settings.set_trial(profile, restart=restart_each)
+        if not self._ready(profile, generation):
             return {"state": "not_ready", "message": "The sender did not expose this profile's headphone output."}
         if self.cancel.is_set():
             return {"state": "cancelled"}
@@ -178,9 +184,9 @@ class Sweep:
             receipt["summary"] = result["summary"]
         return receipt
 
-    def _run(self, profiles, options, reservation):
+    def _run(self, profiles, options, reservation, restart_each):
         all_rows = []
-        receipt = {"capture_settings": options, "total": len(profiles), "arms": all_rows}
+        receipt = {"capture_settings": options, "total": len(profiles), "restart_each": restart_each, "arms": all_rows}
         message = "Sweep finished. Returning to the saved profile."
         path = self.out / (self.run + ".json")
         reference = None
@@ -192,7 +198,7 @@ class Sweep:
                     self.index = index
                     self.message = f"Measuring profile {index} of {len(profiles)}"
                 try:
-                    result = self._measure(profile, options, reservation)
+                    result = self._measure(profile, options, reservation, restart_each)
                 except (OSError, ValueError) as error:
                     result = {"state": "error", "message": str(error)}
                 if result.get("summary", {}).get("delay_ms"):

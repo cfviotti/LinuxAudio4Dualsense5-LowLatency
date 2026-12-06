@@ -120,8 +120,8 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                     self.send_json(200, draft(payload["id"]))
                     return
                 if self.path == "/api/sweep/preview":
-                    profiles, capture = plan(payload)
-                    self.send_json(200, {"profiles": len(profiles), "capture": capture})
+                    profiles, capture, restart_each = plan(payload)
+                    self.send_json(200, {"profiles": len(profiles), "capture": capture, "restart_each": restart_each})
                     return
                 with actions:
                     status, response = self.mutate(payload)

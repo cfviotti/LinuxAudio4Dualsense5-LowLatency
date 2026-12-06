@@ -22,6 +22,10 @@ playback and mic lab has different report requirements. Profiles verify
 their mode and the settings available to it before applying. Exports
 include the full recipe and schema version.
 
+The compact sender latches FE when it starts. Its guard stops audio if
+the live control file disagrees with the latched report value. This is
+why applying a different FE in this build restarts playback.
+
 ## Keep a recipe for later
 
 In **Tuning → My recipes**, name the current draft and choose **Save draft
@@ -40,8 +44,12 @@ the recipe with an independent measurement before transferring results
 between builds.
 
 Sweeps keep their profiles in memory while the saved player profile
-remains on disk. Use the measured jack chart and interruption evidence to judge
-an experiment. Sender telemetry measures host activity and does not
+remains on disk. Choose **Restart the sender every time** to include a
+fresh sender session before every arm, including the reference. The
+default restarts only when the settings need it. Receipts record the
+choice and the sender stream observed during each arm. Use the measured
+jack chart and interruption evidence to judge an experiment.
+Sender telemetry measures host activity and does not
 establish Bluetooth delivery or jack continuity. [Recorder setup](../research/RECORDER.md)
 
 ## Watch a change while you tune

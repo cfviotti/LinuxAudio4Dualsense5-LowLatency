@@ -65,6 +65,10 @@ settings interface. The milestones below are part of the same release project.
 - Run a short sweep with a live Opus or telemetry change and a sender
   restart. Verify that only arms with stable matching readback produce
   comparison values and that the saved profile returns afterward.
+- Repeat the sweep with **Restart the sender every time**. Confirm the
+  reference starts a new stream even when its settings match the active
+  sender, each arm records a new acknowledged stream, and cancellation
+  returns playback to the saved profile.
 - During a manual capture, change a live sender setting and verify the
   window export marks the observed change without assigning it to an exact
   ADC frame. Check the unavailable readback case and verify that the sweep

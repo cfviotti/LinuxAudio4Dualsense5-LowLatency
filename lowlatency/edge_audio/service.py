@@ -132,11 +132,12 @@ class Playback:
         self.pending_reprime = None
         self.inflight_reprime = None
 
-    def report(self, status, running=None, *, ready=False, primed=False):
+    def report(self, status, running=None, *, ready=False, primed=False, sender_generation=None):
         with self.lock:
             if status != self.info["status"]:
                 self.events.append({"timestamp_ms": time.time_ns() // 1_000_000, "status": status})
-            self.info = {"status": status, "running": running, "output_ready": ready, "startup_primed": primed}
+            self.info = {"status": status, "running": running, "output_ready": ready, "startup_primed": primed,
+                         "sender_generation": sender_generation}
 
     def state(self):
         result_controller = self.controller_status()
@@ -379,23 +380,24 @@ class Playback:
                 report = report_id(recipe)
                 needs_jack = recipe["route"] == "jack" and jack is not True
                 changed = child is not None and recipe != active["settings"]
-                if changed and recipe["mode"] == active["settings"]["mode"]:
+                restart = child is not None and state["sender_generation"] != active["sender_generation"]
+                if changed and not restart and recipe["mode"] == active["settings"]["mode"]:
                     keys = {key for key, value in recipe.items() if active["settings"][key] != value}
                     if recipe["mode"] == "features" and keys <= set(BASS_FIELDS):
                         self.save_bass(recipe)
-                        active, changed = state, False
+                        changed = False
                     elif recipe["mode"] == "adjustable" and keys <= set(TUNING_FIELDS):
                         self.save_tuning(recipe)
                         if not prime.done:
                             prime.match["codec_applied"] = int(recipe["codec"] == "low_delay")
-                        active, changed = state, False
+                        changed = False
                 failed = child is not None and (
                     child.poll() is not None or now >= startup_deadline and not output_available)
-                if child and (needs_jack or changed or failed):
+                if child and (needs_jack or changed or restart or failed):
                     stop_child(child)
                     retry_at = now + (3 if failed else .25)
                     if failed:
-                        restored = not changed and self.rollback(active, last_ready)
+                        restored = not (changed or restart) and self.rollback(active, last_ready)
                         self.report("Audio output failed. Restored the last working profile." if restored else
                                     "Audio output failed to start or stopped. Retrying.")
                     child = prime = active = None
@@ -403,13 +405,15 @@ class Playback:
                 if needs_jack:
                     self.report("Waiting for headphones at the Edge jack")
                 elif child:
+                    active = state
                     prime.poll()
                     if prime.done:
                         self.process_reprime(active["settings"])
                     if output_available and prime.done and not active["trial"]:
                         last_ready = active["settings"]
                     self.report("Output available" if output_available else "Starting audio output",
-                                active["settings"], ready=output_available, primed=prime.done)
+                                active["settings"], ready=output_available, primed=prime.done,
+                                sender_generation=active["sender_generation"])
                 elif now >= retry_at:
                     if (report, (269 if report == 0x34 else 397) * 8) not in reports:
                         if self.rollback(state, last_ready):

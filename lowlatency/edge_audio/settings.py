@@ -151,6 +151,7 @@ class Settings:
         self.controller = controller if isinstance(controller, str) and MAC.fullmatch(controller) else None
         self.revision = 0
         self.trial = None
+        self.sender_generation = 0
 
     def preferred_controller(self):
         with self.lock:
@@ -171,12 +172,16 @@ class Settings:
     def desired(self):
         with self.lock:
             recipe = self.recipe if self.trial is None else self.trial
-            return {"revision": self.revision, "settings": dict(recipe), "trial": self.trial is not None}
+            return {"revision": self.revision, "settings": dict(recipe), "trial": self.trial is not None,
+                    "sender_generation": self.sender_generation}
 
-    def set_trial(self, recipe=None):
+    def set_trial(self, recipe=None, *, restart=False):
         checked = None if recipe is None else validate(recipe)
         with self.lock:
             self.trial = checked
+            if restart:
+                self.sender_generation += 1
+            return self.sender_generation
 
     def apply(self, recipe, revision):
         updated = validate(recipe)
