@@ -104,6 +104,13 @@ def normalize_profile(document):
     raise ValueError("Unrecognized saved profile format.")
 
 
+def editable(field, recipe):
+    return (recipe["mode"] in field["modes"]
+            and field.get("route", recipe["route"]) == recipe["route"]
+            and (not field.get("requires") or recipe[field["requires"]])
+            and all(recipe[key] == value for key, value in field.get("when", {}).items()))
+
+
 def validate(recipe):
     if not isinstance(recipe, dict) or recipe.keys() != DEFAULT.keys():
         raise ValueError("The profile does not contain the full settings for its format.")
@@ -120,9 +127,7 @@ def validate(recipe):
             raise ValueError(f"{label} needs an on or off value.")
         if kind == "choice" and (not isinstance(value, str) or value not in field["choices"]):
             raise ValueError(f"Choose a supported option for {label}.")
-        unavailable = (mode not in field["modes"] or field.get("route", recipe["route"]) != recipe["route"]
-                       or any(recipe.get(k) != v for k, v in field.get("when", {}).items()))
-        if unavailable and value != field["default"]:
+        if not editable(field, recipe) and value != field["default"]:
             raise ValueError(f"{label} is fixed in this playback mode or route.")
     return dict(recipe)
 

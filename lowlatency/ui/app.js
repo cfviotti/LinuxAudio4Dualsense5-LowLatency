@@ -394,7 +394,7 @@ function setupSweeps() {
 
   function available() {
     const base = sweepBase();
-    return Object.entries(options.fields).filter(([, field]) => editable(field, base));
+    return Object.entries(options.fields).filter(([id, field]) => id !== "route" && editable(field, base));
   }
 
   function valuesFor(input, field) {

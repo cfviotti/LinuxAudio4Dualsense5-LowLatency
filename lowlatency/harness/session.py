@@ -31,6 +31,10 @@ CHOICES = {"probe": ("program", "soft", "reference", "pilot", "prbs"),
 OUTPUT = "DualSense Edge headphones (BT-LL)"
 
 
+class SweepUnconfirmed(ValueError):
+    """Probe audio could not be bound to one verified sender configuration."""
+
+
 def recorder():
     home = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
     path = home / "dualsense-edge-lowlatency" / "recorder.json"
@@ -123,8 +127,9 @@ class Harness:
         self.settings = DEFAULT.copy()
         self.route = None
         self.recording_id = None
+        self.sender_at_start = None
 
-    def start(self, options, *, bluetooth_only=False):
+    def start(self, options, *, expected_profile=None):
         settings = capture_settings(options)
         endpoint = recorder()
         with self.lock:
@@ -133,11 +138,12 @@ class Harness:
             self.samples.clear()
             self.route = None
             self.recording_id = secrets.token_hex(8)
+            self.sender_at_start = None
             self.cancel.clear()
             self.settings = settings
             self.state = "starting"
             self.message = "Connecting to Windows Line In"
-            self.worker = Thread(target=self._run, args=(settings, endpoint, bluetooth_only), daemon=True)
+            self.worker = Thread(target=self._run, args=(settings, endpoint, expected_profile), daemon=True)
             self.worker.start()
 
     def stop(self):
@@ -162,6 +168,7 @@ class Harness:
             snapshot = [row.copy() for row in self.samples]
             state, message, route, settings = self.state, self.message, self.route, self.settings
             recording_id = self.recording_id
+            sender_at_start = self.sender_at_start
         try:
             recorder()
             available = True
@@ -175,13 +182,14 @@ class Harness:
         chart_rows = [{field: row[field] for field in ("t_s", "deck_ms", "edge_ms", "delay_ms", "uncertainty_ms", "edge_only")
                        if field in row} for row in snapshot[-480:]]
         return {"state": state, "message": message, "available": available, "route": route,
-                "settings": settings, "summary": summary, "samples": chart_rows, "id": recording_id}
+                "settings": settings, "summary": summary, "samples": chart_rows, "id": recording_id,
+                "sender_at_start": sender_at_start}
 
     def _set_state(self, state, message):
         with self.lock:
             self.state, self.message = state, message
 
-    def _run(self, settings, endpoint, bluetooth_only):
+    def _run(self, settings, endpoint, expected_profile):
         try:
             locks = Path(os.environ["XDG_RUNTIME_DIR"]) / "edge-paired-pcm.lock"
             with locks.open("a") as owned:
@@ -189,19 +197,21 @@ class Harness:
                     fcntl.flock(owned, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 except BlockingIOError as error:
                     raise ValueError("Another measurement has the recording rig.") from error
-                wired, output = targets(OUTPUT, bluetooth_only=bluetooth_only)
+                wired, output = targets(OUTPUT, bluetooth_only=expected_profile is not None)
                 with self.lock:
                     self.route = "Bluetooth" if output == OUTPUT else "Native USB"
                 scratch = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "dualsense-edge-lowlatency"
                 scratch.mkdir(mode=0o700, exist_ok=True)
                 with TemporaryDirectory(prefix="harness-", dir=scratch) as work:
-                    self._collect(settings, endpoint, wired, output, Path(work))
+                    self._collect(settings, endpoint, wired, output, Path(work), expected_profile)
             self._set_state("idle", "Stopped. The chart retains the results.")
+        except SweepUnconfirmed as error:
+            self._set_state("unconfirmed", str(error))
         except (OSError, ValueError, RuntimeError, EOFError, subprocess.SubprocessError) as error:
             message = "A local audio graph command failed." if isinstance(error, subprocess.SubprocessError) else str(error)
             self._set_state("error", message or "The timed capture stopped.")
 
-    def _collect(self, settings, endpoint, wired, output, work):
+    def _collect(self, settings, endpoint, wired, output, work, expected_profile):
         ssh, friendly_name = endpoint
         seconds = settings["duration_s"] + 12
         echoes, pending, spans = deque(maxlen=20), deque(maxlen=100), deque()
@@ -239,7 +249,7 @@ class Harness:
                 source.arm()
                 self._set_state("waiting", "Matching both headphone outputs")
                 self._consume(capture, converted, source, matcher, mode, settings,
-                              echoes, pending, spans, qpc_at)
+                              echoes, pending, spans, qpc_at, expected_profile)
         except InterruptedError:
             if not self.cancel.is_set():
                 raise
@@ -247,19 +257,24 @@ class Harness:
             clock_cancel.set()
             clock.join(timeout=8)
 
-    def _consume(self, capture, converted, source, matcher, mode, settings, echoes, pending, spans, qpc_at):
+    def _consume(self, capture, converted, source, matcher, mode, settings,
+                 echoes, pending, spans, qpc_at, expected_profile):
         began = time.monotonic()
         next_route = began
         waiting = bytearray()
         first = 0
         identity = None
+        confirmed = expected_profile is None
         next_sender = began
         continuity = 0
         capture_id = secrets.token_hex(8)
         timeout = 16.5 if mode == "prbs" else settings["duration_s"]
+        deadline = began + timeout
         for packet in capture:
             now = time.monotonic()
-            if self.cancel.is_set() or now - began >= timeout:
+            if self.cancel.is_set() or now >= deadline:
+                if not confirmed and not self.cancel.is_set():
+                    raise SweepUnconfirmed("The sender did not confirm this sweep profile before the capture ended.")
                 return
             if now >= next_route:
                 source.check_links()
@@ -269,6 +284,26 @@ class Harness:
                 tx = packet_snapshot(self.playback.stats)
                 marker = (tx.get("stream"), tx.get("fe"), tx.get("reprime_resumed"))
                 next_sender = now + .125
+                if expected_profile is not None:
+                    readback = self.playback.sweep_readback(tx, expected_profile)
+                    if not confirmed:
+                        if readback is None and now - began >= 6:
+                            raise SweepUnconfirmed("The sender did not confirm this profile after six seconds of probe audio.")
+                        if readback is not None:
+                            confirmed = True
+                            identity = marker
+                            if mode != "prbs":
+                                deadline = now + timeout
+                            with self.lock:
+                                self.sender_at_start = readback
+                            converted.push(packet)
+                            continue
+                    elif readback is None or marker != identity:
+                        raise SweepUnconfirmed("Sender readback changed during this arm.")
+            if not confirmed:
+                self._set_state("waiting", "Waiting for sender settings and start-up re-prime")
+                converted.push(packet)
+                continue
             gap = bool(packet.first_frame and packet.flags & 1)
             if gap or (identity is not None and marker != identity):
                 matcher.reset_tracking()
@@ -310,3 +345,5 @@ class Harness:
                     with self.lock:
                         extend_sample(sample, start, matcher.window, qpc_at, source, current_echoes,
                                       matcher.linear_frames or PERIOD)
+        if expected_profile is not None and not self.cancel.is_set():
+            raise ValueError("The recorder ended before the confirmed sweep window completed.")

@@ -69,12 +69,18 @@ settings under longer matched conditions before drawing reliability
 conclusions. The reference profile is first. Each candidate temporarily
 changes the running recipe while preserving the saved player profile.
 Sweeps use the Bluetooth headphone sink as the explicit destination.
-The Harness page displays the current comparison as it runs.
+Each arm plays the probe to start the sender, then waits for fresh
+settings readback and a completed re-prime. The receipt records the
+readback used at the start of scoring. If a sender never confirms its
+settings or the readback changes mid-arm, the sweep records the reason
+without comparing its timing. The Harness page displays the current arm.
 
 The sweep retains complete per-arm recipes and aggregate measurements
 under `~/.local/state/dualsense-edge-lowlatency/sweeps/`, or the
 equivalent under `XDG_STATE_HOME`. Its recent table shows up to 50 arms
 from the latest run and reloads them when the service restarts.
 An unavailable or partly matched arm should be interpreted with its
-measurement coverage. The short-screen counts and p90 do not establish
-endurance. The recorded history remains after a service restart.
+measurement coverage. Use the short-screen counts and p90 to select
+candidates for endurance runs. Sender readback verifies the requested
+configuration on the host. The paired Line In capture measures the
+electrical output.

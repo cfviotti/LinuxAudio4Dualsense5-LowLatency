@@ -31,6 +31,8 @@ def plan(request):
     if (not isinstance(axes, dict) or not axes or axes.keys() - FIELDS.keys()
             or any(not isinstance(values, list) or not values for values in axes.values())):
         raise ValueError("Provide one or more settings with a list of candidate values.")
+    if "route" in axes:
+        raise ValueError("Sweeps use the Bluetooth headphone route throughout.")
     points = [base]
     combinations = 1
     for values in axes.values():
@@ -140,12 +142,17 @@ class Sweep:
             return {"state": "not_ready", "message": "The sender did not expose this profile's headphone output."}
         if self.cancel.is_set():
             return {"state": "cancelled"}
-        self.harness.start(options, bluetooth_only=True)
+        self.harness.start(options, expected_profile=profile)
         while not self.harness.wait(.2):
             if self.cancel.is_set():
                 self.harness.stop()
         result = self.harness.status()
-        return {key: result[key] for key in ("id", "state", "message", "summary", "route")}
+        receipt = {key: result[key] for key in ("id", "state", "message", "route", "sender_at_start")}
+        if self.cancel.is_set():
+            receipt.update(state="cancelled", message="Cancelled before the sweep arm finished.")
+        elif result["state"] == "idle":
+            receipt["summary"] = result["summary"]
+        return receipt
 
     def _run(self, profiles, options):
         all_rows = []

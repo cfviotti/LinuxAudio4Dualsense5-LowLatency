@@ -37,6 +37,9 @@ settings interface. The milestones below are part of the same release project.
 - Check live readback in multiple browser windows, reconnects, mode changes,
   invalid imports, and an unsuccessful apply. Check keyboard, touch and
   controller navigation at Deck and desktop widths.
+- Run a short sweep with a live Opus or telemetry change and a sender
+  restart. Verify that only arms with stable matching readback produce
+  comparison values and that the saved profile returns afterward.
 - Compare latency and continuity on a shared capture clock with the final
   package's ordinary Bluetooth scan policy, using representative local and
   streamed game transitions. Report both absolute readings and paired delay

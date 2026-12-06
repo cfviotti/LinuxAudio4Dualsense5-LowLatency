@@ -17,7 +17,7 @@ import zlib
 from descriptor import report_shapes
 from device import connected_devices, known_competing_writer, sinks, stop_child
 from sender_state import StartupPrime, atomic_write, packet_snapshot
-from settings import BASS_FIELDS, FEATURES, MODES, TUNING_FIELDS, RevisionMismatch, Settings, report_id
+from settings import BASS_FIELDS, FEATURES, FIELDS, MODES, TUNING_FIELDS, RevisionMismatch, Settings, editable, report_id
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -191,6 +191,30 @@ class Playback:
                 self.config.select_controller(address)
                 return
         raise ValueError("That DualSense Edge is no longer available. Choose a connected controller.")
+
+    def sweep_readback(self, packet, recipe):
+        stamp = packet.get("sample_ms")
+        if (type(stamp) is not int or not 0 <= time.monotonic_ns() // 1_000_000 - stamp <= 2500
+                or not self.reprime_available(packet)):
+            return None
+        with self.lock:
+            ready = (self.info["startup_primed"] and self.info["output_ready"]
+                     and self.info["running"] == recipe)
+        if not ready:
+            return None
+        fixed = {"block_observed": 512, "block_requested": 512,
+                 "headset_report_id": report_id(recipe), "fe": recipe["fe"],
+                 "codec_applied": int(recipe["codec"] == "low_delay")}
+        if any(packet.get(key) != value for key, value in fixed.items()):
+            return None
+        actual = confirmed_settings(packet)
+        for key, field in FIELDS.items():
+            if not editable(field, recipe) or key == "gain" and recipe["mode"] == "features":
+                continue
+            if actual.get(key) != recipe[key]:
+                return None
+        return {"settings": actual, "frames": packet["block_observed"], "report_id": packet["headset_report_id"],
+                "reprime_completed": packet["reprime_resumed"]}
 
     def wanted_controller(self, *, refresh=False):
         preferred = self.config.preferred_controller()
