@@ -9,10 +9,10 @@ import re
 import shutil
 import subprocess
 import tarfile
+from tempfile import TemporaryDirectory
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "lowlatency"
 NAME = "dualsense-edge-lowlatency"
 BINARIES = ("sender-bin", "sender-adjustable", "sender-optional", "continuous-probe")
 SOURCE_TREES = {
@@ -24,21 +24,40 @@ SOURCE_TREES = {
     "lowlatency/radio": "radio",
     "lowlatency/sender": "lowlatency/sender",
 }
+ROOT_FILES = {
+    "LICENSE": "LICENSE",
+    "README.md": "README.md",
+    "lowlatency/install.py": "install.py",
+    f"lowlatency/{NAME}.service": f"{NAME}.service",
+}
 
 
-def copy_tracked_sources(payload):
-    output = subprocess.check_output(["git", "ls-files", "-z", "--", *SOURCE_TREES], cwd=ROOT)
-    for name in filter(None, output.decode("utf-8").split("\0")):
-        source = Path(name)
-        tree = next(parent for parent in SOURCE_TREES if source.is_relative_to(parent))
-        if tree == "lowlatency/harness" and (source.suffix == ".c" or source.name == "Makefile"):
-            continue
-        file = ROOT / source
-        if file.is_symlink() or not file.is_file():
-            raise ValueError(f"Package source is not an ordinary file: {name}.")
-        destination = payload / SOURCE_TREES[tree] / source.relative_to(tree)
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(file, destination)
+def snapshot(revision, destination, *, env=None):
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("The source revision must be a full Git commit ID.")
+    subprocess.run(["git", "archive", "--format=tar", "-o", str(destination), revision],
+                   cwd=ROOT, env=env, check=True)
+
+
+def copy_tracked_sources(payload, source_archive):
+    with tarfile.open(source_archive, mode="r:") as source:
+        for item in source:
+            path = Path(item.name)
+            tree = next((parent for parent in SOURCE_TREES if path.is_relative_to(parent)), None)
+            relative = ROOT_FILES.get(item.name)
+            if tree is not None:
+                if tree == "lowlatency/harness" and (path.suffix == ".c" or path.name == "Makefile"):
+                    continue
+                relative = Path(SOURCE_TREES[tree]) / path.relative_to(tree)
+            if relative is None or item.isdir():
+                continue
+            if not item.isfile() or path.is_absolute() or ".." in path.parts:
+                raise ValueError(f"Package source needs an ordinary committed file: {item.name}.")
+            destination = payload / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            with source.extractfile(item) as original, destination.open("xb") as copy:
+                shutil.copyfileobj(original, copy)
+            destination.chmod(0o755 if item.mode & 0o111 else 0o644)
 
 
 def write_archive(payload, path, epoch):
@@ -60,9 +79,7 @@ def write_archive(payload, path, epoch):
                     archive.addfile(info)
 
 
-def package(build, staging, revision, *, epoch=0, build_receipt=None):
-    if revision is not None and not re.fullmatch(r"[0-9a-f]{40}", revision):
-        raise ValueError("The source revision must be a full Git commit ID.")
+def package(build, staging, revision, *, source_archive, epoch=0, build_receipt=None):
     if not 0 <= epoch < 2 ** 32:
         raise ValueError("The archive timestamp is outside the gzip range.")
     for name in BINARIES:
@@ -77,12 +94,8 @@ def package(build, staging, revision, *, epoch=0, build_receipt=None):
     (payload / "bin").mkdir()
     for filename in BINARIES:
         shutil.copy2(build / filename, payload / "bin" / filename)
-    copy_tracked_sources(payload)
-    shutil.copy2(ROOT / "research/methods/waveform.py", payload / "harness")
-    shutil.copy2(SOURCE / "install.py", payload)
-    shutil.copy2(SOURCE / (NAME + ".service"), payload)
-    shutil.copy2(ROOT / "LICENSE", payload)
-    shutil.copy2(ROOT / "README.md", payload)
+    copy_tracked_sources(payload, source_archive)
+    shutil.copy2(payload / "research/methods/waveform.py", payload / "harness")
     if build_receipt is not None:
         (payload / "BUILD.json").write_text(json.dumps(build_receipt, indent=2, sort_keys=True) + "\n")
     hashes = {item.relative_to(payload).as_posix(): sha256(item.read_bytes()).hexdigest()
@@ -99,7 +112,13 @@ if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("build", type=Path)
     parser.add_argument("staging", type=Path, help="new disk-backed output directory")
-    parser.add_argument("--revision", help="Git commit ID of the source used for the build")
+    parser.add_argument("--revision", help="full Git commit ID of the source used for the build (default: HEAD)")
     parser.add_argument("--source-date-epoch", type=int, default=0, help="fixed timestamp in the archive")
     args = parser.parse_args()
-    package(args.build, args.staging, args.revision, epoch=args.source_date_epoch)
+    revision = args.revision or subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    scratch = ROOT / "dist"
+    scratch.mkdir(exist_ok=True)
+    with TemporaryDirectory(prefix=".package-source-", dir=scratch) as directory:
+        source_archive = Path(directory) / "source.tar"
+        snapshot(revision, source_archive)
+        package(args.build, args.staging, revision, source_archive=source_archive, epoch=args.source_date_epoch)

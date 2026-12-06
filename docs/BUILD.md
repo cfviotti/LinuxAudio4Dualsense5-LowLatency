@@ -1,7 +1,7 @@
 # Build the Steam Deck release
 
 Use a clean x86-64 Linux checkout of the commit you intend to package.
-The build uses Python 3, GCC, Make, pkg-config, binutils, and the
+The build uses Python 3.12 or later, Git, GCC, Make, pkg-config, binutils, and the
 PipeWire, Opus, and zlib development headers. The GitHub workflow
 installs these on Ubuntu 24.04 and runs the same command as a local build.
 
@@ -11,13 +11,14 @@ python3 -B lowlatency/build_release.py dist/package
 
 The command compiles the reference FE24 sender, the two lab senders,
 and the native probe. It writes an archive and its SHA-256 checksum.
-Run it with a fresh destination for each build. The source and research
-files in the download come from the tracked release tree.
+Run it with a fresh destination for each build. The command snapshots
+the Git commit once, compiles from that snapshot and puts source and
+research files from the same snapshot in the download.
 
 | Release file | What it records |
 |---|---|
 | `MANIFEST.json` | Source commit, commit timestamp, and SHA-256 for every payload file. |
-| `BUILD.json` | Compiler version and target, pkg-config dependency versions, Make targets, and the libraries and GLIBC symbol versions recorded in each ELF. |
+| `BUILD.json` | Git source tree ID, compiler version and target, pkg-config dependency versions, Make targets, and the libraries and GLIBC symbol versions recorded in each ELF. |
 | `dualsense-edge-lowlatency.service` | The exact systemd unit that belongs to this package. The installer preserves the earlier unit when it rolls back. |
 | `dualsense-edge-lowlatency-x86_64.tar.gz.sha256` | Checksum of the entire downloadable archive. |
 
