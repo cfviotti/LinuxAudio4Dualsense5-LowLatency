@@ -8,7 +8,8 @@ import secrets
 from threading import Lock
 
 from historical_catalog import catalog, draft
-from settings import DEFAULT, FIELDS, FIXED, MODES, RevisionMismatch, normalize_profile
+from profile_library import ProfileLibrary, preview
+from settings import DEFAULT, FIELDS, FIXED, MODES, RevisionMismatch
 
 
 UI = Path(__file__).resolve().parents[1] / "ui"
@@ -27,6 +28,7 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
 
     token = secrets.token_urlsafe(24)
     actions = Lock()
+    library = ProfileLibrary(config.path.with_name("profiles.json"), UI.parent)
 
     class Handler(BaseHTTPRequestHandler):
         def send_data(self, status, data, content_type):
@@ -55,6 +57,13 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                     self.send_json(200, catalog())
                 except (OSError, ValueError):
                     self.send_json(503, {"error": "The archived profile catalog is unavailable."})
+            elif self.path == "/api/presets":
+                try:
+                    self.send_json(200, library.read())
+                except ValueError as error:
+                    self.send_json(503, {"error": str(error)})
+                except OSError:
+                    self.send_json(503, {"error": "The saved recipe library is unavailable."})
             elif self.path == "/api/options":
                 self.send_json(200, {"default": DEFAULT, "fields": FIELDS, "fixed": FIXED,
                                      "modes": {key: value["name"] for key, value in MODES.items()},
@@ -89,7 +98,8 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                 return
             if self.path not in ("/api/profile", "/api/preview", "/api/harness/start", "/api/harness/stop",
                                  "/api/sweep/preview", "/api/sweep/start", "/api/sweep/stop", "/api/reprime",
-                                 "/api/controller", "/api/radio/classic-scan", "/api/packets/mark", "/api/catalog/draft"):
+                                 "/api/controller", "/api/radio/classic-scan", "/api/packets/mark", "/api/catalog/draft",
+                                 "/api/presets/save", "/api/presets/remove"):
                 self.send_error(404)
                 return
             try:
@@ -98,7 +108,7 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                     raise ValueError("Expected a small JSON profile.")
                 payload = json.loads(self.rfile.read(size))
                 if self.path == "/api/preview":
-                    self.send_json(200, {"settings": normalize_profile(payload)})
+                    self.send_json(200, preview(payload, library))
                     return
                 if self.path == "/api/catalog/draft":
                     if not isinstance(payload, dict) or payload.keys() != {"id"} or not isinstance(payload["id"], str):
@@ -122,6 +132,8 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
 
         def mutate(self, payload):
             path = self.path
+            if path in ("/api/presets/save", "/api/presets/remove"):
+                return 200, library.change(path.rsplit("/", 1)[-1], payload)
             if path.endswith("/stop") and payload != {}:
                 raise ValueError("The stop action takes an empty object.")
             if path == "/api/packets/mark":

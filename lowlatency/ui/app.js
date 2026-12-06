@@ -750,6 +750,135 @@ async function apply(recipe, revision = editingRevision) {
   }
 }
 
+function loadDraft(recipe) {
+  editingRevision = snapshot.revision;
+  fill(recipe);
+  const mode = el("mode");
+  mode.scrollIntoView({ block: "center" });
+  mode.focus({ preventScroll: true });
+}
+
+function previewMessage(result) {
+  const changes = [];
+  if (result.added_fields.length) {
+    changes.push("Added current defaults for " + result.added_fields.map((id) => options.fields[id]?.label || id).join(", ") + ".");
+  }
+  if (result.package_changed) changes.push("This recipe was saved with a different sender build.");
+  changes.push("Review the draft, then apply it to use it.");
+  return changes.join(" ");
+}
+
+function setupRecipeLibrary() {
+  const select = el("personal-recipe");
+  const name = el("personal-name");
+  const status = el("personal-status");
+  const details = el("personal-details");
+  let library;
+  let busy = false;
+  const selected = () => library?.profiles.find((row) => row.id === select.value);
+
+  function show() {
+    const row = selected();
+    select.disabled = busy || !library?.profiles.length;
+    name.disabled = busy || !library;
+    el("personal-save").disabled = busy || !library;
+    for (const id of ["personal-load", "personal-export", "personal-remove", "personal-replace"]) {
+      el(id).disabled = busy || !row;
+    }
+    details.hidden = !row;
+    if (row) {
+      const revision = row.package?.source_revision;
+      details.textContent = label(row.settings) + (revision ? " · Saved with " + revision.slice(0, 8) : "");
+      details.title = row.package?.executable_sha256 || "";
+    }
+  }
+
+  function render(value, key = select.value) {
+    library = value;
+    select.replaceChildren(new Option("Choose a recipe", ""), ...value.profiles.map((row) => new Option(row.name, row.id)));
+    select.value = value.profiles.some((row) => row.id === key) ? key : "";
+    show();
+  }
+
+  async function change(action, payload, message) {
+    busy = true;
+    show();
+    try {
+      const data = await post("/api/presets/" + action, { ...payload, revision: library.revision });
+      render(data, data.saved_id || "");
+      name.value = selected()?.name || "";
+      status.textContent = message;
+    } catch (error) {
+      status.textContent = error.message;
+      try {
+        render(await request("/api/presets"));
+      } catch {
+        library = undefined;
+      }
+    } finally {
+      busy = false;
+      show();
+    }
+  }
+
+  select.addEventListener("change", () => {
+    name.value = selected()?.name || "";
+    status.textContent = "";
+    show();
+  });
+  el("personal-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (busy || !library) return;
+    const replace = event.submitter?.id === "personal-replace";
+    const payload = { name: name.value, settings: formRecipe() };
+    if (replace) payload.id = select.value;
+    change("save", payload, replace ? "Saved recipe updated." : "Draft saved in My recipes.");
+  });
+  el("personal-load").addEventListener("click", async () => {
+    const row = selected();
+    if (!row || busy) return;
+    busy = true;
+    show();
+    try {
+      const result = await post("/api/preview", row);
+      loadDraft(result.settings);
+      el("notice").textContent = previewMessage(result);
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      busy = false;
+      show();
+    }
+  });
+  el("personal-export").addEventListener("click", () => {
+    const row = selected();
+    if (!row) return;
+    const { name, schema, settings, target, package: provenance, base, overrides } = row;
+    saveJson("edge-audio-recipe.json", { name, schema, settings, target, package: provenance, base, overrides });
+  });
+  el("personal-remove").addEventListener("click", () => {
+    const row = selected();
+    if (row && !busy && window.confirm("Remove “" + row.name + "” from My recipes?")) {
+      change("remove", { id: row.id }, "Recipe removed from My recipes.");
+    }
+  });
+  async function refreshRecipes() {
+    if (busy || el("tuning").hidden) return;
+    const before = library?.revision;
+    try {
+      const latest = await request("/api/presets");
+      if (busy || before !== library?.revision || latest.revision === before) return;
+      const wasLoaded = Boolean(library);
+      render(latest);
+      if (!wasLoaded) status.textContent = latest.profiles.length ? "" : "Save a tuning draft to start your collection.";
+    } catch (error) {
+      if (!busy) status.textContent = error.message;
+    }
+  }
+  window.addEventListener("hashchange", refreshRecipes);
+  refreshRecipes();
+}
+
 async function setupHistoricalProfiles() {
   const select = el("historical-profile");
   const button = el("historical-draft");
@@ -783,11 +912,7 @@ async function setupHistoricalProfiles() {
       let message;
       try {
         const value = await post("/api/catalog/draft", { id: select.value });
-        editingRevision = snapshot.revision;
-        fill(value.settings);
-        const mode = el("mode");
-        mode.scrollIntoView({ block: "center" });
-        mode.focus({ preventScroll: true });
+        loadDraft(value.settings);
         message = "Recipe loaded into the editor. Apply changes to use it.";
       } catch (error) {
         message = error.message;
@@ -859,6 +984,7 @@ async function init() {
   }));
   list(el("fixed"), options.fixed);
   await refresh();
+  setupRecipeLibrary();
   setupHistoricalProfiles();
   setupSweeps();
   el("export-sweep").addEventListener("click", async () => {
@@ -943,9 +1069,8 @@ async function init() {
         headers: { "Content-Type": "application/json", "X-Edge-Control": options.token },
         body: await file.text(),
       });
-      editingRevision = snapshot.revision;
-      fill(imported.settings);
-      el("notice").textContent = "Profile loaded for review. Apply changes to save it.";
+      loadDraft(imported.settings);
+      el("notice").textContent = previewMessage(imported);
     } catch (error) {
       el("notice").textContent = error.message;
     } finally {

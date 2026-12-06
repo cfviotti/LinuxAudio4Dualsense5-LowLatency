@@ -89,6 +89,26 @@
           </div>
         </article>
         <article class="card event-card">
+          <h2>My recipes</h2>
+          <label for="personal-recipe">Saved recipe</label>
+          <select id="personal-recipe" disabled></select>
+          <p id="personal-details" class="muted" hidden></p>
+          <div class="actions profile-files">
+            <button id="personal-load" class="secondary" type="button" disabled>Load into editor</button>
+            <button id="personal-export" class="secondary" type="button" disabled>Export recipe</button>
+            <button id="personal-remove" class="secondary" type="button" disabled>Remove recipe</button>
+          </div>
+          <form id="personal-form">
+            <label for="personal-name">Recipe name</label>
+            <input id="personal-name" type="text" maxlength="48" required disabled>
+            <div class="actions profile-files">
+              <button id="personal-save" class="secondary" type="submit" disabled>Save draft as new</button>
+              <button id="personal-replace" class="secondary" type="submit" disabled>Replace with current draft</button>
+            </div>
+          </form>
+          <p id="personal-status" class="muted" role="status">Reading saved recipes</p>
+        </article>
+        <article class="card event-card">
           <h2>Historical profiles</h2>
           <label for="historical-profile">Archived picker profile</label>
           <select id="historical-profile" disabled></select>

@@ -37,8 +37,8 @@ Use `python3 -B install.py status` to inspect the service. Run
 `python3 -B install.py update` from a new extracted package.
 Run `python3 -B install.py rollback` to select the last installed
 version, or `python3 -B install.py uninstall` to remove the program.
-The saved profile in the SteamOS user's configuration directory
-remains available for reinstall. During an update the installer waits
+The active profile and **My recipes** are kept in the SteamOS user's
+configuration directory for reinstall. During an update the installer waits
 for the new control panel to start. If startup fails, it restores the
 previous package and its systemd unit. Playback checks still need a
 connected Edge and headset. [Build details](BUILD.md)

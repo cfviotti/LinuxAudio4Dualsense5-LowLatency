@@ -22,9 +22,25 @@ playback and mic lab has different report requirements. Profiles verify
 their mode and the settings available to it before applying. Exports
 include the full recipe and schema version.
 
-**Restore tested FE24** selects the exact reference recipe. Sweeps keep
-their profiles in memory while the saved player profile remains on
-disk. Use the measured jack chart and interruption evidence to judge
+## Keep a recipe for later
+
+In **Tuning → My recipes**, name the current draft and choose **Save draft
+as new**. **Load into editor** opens it for review. Use **Apply changes** to
+activate it. To update a saved entry, select it, review the editor, then
+choose **Replace with current draft**. Remove applies to the named entry in
+the library. Use **Restore tested FE24** when you want to apply the full
+reference recipe.
+
+**Export recipe** includes the name, a resolved recipe, the settings schema,
+the overrides relative to that version's defaults, and the sender build
+identified by the package at save time. You can open the file on another
+Deck with **Open profile**. The editor reports defaults added by migration
+and a different sender build when both package hashes are available. Use
+the recipe with an independent measurement before transferring results
+between builds.
+
+Sweeps keep their profiles in memory while the saved player profile
+remains on disk. Use the measured jack chart and interruption evidence to judge
 an experiment. Sender telemetry measures host activity and does not
 establish Bluetooth delivery or jack continuity. [Recorder setup](../research/RECORDER.md)
 

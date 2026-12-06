@@ -48,6 +48,10 @@ settings interface. The milestones below are part of the same release project.
 - Review the historical catalog in Tuning. Check that copying a compact
   recipe changes only the draft, that unsupported historical engines stay
   read-only, and that the sealed FE24 recipe remains available directly.
+- Save, load, replace, export and remove a named recipe. Check duplicate
+  names and stale edits from a second browser. Confirm that **Apply changes**
+  controls activation. Reinstall and check retention, then import an old
+  export and one from a different build and inspect the editor's notices.
 - While tuning, compare the packet chart with fresh telemetry at different
   browser and sender intervals. Check missed windows, a stopped stream,
   reconnect, a service restart and export. Confirm a listening marker
