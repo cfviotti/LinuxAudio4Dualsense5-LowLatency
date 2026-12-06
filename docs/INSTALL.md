@@ -42,3 +42,8 @@ measured audio and its outgoing vibration signal. Physical motor movement
 needs its own check. In an earlier mic trial Steam disconnected the controller,
 so microphone compatibility remains open. Restore the tested profile to go
 back to the qualified headphone configuration.
+
+The Harness page starts a two-channel analog measurement when a Windows
+recorder has been configured. Native USB and Bluetooth headphone routes can
+both be measured. Setup details are in the research recorder guide in the
+source checkout.

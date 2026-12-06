@@ -5,17 +5,17 @@ settings interface. The milestones below are part of the same release project.
 
 ## Complete the package and archive
 
-- Wire the lab controls for speaker, bass vibration, microphone, LEDs and
-  spectrum to the optional sender. Preserve checked startup and teardown.
-  Expose capability constraints and keep ordinary game rumble independent.
+- Review the staged lab controls for speaker, bass vibration, microphone,
+  LEDs and spectrum. Check startup, teardown, capability constraints and
+  ordinary game-rumble behavior.
 - Inventory supported settings and add the remaining independently editable
   packet, scheduling and audio controls. Use one schema for the UI, API and
   sweeps. Preserve the measured reference and safe recovery.
-- Port the Windows recorder, clock alignment and chart, including native USB
-  routing, scored cuts, packet timing, bounded event history and sweeps.
-  Replace machine-specific aliases, paths and dependencies with explicit
-  configuration. Keep these tools available independently of the player
-  install. Confirm that game tests restore the exact starting mute state.
+- Complete the capture workflow around the staged Windows recorder, clock
+  alignment, USB/BT route selection and three-series chart. Add calibrated
+  recorder variants, retained run metadata, physical interruption scoring
+  and automated sweeps. Confirm that any game tests restore the exact
+  starting mute state.
 - Inventory all experiments and review their public evidence and license
   boundaries. Add wiring illustrations, methods, build recipes, dead ends
   and references. Keep raw examples small, distinct and replayable.
