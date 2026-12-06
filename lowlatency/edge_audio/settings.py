@@ -102,14 +102,27 @@ class Settings:
         else:
             self.recipe = dict(DEFAULT)
         self.revision = 0
+        self.trial = None
 
     def read(self):
         with self.lock:
             return {"schema": SCHEMA, "revision": self.revision, "settings": dict(self.recipe)}
 
+    def desired(self):
+        with self.lock:
+            recipe = self.recipe if self.trial is None else self.trial
+            return {"revision": self.revision, "settings": dict(recipe), "trial": self.trial is not None}
+
+    def set_trial(self, recipe=None):
+        checked = None if recipe is None else validate(recipe)
+        with self.lock:
+            self.trial = checked
+
     def apply(self, recipe, revision):
         updated = validate(recipe)
         with self.lock:
+            if self.trial is not None:
+                raise RevisionMismatch("Stop the sweep before changing the saved profile.")
             if type(revision) is not int or revision != self.revision:
                 raise RevisionMismatch("The profile changed in another session. Reload its saved values.")
             if updated == self.recipe:

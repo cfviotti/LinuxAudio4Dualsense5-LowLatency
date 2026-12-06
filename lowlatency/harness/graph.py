@@ -58,14 +58,14 @@ def stop(proc):
         proc.wait(timeout=1)
 
 
-def targets(bluetooth_sink):
+def targets(bluetooth_sink, *, bluetooth_only=False):
     sinks = json.loads(command("pactl", "-f", "json", "list", "sinks"))
     candidates = [sink["name"] for sink in sinks if DECK_JACK.fullmatch(sink.get("name", ""))
                   and any(port.get("name") == sink.get("active_port") and port.get("availability") == "available"
                           for port in sink.get("ports", ()))]
     if len(candidates) != 1:
         raise ValueError("Connect the Deck branch to the Deck headphone jack.")
-    output = command("pactl", "get-default-sink")
+    output = bluetooth_sink if bluetooth_only else command("pactl", "get-default-sink")
     if output != bluetooth_sink and not output.startswith(USB_EDGE):
         raise ValueError("Select the Edge headphone output in SteamOS before starting the probe.")
     if output not in {sink["name"] for sink in sinks}:

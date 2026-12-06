@@ -155,7 +155,7 @@ class Playback:
         return child, prime
 
     def rollback(self, failed, previous):
-        if previous is None or failed["settings"] == previous:
+        if failed["trial"] or previous is None or failed["settings"] == previous:
             return False
         try:
             self.config.apply(previous, failed["revision"])
@@ -187,7 +187,7 @@ class Playback:
                 observed = read_jack(reader)
                 if observed is not None:
                     jack = observed
-                state = self.config.read()
+                state = self.config.desired()
                 recipe = state["settings"]
                 report = report_id(recipe)
                 needs_jack = recipe["route"] == "jack" and jack is not True
@@ -214,7 +214,7 @@ class Playback:
                     self.report("Waiting for headphones at the Edge jack")
                 elif child:
                     prime.poll()
-                    if output_available and prime.done:
+                    if output_available and prime.done and not active["trial"]:
                         last_ready = active["settings"]
                     self.report("Output available" if output_available else "Starting audio output",
                                 active["settings"], ready=output_available)
@@ -278,6 +278,7 @@ def main():
     # Only the release bundle includes the recorder together with its probe helper.
     sys.path.insert(0, str(ROOT / "harness"))
     from session import Harness
+    from sweep import Sweep
 
     os.umask(0o077)
     runtime = Path(os.environ["XDG_RUNTIME_DIR"]) / "dualsense-edge-lowlatency"
@@ -285,14 +286,16 @@ def main():
     config = Settings()
     playback = Playback(config, runtime)
     harness = Harness(playback)
+    sweep = Sweep(config, playback, harness)
     worker = threading.Thread(target=playback.run, daemon=True)
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: playback.stop.set())
     worker.start()
     try:
-        serve(config, playback, harness)
+        serve(config, playback, harness, sweep)
     finally:
         playback.stop.set()
+        sweep.close()
         harness.close()
         worker.join(timeout=25)
 

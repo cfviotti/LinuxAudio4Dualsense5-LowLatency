@@ -1,0 +1,155 @@
+"""Measure temporary playback profiles through the same two-jack harness."""
+
+from collections import deque
+from datetime import datetime, timezone
+from itertools import product
+import json
+import os
+from pathlib import Path
+import secrets
+import threading
+import time
+
+from sender_state import atomic_write
+from session import capture_settings, recorder
+from settings import FIELDS, validate
+
+
+MAX_ARMS = 256
+VISIBLE_RESULTS = 50
+
+
+def plan(request):
+    if not isinstance(request, dict) or request.keys() != {"base", "axes", "capture"}:
+        raise ValueError("Provide one base profile, sweep axes and capture settings.")
+    base = validate(request["base"])
+    if base["route"] != "jack":
+        raise ValueError("This measurement requires the Edge headphone route.")
+    capture = capture_settings(request["capture"])
+    axes = request["axes"]
+    if (not isinstance(axes, dict) or not axes or axes.keys() - FIELDS.keys()
+            or any(not isinstance(values, list) or not values for values in axes.values())):
+        raise ValueError("Provide one or more settings with a list of candidate values.")
+    points = [base]
+    combinations = 1
+    for values in axes.values():
+        combinations *= len(values)
+        if combinations > MAX_ARMS:
+            raise ValueError(f"Reduce the number of combinations to {MAX_ARMS} or fewer.")
+    for values in product(*axes.values()):
+        recipe = validate(base | dict(zip(axes, values)))
+        if recipe not in points:
+            points.append(recipe)
+    if len(points) > MAX_ARMS:
+        raise ValueError(f"Include the reference within the limit of {MAX_ARMS} comparisons.")
+    return points, capture
+
+
+class Sweep:
+    def __init__(self, settings, playback, harness):
+        self.settings = settings
+        self.playback = playback
+        self.harness = harness
+        self.lock = threading.Lock()
+        self.cancel = threading.Event()
+        self.worker = None
+        self.total = 0
+        self.index = 0
+        self.run = None
+        self.recent = deque(maxlen=VISIBLE_RESULTS)
+        self.message = "Ready for a profile sweep"
+        base = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+        self.out = base / "dualsense-edge-lowlatency" / "sweeps"
+
+    def active(self):
+        with self.lock:
+            return self.worker is not None and self.worker.is_alive()
+
+    def start(self, request):
+        profiles, measure = plan(request)
+        recorder()
+        if not self.harness.wait(0):
+            raise ValueError("Stop the current measurement before starting the sweep.")
+        with self.lock:
+            if self.worker and self.worker.is_alive():
+                raise ValueError("The sweep is already running.")
+            self.out.mkdir(mode=0o700, parents=True, exist_ok=True)
+            self.cancel.clear()
+            self.recent.clear()
+            self.total = len(profiles)
+            self.index = 0
+            self.run = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(4)
+            self.message = "Starting the sweep"
+            self.worker = threading.Thread(target=self._run, args=(profiles, measure), daemon=True)
+            self.worker.start()
+
+    def stop(self):
+        self.cancel.set()
+        self.harness.stop()
+
+    def close(self):
+        if self.active():
+            self.stop()
+            self.worker.join(timeout=28)
+
+    def status(self):
+        with self.lock:
+            return {"active": bool(self.worker and self.worker.is_alive()), "run": self.run,
+                    "message": self.message, "index": self.index, "total": self.total,
+                    "recent": list(reversed(self.recent))}
+
+    def _ready(self, profile):
+        deadline = time.monotonic() + 15
+        while not self.cancel.is_set() and time.monotonic() < deadline:
+            with self.playback.lock:
+                playback = self.playback.info
+            if playback["output_ready"] and playback["running"] == profile:
+                return True
+            self.cancel.wait(.2)
+        return False
+
+    def _measure(self, profile, options):
+        self.settings.set_trial(profile)
+        if not self._ready(profile):
+            return {"state": "not_ready", "message": "The sender did not expose this profile's headphone output."}
+        if self.cancel.is_set():
+            return {"state": "cancelled"}
+        self.harness.start(options, bluetooth_only=True)
+        while not self.harness.wait(.2):
+            if self.cancel.is_set():
+                self.harness.stop()
+        result = self.harness.status()
+        return {key: result[key] for key in ("id", "state", "message", "summary", "route")}
+
+    def _run(self, profiles, options):
+        all_rows = []
+        message = "Sweep finished. Returning to the saved profile."
+        path = self.out / (self.run + ".json")
+        try:
+            for index, profile in enumerate(profiles, 1):
+                if self.cancel.is_set():
+                    break
+                with self.lock:
+                    self.index = index
+                    self.message = f"Measuring profile {index} of {len(profiles)}"
+                try:
+                    result = self._measure(profile, options)
+                except (OSError, ValueError) as error:
+                    result = {"state": "error", "message": str(error)}
+                changes = {key: value for key, value in profile.items() if profiles[0][key] != value}
+                row = {"number": index, "profile": profile, "changes": changes, "capture": result}
+                all_rows.append(row)
+                atomic_write(path, json.dumps({"capture_settings": options, "arms": all_rows}, indent=2) + "\n")
+                with self.lock:
+                    self.recent.append(row)
+                if result["state"] == "error":
+                    message = "Sweep stopped after a capture error. Returning to the saved profile."
+                    break
+            if self.cancel.is_set():
+                message = "Sweep cancelled. Returning to the saved profile."
+        except OSError:
+            message = "Could not save the sweep results. Returning to the saved profile."
+        finally:
+            self.settings.set_trial()
+            with self.lock:
+                self.message = message

@@ -68,3 +68,21 @@ details { margin-bottom: .9rem; }
 .edge-line { color: #f4ac7e; }
 .delta-line { color: var(--accent); }
 #latency-plot { display: block; width: 100%; height: clamp(14rem, 40vw, 21rem); }
+nav { overflow-x: auto; white-space: nowrap; scrollbar-width: thin; }
+textarea {
+  width: 100%;
+  padding: .65rem;
+  min-height: 6rem;
+  resize: vertical;
+  color: inherit;
+  background: #141910;
+  border: 1px solid #657259;
+  border-radius: .4rem;
+  font: .95rem/1.5 ui-monospace, monospace;
+}
+.table-scroll { overflow: auto; max-height: 25rem; }
+.table-scroll table { border-collapse: collapse; width: 100%; text-align: left; }
+.table-scroll caption { text-align: left; color: var(--muted); margin-block: .3rem .6rem; }
+.table-scroll th { position: sticky; top: 0; background: var(--surface); }
+.table-scroll th, .table-scroll td { padding: .45rem .6rem; border-bottom: 1px solid var(--line); }
+.table-scroll td { font-variant-numeric: tabular-nums; }

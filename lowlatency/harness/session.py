@@ -27,7 +27,7 @@ from waveform import Matcher, normalize_options, probe, RATE, PERIOD, PRBS_ANALY
 DEFAULT = {"probe": "program", "level_db": -30, "window_ms": 500, "duration_s": 60}
 CHOICES = {"probe": ("program", "soft", "reference", "pilot", "prbs"),
            "level_db": (-34, -30, -26, -22), "window_ms": (250, 500, 750),
-           "duration_s": (30, 60, 180, 480)}
+           "duration_s": (6, 30, 60, 180, 480)}
 OUTPUT = "DualSense Edge headphones (BT-LL)"
 
 
@@ -122,8 +122,9 @@ class Harness:
         self.message = "Ready for a two-jack measurement"
         self.settings = DEFAULT.copy()
         self.route = None
+        self.recording_id = None
 
-    def start(self, options):
+    def start(self, options, *, bluetooth_only=False):
         settings = capture_settings(options)
         endpoint = recorder()
         with self.lock:
@@ -131,11 +132,12 @@ class Harness:
                 raise ValueError("The harness is already running.")
             self.samples.clear()
             self.route = None
+            self.recording_id = secrets.token_hex(8)
             self.cancel.clear()
             self.settings = settings
             self.state = "starting"
             self.message = "Connecting to Windows Line In"
-            self.worker = Thread(target=self._run, args=(settings, endpoint), daemon=True)
+            self.worker = Thread(target=self._run, args=(settings, endpoint, bluetooth_only), daemon=True)
             self.worker.start()
 
     def stop(self):
@@ -150,10 +152,16 @@ class Harness:
         if self.worker:
             self.worker.join(timeout=26)
 
+    def wait(self, timeout):
+        if self.worker:
+            self.worker.join(timeout=timeout)
+        return not self.worker or not self.worker.is_alive()
+
     def status(self):
         with self.lock:
             snapshot = [row.copy() for row in self.samples]
             state, message, route, settings = self.state, self.message, self.route, self.settings
+            recording_id = self.recording_id
         try:
             recorder()
             available = True
@@ -167,13 +175,13 @@ class Harness:
         chart_rows = [{field: row[field] for field in ("t_s", "deck_ms", "edge_ms", "delay_ms", "uncertainty_ms", "edge_only")
                        if field in row} for row in snapshot[-480:]]
         return {"state": state, "message": message, "available": available, "route": route,
-                "settings": settings, "summary": summary, "samples": chart_rows}
+                "settings": settings, "summary": summary, "samples": chart_rows, "id": recording_id}
 
     def _set_state(self, state, message):
         with self.lock:
             self.state, self.message = state, message
 
-    def _run(self, settings, endpoint):
+    def _run(self, settings, endpoint, bluetooth_only):
         try:
             locks = Path(os.environ["XDG_RUNTIME_DIR"]) / "edge-paired-pcm.lock"
             with locks.open("a") as owned:
@@ -181,7 +189,7 @@ class Harness:
                     fcntl.flock(owned, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 except BlockingIOError as error:
                     raise ValueError("Another measurement has the recording rig.") from error
-                wired, output = targets(OUTPUT)
+                wired, output = targets(OUTPUT, bluetooth_only=bluetooth_only)
                 with self.lock:
                     self.route = "Bluetooth" if output == OUTPUT else "Native USB"
                 scratch = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "dualsense-edge-lowlatency"
@@ -248,9 +256,9 @@ class Harness:
         next_sender = began
         continuity = 0
         capture_id = secrets.token_hex(8)
+        timeout = 16.5 if mode == "prbs" else settings["duration_s"]
         for packet in capture:
             now = time.monotonic()
-            timeout = 16.5 if mode == "prbs" else settings["duration_s"]
             if self.cancel.is_set() or now - began >= timeout:
                 return
             if now >= next_route:

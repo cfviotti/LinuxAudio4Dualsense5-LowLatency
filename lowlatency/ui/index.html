@@ -23,6 +23,7 @@
       <a href="#playback" aria-current="page">Playback</a>
       <a href="#tuning">Tuning</a>
       <a href="#harness">Harness</a>
+      <a href="#sweeps">Sweeps</a>
       <a href="#diagnostics">Diagnostics</a>
     </nav>
     <section id="playback">
@@ -106,6 +107,36 @@
         </ul>
         <canvas id="latency-plot" role="img" aria-label="Latency in milliseconds over the most recent 60 seconds of the measurement"></canvas>
       </article>
+    </section>
+    <section id="sweeps" hidden>
+      <div class="layout">
+        <article class="card">
+          <h2>Compare profiles</h2>
+          <p id="sweep-base">Reading the saved headphone settings</p>
+          <form id="sweep-form">
+            <label for="sweep-axes">Settings to vary</label>
+            <textarea id="sweep-axes" spellcheck="false" rows="4" required aria-describedby="sweep-help">{"fe": [23, 24, 25, 28]}</textarea>
+            <p id="sweep-help">Use a JSON object with a list of values per setting. The sweep measures the base recipe first and uses the Harness probe settings for each comparison.</p>
+            <div class="actions">
+              <button id="preview-sweep" type="button" class="secondary">Preview sweep</button>
+              <button id="start-sweep" type="submit" disabled>Run sweep</button>
+              <button id="stop-sweep" type="button" class="secondary" disabled>Stop sweep</button>
+            </div>
+          </form>
+          <p id="sweep-status" role="status"></p>
+        </article>
+        <article class="card">
+          <h2>Recent measurements</h2>
+          <p id="sweep-run" class="muted">Waiting for a sweep</p>
+          <div class="table-scroll">
+            <table>
+              <caption>Most recent profiles first</caption>
+              <thead><tr><th scope="col">Arm</th><th scope="col">Settings changed</th><th scope="col">Deck jack</th><th scope="col">Edge jack</th><th scope="col">Edge − Deck</th><th scope="col">Matched</th><th scope="col">Status</th></tr></thead>
+              <tbody id="sweep-results"></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
     </section>
     <section id="diagnostics" hidden>
       <div class="layout">

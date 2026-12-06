@@ -4,6 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import secrets
+from threading import Lock
 
 from settings import DEFAULT, FIELDS, FIXED, MODES, RevisionMismatch, normalize_profile
 
@@ -17,10 +18,12 @@ HOST = f"127.0.0.1:{PORT}"
 ORIGIN = "http://" + HOST
 
 
-def serve(config, playback, harness):
+def serve(config, playback, harness, sweep):
     from session import CHOICES, DEFAULT as HARNESS_DEFAULT
+    from sweep import plan
 
     token = secrets.token_urlsafe(24)
+    actions = Lock()
 
     class Handler(BaseHTTPRequestHandler):
         def send_data(self, status, data, content_type):
@@ -49,6 +52,8 @@ def serve(config, playback, harness):
                                      "token": token})
             elif self.path == "/api/harness":
                 self.send_json(200, harness.status())
+            elif self.path == "/api/sweep":
+                self.send_json(200, sweep.status())
             elif self.path in FILES:
                 filename, content_type = FILES[self.path]
                 self.send_data(200, (UI / filename).read_bytes(), content_type)
@@ -60,7 +65,8 @@ def serve(config, playback, harness):
                     or self.headers.get("X-Edge-Control") != token):
                 self.send_error(403)
                 return
-            if self.path not in ("/api/profile", "/api/preview", "/api/harness/start", "/api/harness/stop"):
+            if self.path not in ("/api/profile", "/api/preview", "/api/harness/start", "/api/harness/stop",
+                                 "/api/sweep/preview", "/api/sweep/start", "/api/sweep/stop"):
                 self.send_error(404)
                 return
             try:
@@ -71,27 +77,44 @@ def serve(config, playback, harness):
                 if self.path == "/api/preview":
                     self.send_json(200, {"settings": normalize_profile(payload)})
                     return
-                if self.path == "/api/harness/start":
-                    harness.start(payload)
-                    self.send_json(202, harness.status())
+                if self.path == "/api/sweep/preview":
+                    profiles, capture = plan(payload)
+                    self.send_json(200, {"profiles": len(profiles), "capture": capture})
                     return
-                if self.path == "/api/harness/stop":
-                    if payload != {}:
-                        raise ValueError("The stop action takes an empty object.")
-                    harness.stop()
-                    self.send_json(202, harness.status())
-                    return
-                if not isinstance(payload, dict) or payload.keys() != {"settings", "revision"}:
-                    raise ValueError("Include the settings and current revision.")
-                config.apply(payload["settings"], payload["revision"])
+                with actions:
+                    status, response = self.mutate(payload)
             except RevisionMismatch as error:
                 self.send_json(409, {"error": str(error)})
             except ValueError as error:
                 self.send_json(400, {"error": str(error)})
             except OSError:
-                self.send_json(500, {"error": "SteamOS could not save the profile."})
+                self.send_json(500, {"error": "SteamOS could not complete the requested action."})
             else:
-                self.send_json(200, config.read())
+                self.send_json(status, response)
+
+        def mutate(self, payload):
+            path = self.path
+            if path.endswith("/stop") and payload != {}:
+                raise ValueError("The stop action takes an empty object.")
+            if path == "/api/sweep/start":
+                sweep.start(payload)
+                return 202, sweep.status()
+            if path == "/api/sweep/stop":
+                if sweep.active():
+                    sweep.stop()
+                return 202, sweep.status()
+            if sweep.active():
+                raise RevisionMismatch("The sweep currently owns the audio profile and capture.")
+            if path == "/api/harness/start":
+                harness.start(payload)
+                return 202, harness.status()
+            if path == "/api/harness/stop":
+                harness.stop()
+                return 202, harness.status()
+            if not isinstance(payload, dict) or payload.keys() != {"settings", "revision"}:
+                raise ValueError("Include the settings and current revision.")
+            config.apply(payload["settings"], payload["revision"])
+            return 200, config.read()
 
         def setup(self):
             self.request.settimeout(5)

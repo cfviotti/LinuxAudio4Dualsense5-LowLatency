@@ -22,7 +22,7 @@ function list(element, entries) {
 }
 
 function showPage() {
-  const id = ["playback", "tuning", "harness", "diagnostics"].find((page) => location.hash === "#" + page) || "playback";
+  const id = ["playback", "tuning", "harness", "sweeps", "diagnostics"].find((page) => location.hash === "#" + page) || "playback";
   document.querySelectorAll("main section").forEach((page) => { page.hidden = page.id !== id; });
   document.querySelectorAll("nav a").forEach((link) => {
     if (link.hash === "#" + id) link.setAttribute("aria-current", "page");
@@ -171,6 +171,7 @@ const traceSeries = [
   ["deck_ms", "#88cbfa"], ["edge_ms", "#f4ac7e"], ["delay_ms", "#c4f477"],
 ];
 let captureSnapshot;
+let sweepPreview;
 
 function renderPlot() {
   if (el("harness").hidden || !captureSnapshot) return;
@@ -249,6 +250,13 @@ function drawCapture(state) {
   renderPlot();
 }
 
+function captureOptions() {
+  const values = Object.fromEntries([...el("capture-fields").querySelectorAll("select")]
+    .map((control) => [control.name, control.value]));
+  for (const key of ["level_db", "window_ms", "duration_s"]) values[key] = Number(values[key]);
+  return values;
+}
+
 function setupCapture() {
   const labels = { probe: "Probe sound", level_db: "Probe level (dBFS)",
     window_ms: "Match window (ms)", duration_s: "Capture duration (s)" };
@@ -270,9 +278,7 @@ function setupCapture() {
     event.preventDefault();
     el("start-capture").disabled = true;
     try {
-      const values = Object.fromEntries(new FormData(captureForm));
-      for (const key of ["level_db", "window_ms", "duration_s"]) values[key] = Number(values[key]);
-      drawCapture(await post("/api/harness/start", values));
+      drawCapture(await post("/api/harness/start", captureOptions()));
     } catch (error) {
       el("notice").textContent = error.message;
       el("start-capture").disabled = false;
@@ -297,6 +303,92 @@ function setupCapture() {
     }
   }
   pollCapture();
+}
+
+function sweepBase() {
+  const base = snapshot.settings;
+  return base.mode === "final" ? { ...base, mode: "adjustable" } : base;
+}
+
+function drawSweep(sweep) {
+  el("sweep-base").textContent = "Base profile " + label(sweepBase());
+  el("sweep-run").textContent = sweep.run || "Waiting for a sweep";
+  el("sweep-axes").disabled = sweep.active;
+  el("preview-sweep").disabled = sweep.active;
+  el("start-sweep").disabled = sweep.active || sweepPreview === undefined;
+  el("stop-sweep").disabled = !sweep.active;
+  if (sweep.run && (sweep.active || !sweepPreview)) el("sweep-status").textContent = sweep.message;
+  el("sweep-results").replaceChildren(...sweep.recent.map((row) => {
+    const result = row.capture;
+    const stats = result.summary?.delay_ms;
+    const changes = Object.entries(row.changes).map(([key, value]) => (options.fields[key]?.label || key) + " " + value);
+    const timing = (reading) => reading ? reading.median_ms + " / " + reading.p90_ms + " ms" : "Unavailable";
+    const cells = [row.number, changes.length ? changes.join(" · ") : "Reference",
+      timing(result.summary?.deck_ms), timing(result.summary?.edge_ms), timing(stats),
+      result.summary ? (stats?.count ?? 0) + " of " + result.summary.windows : "—",
+      result.state === "idle" && stats ? "Measured" : result.message || result.state];
+    const tr = document.createElement("tr");
+    for (const value of cells) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      tr.append(cell);
+    }
+    return tr;
+  }));
+}
+
+function setupSweeps() {
+  function draft() {
+    const capture = captureOptions();
+    return { base: sweepBase(), axes: JSON.parse(el("sweep-axes").value), capture };
+  }
+  function invalidate() {
+    sweepPreview = undefined;
+    el("start-sweep").disabled = true;
+  }
+  el("capture-form").addEventListener("change", invalidate);
+  el("sweep-axes").addEventListener("input", invalidate);
+  el("preview-sweep").addEventListener("click", async () => {
+    try {
+      const requestBody = draft();
+      const plan = await post("/api/sweep/preview", requestBody);
+      sweepPreview = requestBody;
+      el("sweep-status").textContent = plan.profiles + " comparisons at "
+        + plan.capture.duration_s + " seconds each, plus recorder setup.";
+      el("start-sweep").disabled = false;
+    } catch (error) {
+      invalidate();
+      el("sweep-status").textContent = error.message;
+    }
+  });
+  el("sweep-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!sweepPreview) return;
+    try {
+      if (!sameProfile(sweepPreview.base, sweepBase())) throw new Error("Preview again using the new saved profile.");
+      drawSweep(await post("/api/sweep/start", sweepPreview));
+      invalidate();
+    } catch (error) {
+      el("sweep-status").textContent = error.message;
+    }
+  });
+  el("stop-sweep").addEventListener("click", async () => {
+    try {
+      drawSweep(await post("/api/sweep/stop", {}));
+    } catch (error) {
+      el("sweep-status").textContent = error.message;
+    }
+  });
+  async function pollSweep() {
+    try {
+      if (!document.hidden && !el("sweeps").hidden) drawSweep(await request("/api/sweep"));
+    } catch {
+      el("sweep-status").textContent = "Could not read sweep status";
+    } finally {
+      setTimeout(pollSweep, 1250);
+    }
+  }
+  pollSweep();
 }
 
 async function refresh() {
@@ -372,6 +464,7 @@ async function init() {
   }));
   list(el("fixed"), options.fixed);
   await refresh();
+  setupSweeps();
   mode.disabled = false;
   mode.addEventListener("change", () => fill(mode.value === "final" ? options.default : formRecipe()));
   el("route").addEventListener("change", () => fill(formRecipe()));

@@ -59,3 +59,21 @@ source timing rows to its own cache during the run.
 This is the first port of the live measurement workflow. Comparing
 recorder implementations, selecting exclusive capture and automated
 sweeps are covered by the research history and release checklist.
+
+## Sweeps
+
+Use **Sweeps** to preview how many profiles a set of axes produces.
+An FE sweep can use `{"fe":[23,24,25,28]}` with the adjustable profile.
+Use the six-second Harness option for screening and repeat promising
+settings under longer matched conditions before drawing reliability
+conclusions. The reference profile is first. Each candidate temporarily
+changes the running recipe while preserving the saved player profile.
+Sweeps use the Bluetooth headphone sink as the explicit destination.
+The Harness page displays the current comparison as it runs.
+
+The sweep retains complete per-arm recipes and aggregate measurements
+under `~/.local/state/dualsense-edge-lowlatency/sweeps/`, or the
+equivalent under `XDG_STATE_HOME`. Its recent table shows up to 50 arms.
+An unavailable or partly matched arm should be interpreted with its
+measurement coverage. The short-screen counts and p90 do not establish
+endurance. The recorded history remains after a service restart.
