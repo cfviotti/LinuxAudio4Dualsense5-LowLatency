@@ -4,7 +4,23 @@ The Steam Deck's normal headphone output is the wired reference. The
 controller is either paired over Bluetooth or connected as a native USB
 audio device. When comparing the two modes, use the same recorder,
 probe, levels and channels. The user-facing Bluetooth setup only needs
-the Deck, the Edge and headphones.
+the Deck, the Edge and headphones. The diagrams below reconstruct the
+signal paths from the wiring handoff and the channel checks.
+
+## Check the Edge jack in stereo
+
+```mermaid
+flowchart LR
+    Headphones["Edge headphone jack"] -->|"Stereo TRS cable"| PC["Windows stereo Line In"]
+    PC --> WAV["Left and right recorded separately"]
+```
+
+Run one quiet tone on the left, then one on the right. Verify both
+channels in the recording before interpreting gain or quality. A stereo
+TRS cable worked in the tested Edge headset jack. With a DIY breakout,
+verify the contacts and insulate each unused conductor. Wire colors
+vary by cable. The direct stereo route checks both Edge channels and
+leaves the Deck jack free.
 
 ## Paired timing measurement
 
@@ -24,13 +40,48 @@ signals, and leave Windows **Listen to this device** off. Calibrate any
 inline attenuator, adapter or isolation device on both branches. A
 reversed map appears as an apparent sign change.
 
-A mono or single-ear setup is useful for detecting a specific cut, but
-cannot establish stereo imaging. A separate direct stereo recording
-from the Edge jack is the appropriate setup to check left/right
-identity. Insert ordinary headphones independently for a listening
-check. Remote controller wake and the original KVM-triggered button
-press were lab conveniences. Their event timing was outside the
-latency measurement, which begins at the software probe release.
+A single Edge channel can reveal a cut in that channel. Use the direct
+stereo route to check left/right identity. The original wiring handoff
+had the paired-capture channels reversed. The solo Deck and Edge runs
+established the Windows orientation shown here.
+
+## Listen while capturing the Edge
+
+```mermaid
+flowchart LR
+    Edge["Edge headphone jack"] -->|"Headphone cable"| Earcup["Beyerdynamic Custom Street headphones"]
+    Earcup -->|"Spare earcup jack to Edge branch"| Windows["Windows Line In left"]
+    Deck["Deck headphone jack"] -->|"Deck branch"| Right["Windows Line In right"]
+```
+
+The spare earcup connection passed game audio to the recorder while the
+listener wore the headphones. It verified capture of the Edge signal.
+A latency comparison still requires the matched probe on both outputs.
+Verify pass-through electrically before assuming another headset works
+the same way.
+
+## Power, noise and automated wake
+
+On the measured rig, the wired reference had a higher quiet floor when
+the Deck charger was connected. Stopping battery charging while the
+charger stayed connected did not remove the interference. An inline
+noise device on the Deck branch brought the quiet floor back to about
+−80 dBFS. Solo controls then confirmed both branches still passed audio.
+The device's circuit, frequency response and group delay are unknown.
+Test the listening output and capture noise independently.
+
+The GLKVM Fingerbot pressed the PS button to wake the Edge between runs.
+The recorder then checked for the expected connection and jack signal.
+The button press was outside the measurement, which starts with the
+software probe. Neither automation nor the Windows PC takes part in
+ordinary playback.
+
+## Original illustrations
+
+| Source item | Archive status |
+|---|---|
+| Generated direct TRS wiring illustration | The private handoff records a ChatGPT Library reference. The image is still unavailable in the release checkout. |
+| DIY breakout photograph and Windows Line In wiring reference | The handoff records the photo orientation. The original photo still needs recovery and visual review. The measured channel map is shown above. |
 
 ## What each observation establishes
 

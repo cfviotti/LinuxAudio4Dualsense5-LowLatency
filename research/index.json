@@ -293,6 +293,29 @@
         0.41,
         0.43
       ]
+    },
+    {
+      "id": "line-in-charger-noise",
+      "date": "2026-11-10",
+      "name": "Charger noise and Deck branch noise device control",
+      "evidence_kind": "paired analog",
+      "archive": "RIG.md#power-noise-and-automated-wake",
+      "provenance": [
+        {
+          "path": "notes/deck-charger-b-harness-automation-limit-20261110.md",
+          "last_revision": "3ae34c7cf5c30029838d8d68ff94a5565e5fa27a",
+          "blob": "0e4e02e65cea67441e8297b9b308fe316073d61e"
+        },
+        {
+          "path": "notes/windows-b-existing-noise-device-ac-live-20261110.md",
+          "last_revision": "532488f4c7c871798a499236c4b1f0a95c1d5f9b",
+          "blob": "68b458fbb25f7d07af13e6d32c67a2618364c971"
+        }
+      ],
+      "quiet_rms_dbfs_with_inline_device_left_right": [
+        -79.94,
+        -80.0
+      ]
     }
   ]
 }
