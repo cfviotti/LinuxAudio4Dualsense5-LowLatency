@@ -53,5 +53,6 @@ the detected event and cannot establish run-wide continuity by itself.
 
 This index starts with the headline measurements and two small examples.
 The full archive import still needs per-experiment review, wiring diagrams,
-portable live Windows capture and the historical sweeper dependencies.
+and the historical sweeper dependencies. The live Windows recorder is now
+part of the staged tooling. See the [recorder guide](RECORDER.md).
 The player install uses only the Deck, controller and headphones.

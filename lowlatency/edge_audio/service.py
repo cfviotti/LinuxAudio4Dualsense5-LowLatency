@@ -7,6 +7,7 @@ from pathlib import Path
 import select
 import signal
 import subprocess
+import sys
 import threading
 import time
 import zlib
@@ -274,19 +275,25 @@ class Playback:
 def main():
     from web import serve
 
+    # Only the release bundle includes the recorder together with its probe helper.
+    sys.path.insert(0, str(ROOT / "harness"))
+    from session import Harness
+
     os.umask(0o077)
     runtime = Path(os.environ["XDG_RUNTIME_DIR"]) / "dualsense-edge-lowlatency"
     runtime.mkdir(mode=0o700, exist_ok=True)
     config = Settings()
     playback = Playback(config, runtime)
+    harness = Harness(playback)
     worker = threading.Thread(target=playback.run, daemon=True)
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: playback.stop.set())
     worker.start()
     try:
-        serve(config, playback)
+        serve(config, playback, harness)
     finally:
         playback.stop.set()
+        harness.close()
         worker.join(timeout=25)
 
 

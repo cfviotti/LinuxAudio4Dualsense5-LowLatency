@@ -18,6 +18,7 @@ jobs:
       - name: Assemble player package
         run: |
           make -C lowlatency/sender all labs
+          make -C lowlatency/harness
           python3 -B lowlatency/package.py dist/lowlatency dist/package
       - name: Upload package and checksum for review
         uses: actions/upload-artifact@v4

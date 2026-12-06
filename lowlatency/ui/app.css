@@ -61,3 +61,10 @@ button, .file { background: var(--accent); color: #152004; font-weight: 650; cur
 .events { margin: .9rem 0 0; padding-left: 1.4rem; max-height: 16rem; overflow: auto; }
 .events li { padding: .35rem 0; font-variant-numeric: tabular-nums; }
 details { margin-bottom: .9rem; }
+.capture-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .3rem .7rem; margin-bottom: 1rem; }
+.legend { display: flex; flex-wrap: wrap; list-style: none; padding: 0; gap: .5rem 1rem; font-size: .9rem; }
+.legend li::before { content: ""; display: inline-block; width: .8rem; height: .22rem; margin-right: .4rem; vertical-align: middle; background: currentColor; }
+.deck-line { color: #88cbfa; }
+.edge-line { color: #f4ac7e; }
+.delta-line { color: var(--accent); }
+#latency-plot { display: block; width: 100%; height: clamp(14rem, 40vw, 21rem); }

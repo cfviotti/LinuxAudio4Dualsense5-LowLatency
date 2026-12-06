@@ -1,0 +1,304 @@
+"""One bounded Windows stereo capture and one explicitly routed two-jack probe."""
+
+from collections import deque
+from contextlib import ExitStack
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+from statistics import median
+import subprocess
+from tempfile import TemporaryDirectory
+from threading import Event, Lock, Thread
+import time
+
+from clock_alignment import deck_bounds
+from clock_echo import capture as clock_capture
+from graph import targets
+from resample_stream import StereoResampler
+from stimulus import ProbeSource
+from sender_state import packet_snapshot
+from wasapi_stream import WasapiStream
+from waveform import Matcher, normalize_options, probe, RATE, PERIOD, PRBS_ANALYSIS_FRAMES
+
+
+DEFAULT = {"probe": "program", "level_db": -30, "window_ms": 500, "duration_s": 60}
+CHOICES = {"probe": ("program", "soft", "reference", "pilot", "prbs"),
+           "level_db": (-34, -30, -26, -22), "window_ms": (250, 500, 750),
+           "duration_s": (30, 60, 180, 480)}
+OUTPUT = "DualSense Edge headphones (BT-LL)"
+
+
+def recorder():
+    home = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    path = home / "dualsense-edge-lowlatency" / "recorder.json"
+    try:
+        with path.open("rb") as file:
+            raw = file.read(2049)
+    except FileNotFoundError as error:
+        raise ValueError("Set up a Windows recorder before starting the harness.") from error
+    if len(raw) > 2048:
+        raise ValueError("The recorder configuration is too large.")
+    try:
+        value = json.loads(raw)
+    except ValueError as error:
+        raise ValueError("The recorder configuration must be JSON.") from error
+    if not isinstance(value, dict) or value.keys() != {"ssh_host", "line_in"}:
+        raise ValueError("The recorder configuration needs ssh_host and line_in.")
+    host, endpoint = value["ssh_host"], value["line_in"]
+    if not isinstance(host, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,126}", host):
+        raise ValueError("Use the SSH host alias from your OpenSSH configuration.")
+    if not isinstance(endpoint, str) or not endpoint or len(endpoint) > 240 or any(ord(c) < 32 for c in endpoint):
+        raise ValueError("Enter the exact name of the Windows Line In endpoint.")
+    ssh = ["/usr/bin/ssh", "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
+           "-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=3", "-o", "ServerAliveCountMax=2", host]
+    return ssh, endpoint
+
+
+def capture_settings(value):
+    if not isinstance(value, dict) or value.keys() - DEFAULT.keys():
+        raise ValueError("Unknown measurement settings.")
+    settings = DEFAULT | value
+    if any(type(settings[key]) is not type(DEFAULT[key]) or settings[key] not in choices
+           for key, choices in CHOICES.items()):
+        raise ValueError("Choose a supported probe, volume, window and duration.")
+    if settings["probe"] == "prbs" and settings["duration_s"] != 30:
+        raise ValueError("Use the 30-second capture for the one-pass probe.")
+    return settings
+
+
+def quantiles(values):
+    if not values:
+        return None
+    values.sort()
+    return {"median_ms": round(median(values), 2),
+            "p90_ms": values[round(.9 * (len(values) - 1))], "count": len(values)}
+
+
+def elapsed(qpc, release, echoes):
+    if qpc is None:
+        return None
+    try:
+        lo, hi = deck_bounds(qpc, echoes, relative_drift_ppm=200, stamp_error_ns=70_000)
+    except ValueError:
+        return None
+    if hi - lo > 10_000_000 or not 0 <= lo - release <= hi - release <= 300_000_000:
+        return None
+    return round((lo + hi - 2 * release) / 2e6, 2), round((hi - lo) / 2e6, 2)
+
+
+def extend_sample(sample, start, window, adc_time, source, echoes, period):
+    anchor = sample["anchor"]
+    deck_phase = anchor["deck_phase"]
+    if deck_phase is None or anchor["edge_phase"] is None:
+        return
+    lag = round(sample["delay_ms"] * RATE / 1000)
+    if abs(lag) * 2 >= window:
+        return
+    center = window // 2
+    deck_qpc = adc_time(start + center)
+    edge_qpc = adc_time(start + center + lag)
+    if deck_qpc is None or edge_qpc is None:
+        return
+    phase = (deck_phase + center) % period
+    for release in source.releases(phase * 6):
+        deck = elapsed(deck_qpc, release, echoes)
+        edge = elapsed(edge_qpc, release, echoes)
+        if deck is not None and edge is not None:
+            sample.update(deck_ms=deck[0], edge_ms=edge[0], uncertainty_ms=max(deck[1], edge[1]))
+            return
+
+
+class Harness:
+    def __init__(self, playback):
+        self.playback = playback
+        self.lock = Lock()
+        self.cancel = Event()
+        self.worker = None
+        self.samples = deque(maxlen=3840)
+        self.state = "idle"
+        self.message = "Ready for a two-jack measurement"
+        self.settings = DEFAULT.copy()
+        self.route = None
+
+    def start(self, options):
+        settings = capture_settings(options)
+        endpoint = recorder()
+        with self.lock:
+            if self.worker and self.worker.is_alive():
+                raise ValueError("The harness is already running.")
+            self.samples.clear()
+            self.route = None
+            self.cancel.clear()
+            self.settings = settings
+            self.state = "starting"
+            self.message = "Connecting to Windows Line In"
+            self.worker = Thread(target=self._run, args=(settings, endpoint), daemon=True)
+            self.worker.start()
+
+    def stop(self):
+        with self.lock:
+            if self.worker and self.worker.is_alive():
+                self.cancel.set()
+                self.state = "stopping"
+                self.message = "Stopping the probe and Windows recorder"
+
+    def close(self):
+        self.stop()
+        if self.worker:
+            self.worker.join(timeout=26)
+
+    def status(self):
+        with self.lock:
+            snapshot = [row.copy() for row in self.samples]
+            state, message, route, settings = self.state, self.message, self.route, self.settings
+        try:
+            recorder()
+            available = True
+        except (ValueError, OSError):
+            available = False
+        summary = {key: quantiles([r[key] for r in snapshot if r.get(key) is not None])
+                   for key in ("deck_ms", "edge_ms", "delay_ms")}
+        summary["windows"] = len(snapshot)
+        summary["flagged_edge_only_windows"] = sum(row.get("edge_only", False) for row in snapshot)
+        # Keep only chartable scalar measurements in the real-time API.
+        chart_rows = [{field: row[field] for field in ("t_s", "deck_ms", "edge_ms", "delay_ms", "uncertainty_ms", "edge_only")
+                       if field in row} for row in snapshot[-480:]]
+        return {"state": state, "message": message, "available": available, "route": route,
+                "settings": settings, "summary": summary, "samples": chart_rows}
+
+    def _set_state(self, state, message):
+        with self.lock:
+            self.state, self.message = state, message
+
+    def _run(self, settings, endpoint):
+        try:
+            locks = Path(os.environ["XDG_RUNTIME_DIR"]) / "edge-paired-pcm.lock"
+            with locks.open("a") as owned:
+                try:
+                    fcntl.flock(owned, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError as error:
+                    raise ValueError("Another measurement has the recording rig.") from error
+                wired, output = targets(OUTPUT)
+                with self.lock:
+                    self.route = "Bluetooth" if output == OUTPUT else "Native USB"
+                scratch = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "dualsense-edge-lowlatency"
+                scratch.mkdir(mode=0o700, exist_ok=True)
+                with TemporaryDirectory(prefix="harness-", dir=scratch) as work:
+                    self._collect(settings, endpoint, wired, output, Path(work))
+            self._set_state("idle", "Stopped. The chart retains the results.")
+        except (OSError, ValueError, RuntimeError, EOFError, subprocess.SubprocessError) as error:
+            message = "A local audio graph command failed." if isinstance(error, subprocess.SubprocessError) else str(error)
+            self._set_state("error", message or "The timed capture stopped.")
+
+    def _collect(self, settings, endpoint, wired, output, work):
+        ssh, friendly_name = endpoint
+        seconds = settings["duration_s"] + 12
+        echoes, pending, spans = deque(maxlen=20), deque(maxlen=100), deque()
+        clock_cancel = Event()
+
+        def collect_clock():
+            try:
+                clock_capture(ssh, seconds, on_echo=echoes.append, cancel=clock_cancel, live=True)
+            except (OSError, ValueError, RuntimeError, EOFError, subprocess.SubprocessError):
+                # A missing alignment leaves the common-ADC relative result usable.
+                return
+
+        def qpc_at(index):
+            for span in reversed(spans):
+                if span.output_start <= index < span.output_end:
+                    return (round(span.qpc_start_100ns * 100)
+                            + (index - span.output_start) * 125_000) if span.timing_valid else None
+            return None
+
+        clock = Thread(target=collect_clock, daemon=True)
+        clock.start()
+        try:
+            mode = settings["probe"]
+            deck, edge, pcm = probe(normalize_options({k: settings[k] for k in ("probe", "level_db")}))
+            window = RATE * settings["window_ms"] // 1000
+            matcher = Matcher(deck, edge, window, window // 2, pilot=mode == "pilot",
+                              linear_frames=PRBS_ANALYSIS_FRAMES if mode == "prbs" else None)
+            with ExitStack() as stack:
+                stack.callback(matcher.close)
+                capture = stack.enter_context(WasapiStream(ssh, friendly_name, seconds, self.cancel))
+                converted = stack.enter_context(StereoResampler(capture.format.rate))
+                source = stack.enter_context(ProbeSource(
+                    pcm, output=work, cancel=self.cancel, wired_sink=wired, edge_sink=output,
+                    repeat=mode != "prbs"))
+                source.arm()
+                self._set_state("waiting", "Matching both headphone outputs")
+                self._consume(capture, converted, source, matcher, mode, settings,
+                              echoes, pending, spans, qpc_at)
+        except InterruptedError:
+            if not self.cancel.is_set():
+                raise
+        finally:
+            clock_cancel.set()
+            clock.join(timeout=8)
+
+    def _consume(self, capture, converted, source, matcher, mode, settings, echoes, pending, spans, qpc_at):
+        began = time.monotonic()
+        next_route = began
+        waiting = bytearray()
+        first = 0
+        identity = None
+        next_sender = began
+        continuity = 0
+        capture_id = secrets.token_hex(8)
+        for packet in capture:
+            now = time.monotonic()
+            timeout = 16.5 if mode == "prbs" else settings["duration_s"]
+            if self.cancel.is_set() or now - began >= timeout:
+                return
+            if now >= next_route:
+                source.check_links()
+                next_route = now + .8
+            marker = identity
+            if self.route == "Bluetooth" and now >= next_sender:
+                tx = packet_snapshot(self.playback.stats)
+                marker = (tx.get("stream"), tx.get("fe"), tx.get("reprime_resumed"))
+                next_sender = now + .125
+            gap = bool(packet.first_frame and packet.flags & 1)
+            if gap or (identity is not None and marker != identity):
+                matcher.reset_tracking()
+                pending.clear()
+                waiting.clear()
+                continuity += 1
+            identity = marker
+            segment = converted.push(packet)
+            spans.extend(segment.spans)
+            while spans and spans[0].output_end < segment.output_start - 5 * RATE:
+                spans.popleft()
+            if not waiting:
+                first = segment.output_start
+            waiting.extend(segment.pcm)
+            while len(waiting) >= matcher.window * 4:
+                queued = len(waiting) // 4 - matcher.window
+                at_ms = time.time_ns() // 1_000_000 - queued * 1000 // RATE
+                sample, message = matcher.read(waiting[:matcher.window * 4], at_ms=at_ms, timing_anchor=True,
+                                               waveform_integrity=mode in ("program", "reference"))
+                sample["t_s"] = round((first + matcher.window) / RATE, 3)
+                sample["window_frames"] = matcher.window
+                sample["epoch"] = continuity
+                sample["anchor"].update(capture_id=capture_id, adc_frame_end=first + matcher.window,
+                                        probe_revision=0, continuity=continuity)
+                sample["edge_only"] = any(row.get("classification") == "edge_only"
+                                          for row in sample.get("gap_comparison", {}).get("edge_events", ()))
+                with self.lock:
+                    self.samples.append(sample)
+                    self.state = "measuring" if sample["delay_ms"] is not None else "waiting"
+                    self.message = message
+                if sample["delay_ms"] is not None:
+                    pending.append((sample, first, now))
+                del waiting[:matcher.hop * 4]
+                first += matcher.hop
+            current_echoes = tuple(echoes)
+            while pending and now - pending[0][2] >= 1.1:
+                sample, start, _ = pending.popleft()
+                if len(current_echoes) >= 2:
+                    with self.lock:
+                        extend_sample(sample, start, matcher.window, qpc_at, source, current_echoes,
+                                      matcher.linear_frames or PERIOD)

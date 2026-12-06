@@ -22,6 +22,7 @@
     <nav aria-label="Workspace">
       <a href="#playback" aria-current="page">Playback</a>
       <a href="#tuning">Tuning</a>
+      <a href="#harness">Harness</a>
       <a href="#diagnostics">Diagnostics</a>
     </nav>
     <section id="playback">
@@ -76,6 +77,35 @@
           </div>
         </article>
       </div>
+    </section>
+    <section id="harness" hidden>
+      <div class="layout">
+        <article class="card">
+          <h2>Two-jack measurement</h2>
+          <p class="muted">Select the Edge headphone output in SteamOS. Connect both jacks to the configured Windows Line In.</p>
+          <form id="capture-form">
+            <div class="capture-fields" id="capture-fields"></div>
+            <div class="actions">
+              <button id="start-capture" type="submit" disabled>Start probe</button>
+              <button id="stop-capture" type="button" class="secondary" disabled>Stop probe</button>
+            </div>
+          </form>
+          <p id="capture-status" role="status">Reading recorder setup</p>
+        </article>
+        <article class="card">
+          <h2>Measurement summary</h2>
+          <p id="capture-route">Waiting for a measurement</p>
+          <dl class="readback" id="capture-summary"></dl>
+          <p class="muted">Individual jack readings include Windows capture timing. The difference uses one ADC clock.</p>
+        </article>
+      </div>
+      <article class="card event-card">
+        <h2>Jack latency</h2>
+        <ul class="legend" aria-label="Latency series">
+          <li class="deck-line">Deck jack</li><li class="edge-line">Edge jack</li><li class="delta-line">Edge minus Deck</li>
+        </ul>
+        <canvas id="latency-plot" role="img" aria-label="Latency in milliseconds over the most recent 60 seconds of the measurement"></canvas>
+      </article>
     </section>
     <section id="diagnostics" hidden>
       <div class="layout">

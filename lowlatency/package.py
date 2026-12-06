@@ -17,11 +17,14 @@ def package(build, staging):
     payload = staging / NAME
     payload.mkdir(parents=True)
     (payload / "bin").mkdir()
-    for filename in ("sender-bin", "sender-adjustable", "sender-optional"):
+    for filename in ("sender-bin", "sender-adjustable", "sender-optional", "continuous-probe"):
         shutil.copy2(build / filename, payload / "bin" / filename)
     shutil.copytree(SOURCE / "edge_audio", payload / "edge_audio",
                     ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     shutil.copytree(SOURCE / "ui", payload / "ui")
+    shutil.copytree(SOURCE / "harness", payload / "harness",
+                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.c", "Makefile"))
+    shutil.copy2(ROOT / "research/methods/waveform.py", payload / "harness")
     shutil.copy2(SOURCE / "install.py", payload)
     shutil.copy2(ROOT / "LICENSE", payload)
     shutil.copy2(ROOT / "docs/INSTALL.md", payload / "README.md")

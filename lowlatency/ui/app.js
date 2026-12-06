@@ -22,7 +22,7 @@ function list(element, entries) {
 }
 
 function showPage() {
-  const id = ["playback", "tuning", "diagnostics"].find((page) => location.hash === "#" + page) || "playback";
+  const id = ["playback", "tuning", "harness", "diagnostics"].find((page) => location.hash === "#" + page) || "playback";
   document.querySelectorAll("main section").forEach((page) => { page.hidden = page.id !== id; });
   document.querySelectorAll("nav a").forEach((link) => {
     if (link.hash === "#" + id) link.setAttribute("aria-current", "page");
@@ -158,6 +158,147 @@ async function request(path, init) {
   return result;
 }
 
+function post(path, body) {
+  return request(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Edge-Control": options.token },
+    body: JSON.stringify(body),
+  });
+}
+
+const isActive = (state) => ["starting", "waiting", "measuring", "stopping"].includes(state);
+const traceSeries = [
+  ["deck_ms", "#88cbfa"], ["edge_ms", "#f4ac7e"], ["delay_ms", "#c4f477"],
+];
+let captureSnapshot;
+
+function renderPlot() {
+  if (el("harness").hidden || !captureSnapshot) return;
+  const canvas = el("latency-plot");
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (width < 80 || height < 80) return;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+  const context = canvas.getContext("2d");
+  context.scale(dpr, dpr);
+  const left = 40, right = width - 14, top = 14, bottom = height - 28;
+  const last = captureSnapshot.samples.at(-1)?.t_s ?? 0;
+  const until = Math.max(20, last);
+  const from = Math.max(0, until - 60);
+  const rows = captureSnapshot.samples.filter((row) => row.t_s >= from);
+  const values = rows.flatMap((row) => traceSeries.map(([key]) => row[key]).filter(Number.isFinite));
+  const min = 10 * Math.floor(Math.min(0, ...values) / 10);
+  const max = 10 * Math.ceil(Math.max(10, ...values) / 10);
+  const x = (time) => left + (right - left) * (time - from) / (until - from);
+  const y = (value) => bottom - (bottom - top) * (value - min) / (max - min);
+  context.font = "12px system-ui";
+  context.lineWidth = 1;
+  for (let index = 0; index <= 4; index += 1) {
+    const value = min + index * (max - min) / 4;
+    context.strokeStyle = "#41493c";
+    context.beginPath();
+    context.moveTo(left, y(value));
+    context.lineTo(right, y(value));
+    context.stroke();
+    context.fillStyle = "#b8bdb1";
+    context.textAlign = "right";
+    context.fillText(value.toFixed(1), left - 7, y(value) + 4);
+  }
+  context.fillStyle = "#b8bdb1";
+  context.textAlign = "left";
+  context.fillText(from.toFixed(0) + " s", left, height - 7);
+  context.textAlign = "right";
+  context.fillText(until.toFixed(0) + " s", right, height - 7);
+  for (const [key, color] of traceSeries) {
+    context.strokeStyle = color;
+    context.lineWidth = 2;
+    context.beginPath();
+    let previous = null;
+    for (const row of rows) {
+      if (!Number.isFinite(row[key])) {
+        previous = null;
+        continue;
+      }
+      if (previous === null || row.t_s - previous > 1) context.moveTo(x(row.t_s), y(row[key]));
+      else context.lineTo(x(row.t_s), y(row[key]));
+      previous = row.t_s;
+    }
+    context.stroke();
+  }
+}
+
+function drawCapture(state) {
+  captureSnapshot = state;
+  el("capture-status").textContent = state.available ? state.message : "Configure the Windows recorder first.";
+  el("capture-route").textContent = state.route ? state.route + " headphone output" : "Waiting for a measurement";
+  el("start-capture").disabled = !state.available || isActive(state.state);
+  el("stop-capture").disabled = !isActive(state.state) || state.state === "stopping";
+  for (const control of el("capture-fields").querySelectorAll("select")) control.disabled = isActive(state.state);
+  const format = (stats) => stats
+    ? stats.median_ms.toFixed(2) + " ms median · " + stats.p90_ms.toFixed(2) + " ms p90"
+    : "No matched readings";
+  list(el("capture-summary"), {
+    "Edge minus Deck": format(state.summary.delay_ms),
+    "Deck jack": format(state.summary.deck_ms),
+    "Edge jack": format(state.summary.edge_ms),
+    "Matched windows": (state.summary.delay_ms?.count ?? 0) + " of " + state.summary.windows,
+    "Flagged Edge-only windows": state.summary.flagged_edge_only_windows,
+  });
+  renderPlot();
+}
+
+function setupCapture() {
+  const labels = { probe: "Probe sound", level_db: "Probe level (dBFS)",
+    window_ms: "Match window (ms)", duration_s: "Capture duration (s)" };
+  for (const [field, values] of Object.entries(options.harness.choices)) {
+    const group = document.createElement("div");
+    const label = document.createElement("label");
+    label.htmlFor = "capture-" + field;
+    label.textContent = labels[field];
+    const input = document.createElement("select");
+    input.id = label.htmlFor;
+    input.name = field;
+    for (const value of values) input.add(new Option(String(value), value));
+    input.value = options.harness.defaults[field];
+    group.append(label, input);
+    el("capture-fields").append(group);
+  }
+  const captureForm = el("capture-form");
+  captureForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    el("start-capture").disabled = true;
+    try {
+      const values = Object.fromEntries(new FormData(captureForm));
+      for (const key of ["level_db", "window_ms", "duration_s"]) values[key] = Number(values[key]);
+      drawCapture(await post("/api/harness/start", values));
+    } catch (error) {
+      el("notice").textContent = error.message;
+      el("start-capture").disabled = false;
+    }
+  });
+  el("stop-capture").addEventListener("click", async () => {
+    try {
+      drawCapture(await post("/api/harness/stop", {}));
+    } catch (error) {
+      el("notice").textContent = error.message;
+    }
+  });
+  window.addEventListener("resize", renderPlot);
+  window.addEventListener("hashchange", renderPlot);
+  async function pollCapture() {
+    try {
+      if (!document.hidden && !el("harness").hidden) drawCapture(await request("/api/harness"));
+    } catch {
+      el("capture-status").textContent = "Could not read the measurement status";
+    } finally {
+      setTimeout(pollCapture, 900);
+    }
+  }
+  pollCapture();
+}
+
 async function refresh() {
   const latest = await request("/api/state");
   const previous = snapshot;
@@ -177,11 +318,7 @@ async function apply(recipe, revision = editingRevision) {
   pending = true;
   preview();
   try {
-    const saved = await request("/api/profile", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Edge-Control": options.token },
-      body: JSON.stringify({ settings: recipe, revision }),
-    });
+    const saved = await post("/api/profile", { settings: recipe, revision });
     await refresh();
     editingRevision = saved.revision;
     fill(saved.settings);
@@ -196,6 +333,7 @@ async function apply(recipe, revision = editingRevision) {
 
 async function init() {
   options = await request("/api/options");
+  setupCapture();
   const mode = el("mode");
   for (const [id, name] of Object.entries(options.modes)) {
     mode.add(new Option(name, id));

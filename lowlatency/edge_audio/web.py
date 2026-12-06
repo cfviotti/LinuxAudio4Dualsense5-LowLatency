@@ -17,7 +17,9 @@ HOST = f"127.0.0.1:{PORT}"
 ORIGIN = "http://" + HOST
 
 
-def serve(config, playback):
+def serve(config, playback, harness):
+    from session import CHOICES, DEFAULT as HARNESS_DEFAULT
+
     token = secrets.token_urlsafe(24)
 
     class Handler(BaseHTTPRequestHandler):
@@ -43,7 +45,10 @@ def serve(config, playback):
             elif self.path == "/api/options":
                 self.send_json(200, {"default": DEFAULT, "fields": FIELDS, "fixed": FIXED,
                                      "modes": {key: value["name"] for key, value in MODES.items()},
+                                     "harness": {"choices": CHOICES, "defaults": HARNESS_DEFAULT},
                                      "token": token})
+            elif self.path == "/api/harness":
+                self.send_json(200, harness.status())
             elif self.path in FILES:
                 filename, content_type = FILES[self.path]
                 self.send_data(200, (UI / filename).read_bytes(), content_type)
@@ -55,7 +60,7 @@ def serve(config, playback):
                     or self.headers.get("X-Edge-Control") != token):
                 self.send_error(403)
                 return
-            if self.path not in ("/api/profile", "/api/preview"):
+            if self.path not in ("/api/profile", "/api/preview", "/api/harness/start", "/api/harness/stop"):
                 self.send_error(404)
                 return
             try:
@@ -65,6 +70,16 @@ def serve(config, playback):
                 payload = json.loads(self.rfile.read(size))
                 if self.path == "/api/preview":
                     self.send_json(200, {"settings": normalize_profile(payload)})
+                    return
+                if self.path == "/api/harness/start":
+                    harness.start(payload)
+                    self.send_json(202, harness.status())
+                    return
+                if self.path == "/api/harness/stop":
+                    if payload != {}:
+                        raise ValueError("The stop action takes an empty object.")
+                    harness.stop()
+                    self.send_json(202, harness.status())
                     return
                 if not isinstance(payload, dict) or payload.keys() != {"settings", "revision"}:
                     raise ValueError("Include the settings and current revision.")
