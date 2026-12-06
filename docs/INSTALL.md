@@ -40,7 +40,8 @@ version, or `python3 -B install.py uninstall` to remove the program.
 The saved profile in the SteamOS user's configuration directory
 remains available for reinstall. During an update the installer waits
 for the new control panel to start. If startup fails, it restores the
-previous version. Playback checks still need a connected Edge and headset.
+previous package and its systemd unit. Playback checks still need a
+connected Edge and headset. [Build details](BUILD.md)
 
 The installer targets the normal SteamOS user account. It uses stock
 HID access, PipeWire, BlueZ and the user's systemd session. The default

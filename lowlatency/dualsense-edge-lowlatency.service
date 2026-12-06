@@ -1,0 +1,20 @@
+[Unit]
+Description=DualSense Edge LowLatency headphones and settings
+After=pipewire.service wireplumber.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=notify
+TimeoutStartSec=20
+ExecStart=/usr/bin/python3 -B "%h/.local/share/dualsense-edge-lowlatency/current/edge_audio/service.py"
+Environment=PYTHONNOUSERSITE=1
+UnsetEnvironment=LD_PRELOAD PYTHONPATH
+UMask=0077
+KillMode=mixed
+TimeoutStopSec=90
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

@@ -27,12 +27,17 @@ settings interface. The milestones below are part of the same release project.
 - Compare the package build to the archived exact reference and document
   differences in compiler, dependencies or binary. Confirm the default
   profile fully represents the measured sender settings.
+- Compare two package archives from identical toolchains and input bytes.
+  Inspect `BUILD.json` for the compiler, linked libraries and GLIBC
+  versions. [Build procedure](BUILD.md)
 - On clean SteamOS, exercise installation before pairing, volume, normal
   audio outputs, controller input, jack changes, sleep/reconnect, updates,
   rollback, reboot and uninstall. Use the regular logged-in account.
 - During an update on the verification system, occupy the panel's port
   temporarily. Verify the installer reports the launch error and returns
   the previous install. Release the port and verify a normal update.
+- Verify that rollback restores the previous package and unit after an
+  update with a unit change, and that a locally edited unit is preserved.
 - Connect two Edges and verify that **Automatic** waits. Select each Edge
   in turn, then disconnect and reconnect the preferred one. Verify the
   output has one sender at a time, never follows the other controller

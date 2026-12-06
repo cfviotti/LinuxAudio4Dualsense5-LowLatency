@@ -17,6 +17,7 @@ with GCC, pkg-config and the dependency development headers. Run
 `make -C lowlatency/sender` on the build machine. Compare the resulting binary
 with the historical hash and record the actual toolchain. A different binary
 needs its own measurements before inheriting any release performance claim.
+[Build the release package](../../docs/BUILD.md)
 
 Final FE24 sends compact 270-byte report 0x34 over the Edge's Bluetooth HID
 connection. It uses stereo Opus low delay, a 512-frame PipeWire schedule,

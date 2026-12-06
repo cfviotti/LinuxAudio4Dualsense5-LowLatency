@@ -1,0 +1,35 @@
+# Build the Steam Deck release
+
+Use a clean x86-64 Linux checkout of the commit you intend to package.
+The build uses Python 3, GCC, Make, pkg-config, binutils, and the
+PipeWire, Opus, and zlib development headers. The GitHub workflow
+installs these on Ubuntu 24.04 and runs the same command as a local build.
+
+```sh
+python3 -B lowlatency/build_release.py dist/package
+```
+
+The command compiles the reference FE24 sender, the two lab senders,
+and the native probe. It writes an archive and its SHA-256 checksum.
+Run it with a fresh destination for each build. The source and research
+files in the download come from the tracked release tree.
+
+| Release file | What it records |
+|---|---|
+| `MANIFEST.json` | Source commit, commit timestamp, and SHA-256 for every payload file. |
+| `BUILD.json` | Compiler version and target, pkg-config dependency versions, Make targets, and the libraries and GLIBC symbol versions recorded in each ELF. |
+| `dualsense-edge-lowlatency.service` | The exact systemd unit that belongs to this package. The installer preserves the earlier unit when it rolls back. |
+| `dualsense-edge-lowlatency-x86_64.tar.gz.sha256` | Checksum of the entire downloadable archive. |
+
+The archive fixes its ordering, timestamps, ownership and permissions
+for identical build inputs. Compiler and library versions can affect
+the executable hashes. Use the build receipt to compare environments.
+The [FE24 source record](../lowlatency/sender/README.md) lists the
+historical binary hash. Compare it with the packaged hash before using
+the historical latency figures to describe a release build.
+
+For release validation, install the candidate on a clean SteamOS system
+with the normal user account. Collect the OS and Steam versions, package
+and sender hashes, the input and output routes, scanning policy and
+recorder settings in the measurement receipt. Qualify the exact archive
+that will be uploaded. [Release checklist](RELEASE-CHECKLIST.md)

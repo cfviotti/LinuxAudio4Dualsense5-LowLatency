@@ -14,12 +14,9 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libpipewire-0.3-dev libopus-dev zlib1g-dev gcc make pkg-config
+          sudo apt-get install -y libpipewire-0.3-dev libopus-dev zlib1g-dev gcc make pkg-config binutils
       - name: Assemble player package
-        run: |
-          make -C lowlatency/sender all labs
-          make -C lowlatency/harness
-          python3 -B lowlatency/package.py dist/lowlatency dist/package --revision "$GITHUB_SHA"
+        run: python3 -B lowlatency/build_release.py dist/package
       - name: Upload package and checksum for review
         uses: actions/upload-artifact@v4
         with:
