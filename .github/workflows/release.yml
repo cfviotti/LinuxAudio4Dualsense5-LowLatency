@@ -17,7 +17,7 @@ jobs:
           sudo apt-get install -y libpipewire-0.3-dev libopus-dev zlib1g-dev gcc make pkg-config
       - name: Assemble player package
         run: |
-          make -C lowlatency/sender
+          make -C lowlatency/sender all labs
           python3 -B lowlatency/package.py dist/lowlatency dist/package
       - name: Upload package and checksum for review
         uses: actions/upload-artifact@v4

@@ -32,3 +32,13 @@ The installer targets the normal SteamOS user account. It uses stock
 HID access, PipeWire, BlueZ and the user's systemd session. The default
 leaves Bluetooth scanning under normal system control. Stop an older
 DualSense Bluetooth audio sender before installing this service.
+
+The optional playback lab enables the controller speaker, audio-driven bass
+vibration, reactive LEDs, spectrum and an experimental controller microphone.
+Speaker, bass and mic can switch to the larger Bluetooth report. The mode
+change is shown before applying. Bass level, cutoff and gain can update
+during playback when bass is active. The diagnostics panel reports the host's
+measured audio and its outgoing vibration signal. Physical motor movement
+needs its own check. In an earlier mic trial Steam disconnected the controller,
+so microphone compatibility remains open. Restore the tested profile to go
+back to the qualified headphone configuration.

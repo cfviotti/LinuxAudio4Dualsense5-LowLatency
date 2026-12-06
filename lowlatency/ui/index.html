@@ -47,7 +47,7 @@
       <div class="layout">
         <article class="card">
           <h2>Playback profile</h2>
-          <p>Start from tested FE24 or switch to the adjustable compact sender to try another FE byte or gain.</p>
+          <p>Use the tested headphone recipe, adjust FE and gain, or choose the optional playback and microphone lab.</p>
           <form id="profile">
             <label for="mode">Mode</label>
             <select id="mode" name="mode" disabled></select>
@@ -56,12 +56,18 @@
             <div class="actions">
               <button id="apply" type="submit" disabled>Apply changes</button>
               <button type="button" class="secondary restore" disabled>Restore tested FE24</button>
+              <button id="reload-profile" type="button" class="secondary" hidden>Reload saved profile</button>
             </div>
           </form>
         </article>
         <article class="card">
           <h2>Profile details</h2>
+          <p id="profile-report"></p>
           <dl class="readback" id="fixed"></dl>
+          <details>
+            <summary>All saved settings</summary>
+            <dl class="readback" id="saved-values"></dl>
+          </details>
           <div class="actions">
             <button id="export" class="secondary" type="button" disabled>Export saved profile</button>
             <label class="file secondary" for="import">Open profile
@@ -72,10 +78,22 @@
       </div>
     </section>
     <section id="diagnostics" hidden>
-      <article class="card">
-        <h2>Sender readback</h2>
-        <p>The sender reports these values when audio is active. Jack latency requires an external recording of both outputs.</p>
-        <dl class="readback" id="telemetry"></dl>
+      <div class="layout">
+        <article class="card">
+          <h2>Sender readback</h2>
+          <p>The sender reports these values when audio is active. Jack latency requires an external recording of both outputs.</p>
+          <dl class="readback" id="telemetry"></dl>
+        </article>
+        <article class="card">
+          <h2>Live levels</h2>
+          <p id="meter-note">Enable spectrum and meters in the optional playback lab.</p>
+          <div id="spectrum" class="spectrum" hidden aria-hidden="true"></div>
+          <dl class="readback" id="levels"></dl>
+        </article>
+      </div>
+      <article class="card event-card">
+        <h2>Output events</h2>
+        <ol id="events" class="events" aria-label="Most recent events first"></ol>
       </article>
     </section>
     <p id="notice" role="status" aria-live="polite"></p>

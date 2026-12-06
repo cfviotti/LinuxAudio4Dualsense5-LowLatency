@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import secrets
 
-from settings import DEFAULT, FIELDS, FIXED, MODES, RevisionMismatch
+from settings import DEFAULT, FIELDS, FIXED, MODES, RevisionMismatch, normalize_profile
 
 
 UI = Path(__file__).resolve().parents[1] / "ui"
@@ -55,7 +55,7 @@ def serve(config, playback):
                     or self.headers.get("X-Edge-Control") != token):
                 self.send_error(403)
                 return
-            if self.path != "/api/profile":
+            if self.path not in ("/api/profile", "/api/preview"):
                 self.send_error(404)
                 return
             try:
@@ -63,6 +63,9 @@ def serve(config, playback):
                 if (not 0 < size <= MAX_BODY or self.headers.get_content_type() != "application/json"):
                     raise ValueError("Expected a small JSON profile.")
                 payload = json.loads(self.rfile.read(size))
+                if self.path == "/api/preview":
+                    self.send_json(200, {"settings": normalize_profile(payload)})
+                    return
                 if not isinstance(payload, dict) or payload.keys() != {"settings", "revision"}:
                     raise ValueError("Include the settings and current revision.")
                 config.apply(payload["settings"], payload["revision"])

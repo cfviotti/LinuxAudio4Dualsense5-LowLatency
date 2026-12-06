@@ -1,4 +1,4 @@
-"""Assemble a player release from the local sources and the two compiled senders."""
+"""Assemble a player release from the local sources and the compiled senders."""
 
 from argparse import ArgumentParser
 from hashlib import sha256
@@ -17,7 +17,7 @@ def package(build, staging):
     payload = staging / NAME
     payload.mkdir(parents=True)
     (payload / "bin").mkdir()
-    for filename in ("sender-bin", "sender-adjustable"):
+    for filename in ("sender-bin", "sender-adjustable", "sender-optional"):
         shutil.copy2(build / filename, payload / "bin" / filename)
     shutil.copytree(SOURCE / "edge_audio", payload / "edge_audio",
                     ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))

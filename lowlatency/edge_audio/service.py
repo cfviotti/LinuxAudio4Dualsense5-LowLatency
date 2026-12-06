@@ -1,5 +1,6 @@
 """Run a single owned Edge sender and publish its verified status."""
 
+from collections import deque
 import fcntl
 import os
 from pathlib import Path
@@ -13,12 +14,12 @@ import zlib
 from descriptor import report_shapes
 from device import connected_devices, known_competing_writer, sinks, stop_child
 from sender_state import StartupPrime, atomic_write, packet_snapshot
-from settings import MODES, Settings
+from settings import BASS_FIELDS, FEATURES, FIELDS, MODES, RevisionMismatch, Settings, report_id
 
 
 ROOT = Path(__file__).resolve().parents[1]
 SINK = "DualSense Edge headphones (BT-LL)"
-SINK_PROPS = '{ node.name = "DualSense Edge headphones (BT-LL)" node.description = "DualSense Edge headphones (BT-LL)" node.nick = "DualSense Edge headphones (BT-LL)" media.name = "DualSense Edge headphones (BT-LL)" }'
+SPEAKER = "DualSense Edge speaker (BT lab)"
 BASE_ENV = {
     "EDGE_AUDIO_HEADSET_REPORT": "neo35",
     "EDGE_AUDIO_NEO34_TRIAL": "1",
@@ -30,11 +31,31 @@ BASE_ENV = {
     "EDGE_AUDIO_COMPACT_PREFIX8": "32",
     "EDGE_AUDIO_WORKER_POLL_US": "250",
     "LINUXAUDIO_EXPERIMENT_CHUNK_DIAG": "1",
-    "PIPEWIRE_PROPS": SINK_PROPS,
 }
 STATS_FIELDS = ("sample_ms", "fe", "block_observed", "block_requested", "codec_applied",
                 "headset_report_id", "phase_margin_us", "sent", "failed",
-                "reprime_requested", "reprime_resumed", "max_gap_us", "max_write_us")
+                "non512_callbacks", "staging_carry_events", "reprime_requested", "reprime_resumed",
+                "max_gap_us", "max_write_us", "queue_full", "unadmitted_frames", "feature_route",
+                "feature_pid", "mic_decoded", "mic_age_ms",
+                *("feature_" + key for key in (*FEATURES, *BASS_FIELDS)))
+
+
+def sink_name(recipe):
+    return SPEAKER if recipe["route"] == "speaker" else SINK
+
+
+def meters(path, packet, now):
+    row = packet_snapshot(path)
+    timestamp = row.get("monotonic_ms")
+    if (not packet.get("feature_analyser") or not packet.get("feature_pid") or row.get("pid") != packet["feature_pid"]
+            or type(timestamp) is not int or not 0 <= now - timestamp <= 2000):
+        return None
+    bands = row.get("bands")
+    levels = {key: row.get(key) for key in ("audio", "haptic", "mic")}
+    if isinstance(bands, list) and len(bands) == 28 and all(
+            type(value) is int and 0 <= value <= 100 for value in (*bands, *levels.values())):
+        return levels | {"bands": bands}
+    return None
 
 
 def read_jack(reader):
@@ -61,23 +82,31 @@ class Playback:
         self.reprime = runtime / "reprime-command"
         self.tuning = runtime / "audio-tuning"
         self.preset = runtime / "fe-preset"
+        self.feature_tuning = runtime / "feature-tuning"
+        self.meter = runtime / "meters.json"
         self.stop = threading.Event()
         self.lock = threading.Lock()
-        self.info = {"status": "Starting", "running": None}
+        self.info = {"status": "Starting", "running": None, "output_ready": False}
+        self.events = deque(maxlen=50)
 
-    def report(self, status, running=None):
+    def report(self, status, running=None, *, ready=False):
         with self.lock:
-            self.info = {"status": status, "running": running}
+            if status != self.info["status"]:
+                self.events.append({"timestamp_ms": time.time_ns() // 1_000_000, "status": status})
+            self.info = {"status": status, "running": running, "output_ready": ready}
 
     def state(self):
         with self.lock:
             result = dict(self.info)
+            result["events"] = list(reversed(self.events))
         packet = packet_snapshot(self.stats) if result["running"] else {}
         stamp = packet.get("sample_ms")
-        age = time.monotonic_ns() // 1_000_000 - stamp if type(stamp) is int else None
+        now = time.monotonic_ns() // 1_000_000
+        age = now - stamp if type(stamp) is int else None
         valid = age is not None and 0 <= age <= 2500
         result["confirmed"] = {k: packet[k] for k in STATS_FIELDS if k in packet} if valid else {}
         result["age_ms"] = age if valid else None
+        result["meter"] = meters(self.meter, packet, now) if valid else None
         try:
             result["output"] = subprocess.check_output(
                 ["pactl", "get-default-sink"], text=True, timeout=2).strip()
@@ -85,9 +114,13 @@ class Playback:
             result["output"] = None
         return result
 
+    def save_bass(self, recipe):
+        atomic_write(self.feature_tuning, " ".join(str(recipe[key]) for key in BASS_FIELDS) + "\n")
+
     def launch(self, device, address, recipe):
         self.stats.unlink(missing_ok=True)
         self.reprime.unlink(missing_ok=True)
+        self.meter.unlink(missing_ok=True)
         atomic_write(self.tuning, f'{recipe["gain"]} 0 125 512 1\n')
         atomic_write(self.preset, f'{recipe["fe"]}\n')
         env = {key: value for key, value in os.environ.items() if not key.startswith(
@@ -96,8 +129,23 @@ class Playback:
                    EDGE_RESEARCH_PRESET_FILE=str(self.preset),
                    EDGE_AUDIO_TUNING_FILE=str(self.tuning), EDGE_PACKET_STATS_FILE=str(self.stats),
                    EDGE_AUDIO_REPRIME_FILE=str(self.reprime))
+        if recipe["mode"] == "features":
+            self.save_bass(recipe)
+            env.update(EDGE_FEATURE_PICKER_NAMES="1", EDGE_AUDIO_ROUTE=recipe["route"],
+                       EDGE_AUDIO_BASS_HAPTICS=str(int(recipe["bass"])),
+                       EDGE_AUDIO_LEDS=str(int(recipe["leds"])), EDGE_AUDIO_MIC=str(int(recipe["mic"])),
+                       EDGE_AUDIO_ANALYSER=str(int(recipe["analyser"])),
+                       EDGE_AUDIO_BASS_LEVEL=str(recipe["bass_level"]),
+                       EDGE_AUDIO_BASS_CUTOFF_HZ=str(recipe["bass_cutoff_hz"]),
+                       EDGE_AUDIO_BASS_GAIN_TENTHS=str(recipe["bass_gain_tenths"]),
+                       EDGE_AUDIO_FEATURE_TUNING_FILE=str(self.feature_tuning),
+                       EDGE_AUDIO_METER_FILE=str(self.meter))
+            env.pop("PIPEWIRE_PROPS", None)
+        else:
+            props = " ".join(f'{key} = "{SINK}"' for key in ("node.name", "node.description", "node.nick", "media.name"))
+            env["PIPEWIRE_PROPS"] = "{ " + props + " }"
         prime = StartupPrime(self.stats, self.reprime,
-                             {"fe": recipe["fe"], "frames": 512, "report": 52, "phase_margin_us": 400})
+                             {"fe": recipe["fe"], "frames": 512, "report": report_id(recipe), "phase_margin_us": 400})
         executable = ROOT / "bin" / MODES[recipe["mode"]]["binary"]
         child = subprocess.Popen([str(executable), "--audio-only-research", "--device",
                                   "/dev/" + device, "--controller-address", address,
@@ -105,52 +153,85 @@ class Playback:
                                  env=env, stdin=subprocess.DEVNULL)
         return child, prime
 
+    def rollback(self, failed, previous):
+        if previous is None or failed["settings"] == previous:
+            return False
+        try:
+            self.config.apply(previous, failed["revision"])
+        except RevisionMismatch:
+            return False
+        return True
+
     def run_connection(self, selected):
         device, address, _ = selected
         shape = Path("/sys/class/hidraw") / device / "device/report_descriptor"
-        if not any(row["kind"] == "output" and row["report_id"] == 52 and row["bits"] == 269 * 8
-                   for row in report_shapes(shape.read_bytes())):
-            self.report("This Edge did not advertise the compact headphone report")
+        reports = {(row["report_id"], row["bits"]) for row in report_shapes(shape.read_bytes())
+                   if row["kind"] == "output"}
+        if not reports & {(0x34, 269 * 8), (0x36, 397 * 8)}:
+            self.report("This controller did not advertise a supported audio report")
             return
         reader = os.open("/dev/" + device, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
         next_check = retry_at = 0
         output_available = False
         startup_deadline = 0
-        child = prime = active = jack = None
+        child = prime = active = jack = last_ready = None
         try:
             while not self.stop.is_set():
                 now = time.monotonic()
                 if now >= next_check:
                     if connected_devices() != [selected]:
                         break
-                    output_available = child is not None and SINK in sinks()
+                    output_available = child is not None and sink_name(active["settings"]) in sinks()
                     next_check = now + 1
                 observed = read_jack(reader)
                 if observed is not None:
                     jack = observed
                 state = self.config.read()
+                recipe = state["settings"]
+                report = report_id(recipe)
+                needs_jack = recipe["route"] == "jack" and jack is not True
+                changed = child is not None and recipe != active["settings"]
+                if changed and recipe["mode"] == active["settings"]["mode"] == "features":
+                    keys = {key for key, value in recipe.items() if active["settings"][key] != value}
+                    if keys and all(key in BASS_FIELDS and FIELDS[key]["apply"] == "live" for key in keys):
+                        self.save_bass(recipe)
+                        if last_ready == active["settings"]:
+                            last_ready = recipe
+                        active, changed = state, False
                 failed = child is not None and (
                     child.poll() is not None or now >= startup_deadline and not output_available)
-                if child and (not jack or state != active or failed):
+                if child and (needs_jack or changed or failed):
                     stop_child(child)
                     retry_at = now + (3 if failed else .25)
+                    if failed:
+                        restored = not changed and self.rollback(active, last_ready)
+                        self.report("Audio output failed. Restored the last working profile." if restored else
+                                    "Audio output failed to start or stopped. Retrying.")
                     child = prime = active = None
                     output_available = False
-                    if failed:
-                        self.report("Audio output failed to start or stopped. Retrying.")
-                if not jack:
+                if needs_jack:
                     self.report("Waiting for headphones at the Edge jack")
                 elif child:
                     prime.poll()
+                    if output_available and prime.done:
+                        last_ready = active["settings"]
                     self.report("Output available" if output_available else "Starting audio output",
-                                active["settings"])
+                                active["settings"], ready=output_available)
                 elif now >= retry_at:
+                    if (report, (269 if report == 0x34 else 397) * 8) not in reports:
+                        if self.rollback(state, last_ready):
+                            self.report("Unsupported controller report. Restored the last working profile.")
+                        else:
+                            self.report("This Edge did not advertise the report required by this profile")
+                        retry_at = now + 2
+                        continue
                     if self.has_competitor():
                         self.report("Another DualSense audio service is running")
                         retry_at = now + 2
                         continue
-                    child, prime = self.launch(device, address, state["settings"])
+                    child, prime = self.launch(device, address, recipe)
                     active = state
+                    self.report("Starting audio output", recipe)
                     startup_deadline = time.monotonic() + 12
         finally:
             try:
@@ -162,7 +243,7 @@ class Playback:
 
     @staticmethod
     def has_competitor():
-        return bool(sinks() & {SINK, "ds5_edge_research_only", "dualsense-edge-headphones",
+        return bool(sinks() & {SINK, SPEAKER, "ds5_edge_research_only", "dualsense-edge-headphones",
                                "DualSense BT Speaker"}) or known_competing_writer()
 
     def run(self):
