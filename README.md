@@ -22,11 +22,11 @@ choose **DualSense Edge headphones (BT-LL)** in Gaming Mode.
 ## What changed
 
 The FE24 sender adds Edge jack detection and uses compact Bluetooth
-audio reports. It keeps its own 512-frame PipeWire schedule so game
-audio requests do not change the sender cadence. Startup priming,
-send pacing and a controller feedback signal help manage the audio
-queue. The firmware meaning of the feedback field remains open.
-[Sender source and build](lowlatency/sender/README.md)
+audio reports. A dedicated 512-frame PipeWire driver isolates the
+sender's callback size from game requests. Startup priming, send pacing
+and a controller feedback signal help manage the audio queue. The
+firmware meaning of the feedback field remains open.
+[Sender source and build](lowlatency/sender/README.md) · [Frame recovery evidence](research/FRAME-RECOVERY.md)
 
 The control panel gives playback, tuning and diagnostics their own
 views. One action restores the tested recipe. In the tuning lab you can

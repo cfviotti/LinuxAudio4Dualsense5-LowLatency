@@ -92,7 +92,7 @@ observed. Its exact Sony-defined meaning remains open. The subsequent
 qualification exercised 128-, 256- and 1024-frame synthetic clients,
 local Sonic Mania, local Resident Evil 4, and a 960-frame Steam Remote
 Play stream.
-[Game transitions](MEASUREMENT-HISTORY.md#following-a-game-launch-and-exit) · [Controller feedback and controls](FEEDBACK.md)
+[Game transitions](MEASUREMENT-HISTORY.md#following-a-game-launch-and-exit) · [Frame recovery checks](FRAME-RECOVERY.md) · [Controller feedback and controls](FEEDBACK.md)
 
 ## 4. Qualification and its limits
 

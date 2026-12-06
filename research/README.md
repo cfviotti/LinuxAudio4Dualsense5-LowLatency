@@ -56,6 +56,7 @@ the detected event and cannot establish run-wide continuity by itself.
 - [Measurement history](MEASUREMENT-HISTORY.md) explains the tapping experiment, game transition results, and the effect of recorder timing.
 - [Failed candidates](FAILED-CANDIDATES.md) explains negative relative readings, repeated cuts and the controls that separated startup drift from game transitions.
 - [Controller feedback and clock replay](FEEDBACK.md) traces the byte-65 observation, the physical rate response, and the controls that led to the final FE24 sender.
+- [Frame recovery](FRAME-RECOVERY.md) shows how the startup controls and the seven-phase capture separated a frame-size bug from variation between starts.
 - [Run index](index.json) connects the reviewed milestones to their original Git revisions and evidence types.
 - [Historical picker catalog](PROFILE-CATALOG.md) maps each saved profile to its executable hash, launch settings and available source.
 - [Physical rig](RIG.md) shows the wiring and timing points. [Recorder guide](RECORDER.md) covers setup.

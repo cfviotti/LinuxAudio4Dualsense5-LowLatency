@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "scope": "Reviewed milestones from the investigation, with private Git source provenance.",
-  "revision": "541cfd1dfff77288dd008fbdcb4e1be3f1fe485c",
+  "revision": "191e29af5abc2beb45226ee5a35f99ca323321a3",
   "source_repository_visibility": "private local research checkout",
   "runs": [
     {
@@ -659,6 +659,132 @@
           "last_revision": "a1efcfc00c06815a92c0d6a4fb2d685749592c46",
           "blob": "826b3a4c2d5036c37d069fcdb5495d86aeee7657",
           "exact_copy": "examples/fe24-wifi-traffic-bracket.json"
+        }
+      ]
+    },
+    {
+      "id": "fe24-activation-baseline-interrupted",
+      "date": "2026-11-29",
+      "name": "Interrupted repeatability after verified activation reset",
+      "evidence_kind": "paired analog and sender diagnostics",
+      "archive": "FRAME-RECOVERY.md",
+      "provenance": [
+        {
+          "path": "analysis/fe24-radio-observability/byte65-activation-baseline-interrupted-20261129.json",
+          "last_revision": "0f5ea892b9c6414b3bfd4bc3035b0eecb4ec3df8",
+          "blob": "44a6694968e6f7047efb602442d7874925d0eb6f"
+        }
+      ]
+    },
+    {
+      "id": "fe24-late-catchup-baseline",
+      "date": "2026-11-29",
+      "name": "Late-wake handling, two independent no-client baselines",
+      "evidence_kind": "paired analog and sender diagnostics",
+      "archive": "FRAME-RECOVERY.md",
+      "provenance": [
+        {
+          "path": "analysis/fe24-radio-observability/byte65-late-catchup-baseline-20261129.json",
+          "last_revision": "4d70f693092f87a53082971d26953c9946a84966",
+          "blob": "8e296786c7f74be4256618f7202a476e02262bf0"
+        }
+      ]
+    },
+    {
+      "id": "fe24-late-catchup-mixed",
+      "date": "2026-11-29",
+      "name": "Late-wake handling, full mixed-client capture",
+      "evidence_kind": "paired analog and sender diagnostics",
+      "archive": "FRAME-RECOVERY.md",
+      "provenance": [
+        {
+          "path": "analysis/fe24-radio-observability/byte65-late-catchup-full-20261129.json",
+          "last_revision": "d173062892210bed368280da7db82e83065be533",
+          "blob": "66102320e1c25067a69671b1fd3836b5d2ba4810"
+        }
+      ]
+    },
+    {
+      "id": "fe24-late-catchup-no-client",
+      "date": "2026-11-29",
+      "name": "Late-wake handling, same schedule with no clients",
+      "evidence_kind": "paired analog and sender diagnostics",
+      "archive": "FRAME-RECOVERY.md",
+      "provenance": [
+        {
+          "path": "analysis/fe24-radio-observability/byte65-late-catchup-control-20261129.json",
+          "last_revision": "aa37eb99d2332e533272cf9ebdd1f867854fbff8",
+          "blob": "3a9f796ec19aaf359df3b893830cb985d19e5814"
+        }
+      ]
+    },
+    {
+      "id": "fe24-startup-floor-baseline",
+      "date": "2026-11-29",
+      "name": "Final startup-floor sender, two no-client baselines",
+      "evidence_kind": "paired analog and sender diagnostics",
+      "archive": "FRAME-RECOVERY.md",
+      "provenance": [
+        {
+          "path": "analysis/fe24-radio-observability/byte65-startup-floor-baselines-20261129.json",
+          "last_revision": "58ce4a71a246e707b7bd73934ca990046ea50e1b",
+          "blob": "30afa833545ff96fba707350ffc2ceab81d2f87c"
+        }
+      ]
+    },
+    {
+      "id": "fe24-startup-floor-first-mixed",
+      "date": "2026-11-29",
+      "name": "First final-sender mixed sequence with a faster active 128-frame phase",
+      "evidence_kind": "paired analog and sender diagnostics",
+      "archive": "FRAME-RECOVERY.md",
+      "provenance": [
+        {
+          "path": "analysis/fe24-radio-observability/byte65-startup-floor-full-20261129.json",
+          "last_revision": "46f3963d5f1e59c5ac83483b3a19fb6651de3bed",
+          "blob": "ef87f46e88da6421c189f895a4b8e06873ad1fe0"
+        }
+      ]
+    },
+    {
+      "id": "fe24-startup-floor-early-control",
+      "date": "2026-11-29",
+      "name": "Original 128-frame onset matched against a no-client start",
+      "evidence_kind": "paired analog and sender diagnostics",
+      "archive": "FRAME-RECOVERY.md",
+      "provenance": [
+        {
+          "path": "analysis/fe24-radio-observability/byte65-startup-floor-128-control-20261129.json",
+          "last_revision": "f4e99a6cbc24b4aeaf1269dd82400230dd4c607c",
+          "blob": "6aa8a105ee589d98fcc9768424b6ba5ee4225695"
+        }
+      ]
+    },
+    {
+      "id": "fe24-startup-floor-delayed-client",
+      "date": "2026-11-29",
+      "name": "Delayed 128-frame client to separate the startup trough from client onset",
+      "evidence_kind": "paired analog and sender diagnostics",
+      "archive": "FRAME-RECOVERY.md",
+      "provenance": [
+        {
+          "path": "analysis/fe24-radio-observability/byte65-startup-floor-delayed-128-20261129.json",
+          "last_revision": "267aed802b93e04387ee6add17010aadce8a75ef",
+          "blob": "5a46fecfce40b0b34d025fecad57d569c2349534"
+        }
+      ]
+    },
+    {
+      "id": "fe24-startup-floor-qualified-mixed",
+      "date": "2026-11-29",
+      "name": "Passing 224-second mixed sequence and verified historical sender install",
+      "evidence_kind": "paired analog and sender diagnostics",
+      "archive": "FRAME-RECOVERY.md",
+      "provenance": [
+        {
+          "path": "analysis/fe24-radio-observability/byte65-startup-floor-stage2-pass-20261129.json",
+          "last_revision": "1772d6b21585f46f1b8d57a91e2e9028d1bb1df5",
+          "blob": "7f8c4e1521428ffdf673716e792ab6bebea5b776"
         }
       ]
     }
