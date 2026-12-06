@@ -54,6 +54,10 @@ The active profile and **My recipes** are kept in the SteamOS user's
 configuration directory for reinstall. During an update the installer waits
 for the new control panel to start. If startup fails, it restores the
 previous package, service file, and prior running and boot-start settings.
+If the installer process was interrupted and `status` shows a pending
+activation, run `python3 -B install.py recover` from the extracted package
+before retrying. Recovery returns to the install state before the attempt and
+keeps saved recipes. On a first install, it removes the partial activation.
 Confirm playback after connecting an Edge and headset. [Build details](BUILD.md)
 
 The installer targets the normal SteamOS user account. It uses stock

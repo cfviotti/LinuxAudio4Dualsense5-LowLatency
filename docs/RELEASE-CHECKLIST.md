@@ -52,6 +52,12 @@ settings interface. The milestones below are part of the same release project.
   update with a unit change, preserves a locally edited unit, and restores
   the previous enablement and running state after a failed update. Cover an
   existing disabled service and an existing enabled but stopped service.
+- On a verification system, terminate the installer during first install and
+  update after the links change and before startup completes. Confirm `status`
+  reports the pending activation. Run `recover`, verify the old package links,
+  unit, enablement and running state, and retry the intended install or update.
+  Also check that recovery preserves an unexpected edit to the unit and that a
+  second interrupted recovery can resume from the pending record.
 - Connect two Edges and verify that **Automatic** waits. Select each Edge
   in turn, then disconnect and reconnect the preferred one. Verify the
   output has one sender at a time, never follows the other controller

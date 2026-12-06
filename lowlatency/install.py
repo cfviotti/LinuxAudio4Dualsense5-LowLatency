@@ -20,29 +20,41 @@ NAME = "dualsense-edge-lowlatency"
 UNIT = NAME + ".service"
 UPSTREAM_UNIT = "ds5-membrane-sink.service"
 ROOT = Path.home() / ".local/share" / NAME
+ACTIVATION = ROOT / "pending-activation.json"
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 UNIT_PATH = CONFIG / "systemd/user" / UNIT
 HERE = Path(__file__).resolve().parent
 PLAYBACK_LIBS = ("libpipewire-0.3.so.0", "libopus.so.0", "libz.so.1")
 HARNESS_LIBS = ("libsamplerate.so.0", "libfftw3.so.3")
+ENABLEMENT = {"enabled", "enabled-runtime", "disabled"}
 
 
 def systemctl(*args, check=True):
     return subprocess.run(["systemctl", "--user", *args], check=check, timeout=110)
 
 
-def check_ownership():
+def check_links():
     if ROOT.is_symlink():
         raise RuntimeError("The install directory must be local to this account.")
+    if (ROOT / "versions").is_symlink():
+        raise RuntimeError("The versions directory is a symlink.")
     for name in ("current", "previous"):
         entry = ROOT / name
         if entry.exists() or entry.is_symlink():
             if not entry.is_symlink() or entry.resolve().parent != ROOT / "versions":
                 raise RuntimeError(f"Unexpected {name} install link.")
-    if UNIT_PATH.is_symlink():
+
+
+def current_unit():
+    if UNIT_PATH.is_symlink() or (UNIT_PATH.exists() and not UNIT_PATH.is_file()):
         raise RuntimeError("A different user unit already uses this service name.")
-    if UNIT_PATH.exists():
-        content = UNIT_PATH.read_bytes()
+    return UNIT_PATH.read_bytes() if UNIT_PATH.exists() else None
+
+
+def check_ownership():
+    check_links()
+    content = current_unit()
+    if content is not None:
         candidates = (installed("current"), installed("previous"))
         for target in candidates:
             try:
@@ -233,18 +245,15 @@ def unit_state():
     result = probe(["systemctl", "--user", "show", UNIT, "-p", "UnitFileState", "-p", "ActiveState"])
     fields = dict(line.split("=", 1) for line in (result or "").splitlines() if "=" in line)
     enabled, active = fields.get("UnitFileState"), fields.get("ActiveState")
-    if enabled not in {"enabled", "enabled-runtime", "disabled"} or not active:
+    if enabled not in ENABLEMENT or not active:
         raise RuntimeError("The existing service's enablement or runtime state could not be read.")
     return enabled, active in {"active", "activating", "reloading"}
 
 
 def restore_activation(before, current, rollback, enabled, active):
-    try:
-        systemctl("stop", UNIT, check=False)
-        cleanup_failed = (UNIT_PATH.is_file()
-                          and systemctl("disable", UNIT, check=False).returncode != 0)
-    except (OSError, subprocess.SubprocessError):
-        cleanup_failed = True
+    if UNIT_PATH.is_file():
+        systemctl("stop", UNIT)
+        systemctl("disable", UNIT)
     set_link("current", current)
     set_link("previous", rollback)
     set_unit(before)
@@ -253,16 +262,78 @@ def restore_activation(before, current, rollback, enabled, active):
         systemctl("enable", *(["--runtime"] if enabled == "enabled-runtime" else []), UNIT)
     if active:
         systemctl("start", UNIT)
-    if cleanup_failed or (before is not None and unit_state() != (enabled, active)):
+    if before is not None and unit_state() != (enabled, active):
         raise RuntimeError("The prior service state did not return.")
+
+
+def save_activation(target, current, previous, before, enabled, active):
+    # Every version ID refers to a staged, checksummed package under versions/.
+    # Keep the prior unit's identity so recovery never writes arbitrary unit text.
+    record = {
+        "target": target.name,
+        "current": current.name if current is not None else None,
+        "previous": previous.name if previous is not None else None,
+        "unit": sha256(before).hexdigest() if before is not None else None,
+        "enabled": enabled,
+        "active": active,
+    }
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=ROOT) as pending:
+        json.dump(record, pending)
+        pending.flush()
+        # Link the complete record in one operation. Refuse to replace an existing journal.
+        os.link(pending.name, ACTIVATION)
+
+
+def recover_activation():
+    check_links()
+    if ACTIVATION.is_symlink() or not ACTIVATION.is_file():
+        raise RuntimeError("The pending activation record is not a regular file.")
+    record = json.loads(ACTIVATION.read_text(encoding="utf-8"))
+    required = {"target", "current", "previous", "unit", "enabled", "active"}
+    if (not isinstance(record, dict) or set(record) != required
+            or type(record["active"]) is not bool
+            or not isinstance(record["enabled"], str) or record["enabled"] not in ENABLEMENT
+            or record["target"] is None):
+        raise ValueError("The pending activation record is invalid.")
+    for field in ("target", "current", "previous", "unit"):
+        value = record[field]
+        if value is not None and (not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value)):
+            raise ValueError("The pending activation record contains an invalid identifier.")
+    versions = ROOT / "versions"
+    target = versions / record["target"]
+    current = versions / record["current"] if record["current"] is not None else None
+    previous = versions / record["previous"] if record["previous"] is not None else None
+    before = None
+    if record["unit"] is not None:
+        for version in (current, previous):
+            if version is None:
+                continue
+            try:
+                unit = unit_for(version)
+            except (OSError, ValueError):
+                continue
+            if sha256(unit).hexdigest() == record["unit"]:
+                before = unit
+                break
+        else:
+            raise RuntimeError("The previous service file could not be recovered from an installed package.")
+    if before is None and (record["enabled"] != "disabled" or record["active"]):
+        raise ValueError("The pending activation record requires a missing prior service file.")
+    if (installed("current") not in (current, target)
+            or installed("previous") not in (current, previous)
+            or current_unit() not in (None, before, unit_for(target))):
+        raise RuntimeError("Installed files have changed since activation started. Check the service and install links before recovering.")
+    restore_activation(before, current, previous, record["enabled"], record["active"])
+    ACTIVATION.unlink()
 
 
 def activate(target):
     previous = installed("current")
     former_rollback = installed("previous")
-    before = UNIT_PATH.read_bytes() if UNIT_PATH.exists() else None
+    before = current_unit()
     desired = unit_for(target)
     enabled, active = unit_state() if before is not None else ("disabled", False)
+    save_activation(target, previous, former_rollback, before, enabled, active)
     try:
         if target != previous or before != desired:
             if before is not None:
@@ -276,10 +347,11 @@ def activate(target):
         systemctl("enable", "--now", UNIT)
     except (OSError, subprocess.SubprocessError, KeyboardInterrupt):
         try:
-            restore_activation(before, previous, former_rollback, enabled, active)
-        except (OSError, RuntimeError, subprocess.SubprocessError) as error:
-            raise RuntimeError("Activation failed and restoration of the previous service could not be confirmed.") from error
+            recover_activation()
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+            raise RuntimeError("Activation failed and restoration could not be confirmed. Run install.py recover to retry.") from error
         raise
+    ACTIVATION.unlink()
 
 
 def uninstall():
@@ -303,9 +375,11 @@ def uninstall():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["check", "install", "update", "rollback", "status", "uninstall"])
+    parser.add_argument("action", choices=["check", "install", "update", "rollback", "recover", "status", "uninstall"])
     args = parser.parse_args()
     if args.action == "status":
+        if os.path.lexists(ACTIVATION):
+            print("An activation is pending. If the installer stopped, run install.py recover.", flush=True)
         return systemctl("status", UNIT, check=False).returncode
     if os.geteuid() == 0:
         raise SystemExit("Run as your regular SteamOS user.")
@@ -315,11 +389,22 @@ def main():
     if not runtime or not Path(runtime).is_dir() or Path(runtime).stat().st_uid != os.getuid():
         raise SystemExit("Run the installer from a terminal in your SteamOS user session.")
     if args.action == "check":
+        if os.path.lexists(ACTIVATION):
+            raise RuntimeError("If the installer stopped during activation, run install.py recover before checking.")
         check_ownership()
         preflight(HERE, report=True)
         return 0
     with (Path(runtime) / (NAME + "-installer.lock")).open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        if os.path.lexists(ACTIVATION):
+            if args.action != "recover":
+                raise RuntimeError("An activation is pending. Run install.py recover first.")
+            recover_activation()
+            print("Restored the state before the interrupted activation.")
+            return 0
+        if args.action == "recover":
+            print("No activation is pending.")
+            return 0
         check_ownership()
         package_id = preflight(HERE) if args.action in ("install", "update") else None
         ROOT.mkdir(parents=True, mode=0o700, exist_ok=True)
