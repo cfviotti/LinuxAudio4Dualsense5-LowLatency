@@ -53,6 +53,18 @@
           <button class="secondary restore" type="button" disabled>Restore tested FE24</button>
         </article>
       </div>
+      <div id="playback-readback">
+        <article class="card event-card" id="profile-readback">
+          <h2>Settings readback</h2>
+          <p id="readback-source" class="muted">Waiting for the audio service</p>
+          <div class="table-scroll" role="region" tabindex="0" aria-label="All settings and live readback">
+            <table>
+              <thead><tr><th scope="col">Setting</th><th scope="col">Saved</th><th scope="col">Requested</th><th scope="col">Confirmed</th></tr></thead>
+              <tbody id="saved-values"></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
     </section>
     <section id="tuning" hidden>
       <div class="tuning-layout">
@@ -65,6 +77,7 @@
             <select id="mode" name="mode" disabled></select>
             <div id="fields"></div>
             <p id="changes" class="muted">Loading saved settings</p>
+            <p id="profile-report" class="muted"></p>
             <div class="actions">
               <button id="apply" type="submit" disabled>Apply changes</button>
               <button type="button" class="secondary restore" disabled>Restore tested FE24</button>
@@ -72,16 +85,10 @@
             </div>
           </form>
         </article>
+        <div id="tuning-readback"></div>
         <article class="card event-card">
           <h2>Profile details</h2>
-          <p id="profile-report"></p>
           <dl class="readback" id="fixed"></dl>
-          <div class="table-scroll" tabindex="0" aria-label="All settings and live readback">
-              <table>
-                <thead><tr><th scope="col">Setting</th><th scope="col">Saved</th><th scope="col">Sender</th></tr></thead>
-                <tbody id="saved-values"></tbody>
-              </table>
-          </div>
           <div class="actions profile-files">
             <button id="export" class="secondary" type="button" disabled>Export saved profile</button>
             <label class="file secondary" for="import">Open profile

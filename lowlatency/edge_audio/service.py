@@ -126,7 +126,8 @@ class Playback:
         self.meter = runtime / "meters.json"
         self.stop = threading.Event()
         self.lock = threading.Lock()
-        self.info = {"status": "Starting", "running": None, "output_ready": False, "startup_primed": False}
+        self.info = {"status": "Starting", "running": None, "output_ready": False, "startup_primed": False,
+                     "running_trial": False}
         self.events = deque(maxlen=50)
         self.controller_key = secrets.token_bytes(16)
         self.connected = []
@@ -135,12 +136,14 @@ class Playback:
         self.pending_reprime = None
         self.inflight_reprime = None
 
-    def report(self, status, running=None, *, ready=False, primed=False, sender_generation=None):
+    def report(self, status, running=None, *, ready=False, primed=False, sender_generation=None,
+               trial=False, sender_instance=None):
         with self.lock:
             if status != self.info["status"]:
                 self.events.append({"timestamp_ms": time.time_ns() // 1_000_000, "status": status})
             self.info = {"status": status, "running": running, "output_ready": ready, "startup_primed": primed,
-                         "sender_generation": sender_generation}
+                         "sender_generation": sender_generation, "running_trial": trial,
+                         "sender_instance": sender_instance}
 
     def state(self):
         result_controller = self.controller_status()
@@ -150,7 +153,11 @@ class Playback:
             result["headset_jack"] = self.observed_jack
             busy = self.pending_reprime is not None or self.inflight_reprime is not None
         result["controller"] = result_controller
+        instance = result.pop("sender_instance", None)
         packet = packet_snapshot(self.stats) if result["running"] else {}
+        with self.lock:
+            if self.info.get("sender_instance") != instance:
+                packet = {}
         stamp = packet.get("sample_ms")
         now = time.monotonic_ns() // 1_000_000
         age = now - stamp if type(stamp) is int else None
@@ -420,6 +427,7 @@ class Playback:
                 startup_failed = not seen_output and now >= startup_deadline and output is False
                 failed = child is not None and (child.poll() is not None or lost_output or startup_failed)
                 if child and (needs_jack or changed or restart or failed):
+                    self.report("Closing the audio stream")
                     stop_child(child)
                     retry_at = now + (3 if failed else .25)
                     if lost_output:
@@ -444,7 +452,8 @@ class Playback:
                     status = {True: "Output available", None: "Checking SteamOS audio output",
                               False: "Checking for the missing Edge output" if seen_output else "Starting audio output"}
                     self.report(status[output], active["settings"], ready=output is True, primed=prime.done,
-                                sender_generation=active["sender_generation"])
+                                sender_generation=active["sender_generation"], trial=active["trial"],
+                                sender_instance=instance)
                 elif now >= retry_at:
                     if (report, (269 if report == 0x34 else 397) * 8) not in reports:
                         if self.rollback(state, last_ready):
@@ -459,7 +468,8 @@ class Playback:
                         continue
                     child, prime, instance = self.launch(device, address, recipe)
                     active = state
-                    self.report("Starting audio output", recipe)
+                    self.report("Starting audio output", recipe, sender_generation=active["sender_generation"],
+                                trial=active["trial"], sender_instance=instance)
                     startup_deadline = time.monotonic() + 12
                     next_check = 0
         finally:

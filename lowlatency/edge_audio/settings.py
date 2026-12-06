@@ -199,8 +199,8 @@ class Settings:
                 raise RevisionMismatch("Stop the sweep before changing the saved profile.")
             if type(revision) is not int or revision != self.revision:
                 raise RevisionMismatch("The profile changed in another session. Reload its saved values.")
-            if updated == self.recipe:
-                return
-            atomic_write(self.path, json.dumps({"schema": SCHEMA, "settings": updated}) + "\n")
-            self.recipe = updated
-            self.revision += 1
+            if updated != self.recipe:
+                atomic_write(self.path, json.dumps({"schema": SCHEMA, "settings": updated}) + "\n")
+                self.recipe = updated
+                self.revision += 1
+            return {"schema": SCHEMA, "revision": self.revision, "settings": dict(self.recipe)}

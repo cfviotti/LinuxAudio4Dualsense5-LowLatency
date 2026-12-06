@@ -10,6 +10,9 @@ let pending = false;
 let controllerPending = false;
 let scanPending = false;
 let restartPending = false;
+let refreshIssued = 0;
+let refreshApplied = 0;
+let readbackKey;
 const groups = new Map();
 const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: "medium" });
 
@@ -27,6 +30,9 @@ function list(element, entries) {
 function showPage() {
   const id = ["playback", "tuning", "harness", "sweeps", "diagnostics"].find((page) => location.hash === "#" + page) || "playback";
   document.querySelectorAll("main section").forEach((page) => { page.hidden = page.id !== id; });
+  const table = el("profile-readback");
+  const destination = el(id === "tuning" ? "tuning-readback" : "playback-readback");
+  if (table.parentElement !== destination) destination.append(table);
   document.querySelectorAll("nav a").forEach((link) => {
     if (link.hash === "#" + id) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
@@ -77,8 +83,8 @@ function preview() {
   if (snapshot.external_capture) el("changes").textContent = "Profile changes can be applied after the standalone capture ends.";
   if (snapshot.sweep_active) el("changes").textContent = "The sweep is applying temporary profiles. Your draft can be applied after it ends.";
   el("profile-report").textContent = recipe.route === "speaker" || recipe.bass || recipe.mic
-    ? "Uses the extended Bluetooth report (0x36)."
-    : "Uses the compact Bluetooth report (0x34).";
+    ? "Draft packet format · Extended (0x36)"
+    : "Draft packet format · Compact (0x34)";
 }
 
 function fill(recipe) {
@@ -127,19 +133,30 @@ function formatSetting(field, value) {
   return field.choices?.[value] ?? value;
 }
 
-function drawSettings(saved, reported) {
+function drawSettings(saved, playback) {
+  const requested = playback.running;
+  const reported = playback.confirmed_settings;
+  const status = el("readback-source");
+  const note = playback.running_trial ? "Temporary sweep recipe. Saved values stay separate."
+    : requested ? "Requested values were sent to the active sender. Confirmed values come from fresh telemetry."
+    : "Waiting for an active sender. Saved values are available below.";
+  if (status.textContent !== note) status.textContent = note;
+  const key = JSON.stringify([saved, requested, reported]);
+  if (key === readbackKey) return;
+  readbackKey = key;
   el("saved-values").replaceChildren(...Object.entries(options.fields).map(([id, field]) => {
     const row = document.createElement("tr");
     const title = document.createElement("th");
     title.scope = "row";
     title.textContent = field.label;
     row.append(title);
-    for (const source of [saved, reported]) {
+    for (const value of [formatSetting(field, saved[id]), requested ? formatSetting(field, requested[id]) : "—",
+      requested ? formatSetting(field, reported[id]) : "—"]) {
       const cell = document.createElement("td");
-      cell.textContent = formatSetting(field, source[id]);
+      cell.textContent = value;
       row.append(cell);
     }
-    if (reported[id] !== undefined && reported[id] !== saved[id]) row.classList.add("setting-diff");
+    if (requested && reported[id] !== undefined && reported[id] !== requested[id]) row.classList.add("setting-diff");
     return row;
   }));
 }
@@ -219,10 +236,10 @@ function draw() {
   el("connection").textContent = playback.status;
   drawOutput(playback, settings);
   el("saved").textContent = label(settings);
-  el("running").textContent = label(playback.running);
+  el("running").textContent = label(playback.running) + (playback.running_trial ? " · Temporary sweep" : "");
   drawController(playback.controller);
   drawClassicScan(snapshot.classic_scan);
-  drawSettings(settings, playback.confirmed_settings);
+  drawSettings(settings, playback);
   const packet = playback.confirmed;
   const micAge = packet.feature_mic && Number.isInteger(packet.mic_age_ms) && packet.mic_age_ms >= 0
     ? packet.mic_age_ms + playback.age_ms : null;
@@ -927,12 +944,15 @@ function setupSweeps() {
 }
 
 async function refresh() {
+  const sequence = ++refreshIssued;
   const latest = await request("/api/state");
+  if (sequence < refreshApplied) return;
+  refreshApplied = sequence;
   const previous = snapshot;
   snapshot = latest;
   draw();
-  if (!previous || editingRevision === previous.revision && !pending
-      && sameProfile(formRecipe(), previous.settings)) {
+  if (!previous || latest.revision !== previous.revision && editingRevision === previous.revision
+      && !pending && sameProfile(formRecipe(), previous.settings)) {
     editingRevision = latest.revision;
     fill(latest.settings);
   } else {
@@ -942,14 +962,21 @@ async function refresh() {
 
 async function apply(recipe, revision = editingRevision) {
   if (pending || snapshot.external_capture || snapshot.sweep_active) return;
+  const originalDraft = formRecipe();
   pending = true;
   preview();
   try {
     const saved = await post("/api/profile", { settings: recipe, revision });
     await refresh();
-    editingRevision = saved.revision;
-    fill(saved.settings);
-    el("notice").textContent = "Profile saved. Check Current setup for sender confirmation.";
+    const stillSaved = snapshot.revision === saved.revision && sameProfile(saved.settings, snapshot.settings);
+    if (sameProfile(formRecipe(), originalDraft)) {
+      editingRevision = snapshot.revision;
+      fill(snapshot.settings);
+    } else if (stillSaved) {
+      editingRevision = saved.revision;
+    }
+    el("notice").textContent = stillSaved ? "Profile saved. Check Settings readback for sender confirmation."
+      : "Profile saved, then changed in another session.";
   } catch (error) {
     el("notice").textContent = error.message;
   } finally {

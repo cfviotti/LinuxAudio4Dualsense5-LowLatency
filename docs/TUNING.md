@@ -1,9 +1,12 @@
 # Tune the DualSense Edge audio path
 
 Open **Tuning** and choose **Compact tuning lab**. The controls below
-start from the named FE24 recipe. The current setup and readback panels
-show the saved recipe, the requested recipe of the running sender, and
-measurements reported by that sender.
+start from the named FE24 recipe. **Settings readback** is available in
+both Playback and Tuning. The Saved column shows the recipe persisted on
+disk. Requested shows the values supplied to the current sender, including
+temporary sweep recipes. Confirmed shows values available from fresh sender
+telemetry. It can lag a live change or remain unconfirmed while audio is
+idle. The editor keeps a separate draft while a sweep runs.
 
 | Control | Scope |
 |---|---|

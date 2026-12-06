@@ -34,7 +34,8 @@ Open the control panel at <http://127.0.0.1:43131/> from the Deck.
 **Playback** shows the saved profile, the running sender, the controller's
 headset-jack report and the default output that SteamOS reports. When the
 selected profile creates an output, Playback shows its name as it appears
-in the audio menu. Use **Bluetooth controller** if
+in the audio menu. The full **Settings readback** table follows the
+current sender in both Playback and Tuning. Use **Bluetooth controller** if
 you have more than one connected Edge. The service remembers your
 choice and waits for that controller. **Automatic** starts audio when
 exactly one Edge is connected. Each choice uses the same SteamOS output

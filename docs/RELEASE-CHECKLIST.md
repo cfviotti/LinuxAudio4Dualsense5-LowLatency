@@ -70,6 +70,12 @@ settings interface. The milestones below are part of the same release project.
 - Check live readback in multiple browser windows, reconnects, mode changes,
   invalid imports, and an unsuccessful apply. Check keyboard, touch and
   controller navigation at Deck and desktop widths.
+- Compare Saved, Requested and Confirmed in Playback and Tuning during an
+  API-driven sweep. Include a temporary arm with the same values as the
+  saved recipe, a disconnected controller and a sender handoff. Delay an
+  older state response and edit a draft during Apply to check that newer
+  state and newer draft edits survive. Check that old sender telemetry is
+  cleared as the service hands over to the new stream.
 - Compare Playback's reported headset jack, available Edge output and SteamOS
   default with the physical jack and audio menu. Cover unplugged headphones,
   the optional speaker profile and selection of a different SteamOS output.

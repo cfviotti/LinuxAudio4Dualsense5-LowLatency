@@ -213,8 +213,8 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
             if not isinstance(payload, dict) or payload.keys() != {"settings", "revision"}:
                 raise ValueError("Include the settings and current revision.")
             with harness.control():
-                config.apply(payload["settings"], payload["revision"])
-            return 200, config.read()
+                saved = config.apply(payload["settings"], payload["revision"])
+            return 200, saved
 
         def setup(self):
             self.request.settimeout(5)
