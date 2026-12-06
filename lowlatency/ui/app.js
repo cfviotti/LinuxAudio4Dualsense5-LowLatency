@@ -99,7 +99,7 @@ function fill(recipe) {
   preview();
 }
 
-function drawMeters(meter) {
+function drawMeters(meter, micAge) {
   const spectrum = el("spectrum");
   spectrum.hidden = !meter;
   el("meter-note").hidden = !!meter;
@@ -109,7 +109,7 @@ function drawMeters(meter) {
   }
   [...spectrum.children].forEach((bar, index) => { bar.value = meter.bands[index]; });
   list(el("levels"), { Audio: meter.audio + "%", "Outgoing bass vibration": meter.haptic + "%",
-    "Decoded mic signal": meter.mic + "%" });
+    ...(micAge !== null && micAge <= 2000 ? { "Decoded mic signal": meter.mic + "%" } : {}) });
 }
 
 function drawEvents(entries) {
@@ -223,6 +223,8 @@ function draw() {
   drawClassicScan(snapshot.classic_scan);
   drawSettings(settings, playback.confirmed_settings);
   const packet = playback.confirmed;
+  const micAge = packet.feature_mic && Number.isInteger(packet.mic_age_ms) && packet.mic_age_ms >= 0
+    ? packet.mic_age_ms + playback.age_ms : null;
   const audioActive = Number.isInteger(packet.block_observed) && packet.block_observed > 0 && packet.sent > 0;
   el("verified").textContent = audioActive
     ? "FE " + packet.fe + " · " + packet.block_observed + " frames"
@@ -245,14 +247,18 @@ function draw() {
     ...(packet.feature_route ? { "Observed route": packet.feature_route,
       "Observed bass": packet.feature_bass ? "On" : "Off",
       "Observed LEDs": packet.feature_leds ? "On" : "Off",
-      "Observed microphone": packet.feature_mic ? "On" : "Off",
+      "Microphone configured": packet.feature_mic ? "On" : "Off",
+      ...(packet.feature_mic ? {
+        "Decoded microphone reports": packet.mic_decoded ?? "Unavailable",
+        "Last microphone decode": micAge === null ? "Waiting for a decoded report" : Math.round(micAge) + " ms ago",
+      } : {}),
       "Observed spectrum": packet.feature_analyser ? "On" : "Off",
       "Bass level / cutoff / gain": [packet.feature_bass_level, packet.feature_bass_cutoff_hz,
         packet.feature_bass_gain_tenths].join(" / "),
     } : {}),
     "Last data": Math.round(playback.age_ms) + " ms ago",
   } : { Status: "Waiting for fresh sender data" });
-  drawMeters(playback.meter);
+  drawMeters(playback.meter, micAge);
   drawEvents(playback.events);
   const profileLocked = snapshot.external_capture || snapshot.sweep_active;
   el("reprime").disabled = !playback.reprime_ready || profileLocked;

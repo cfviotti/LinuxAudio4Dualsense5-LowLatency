@@ -107,6 +107,9 @@ settings interface. The milestones below are part of the same release project.
   behavior when an external capture holds the rig lock. [Scan experiment](RADIO.md)
 - Review the status and documentation of microphone, speaker, bass, LEDs,
   spectrum, headset types and regular DualSense separately.
+- In the optional playback lab, confirm headphone gain readback after
+  startup and in a sweep. Confirm the microphone reports actual decoded
+  frames when available and clears the level when fresh input stops.
 
 ## Publish
 

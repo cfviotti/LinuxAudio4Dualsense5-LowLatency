@@ -77,7 +77,6 @@ def confirmed_settings(packet):
         "compact_prefix8": ("compact_prefix8", str),
         "worker_poll_us": ("worker_poll_us", str),
         "stats_interval_ms": ("sample_period_ms", str),
-        "gain": ("lab_gain", int),
         "feedback": ("lab_feedback_fixed", lambda v: "fixed" if v else "adaptive"),
         "route": ("feature_route", str),
         **{key: ("feature_" + key, bool) for key in FEATURES},
@@ -86,6 +85,9 @@ def confirmed_settings(packet):
     for key, (field, convert) in fields.items():
         if field in packet:
             values[key] = convert(packet[field])
+    gain = packet.get("lab_gain")
+    if type(gain) is int and 0 <= gain <= 127:
+        values["gain"] = gain
     if values.get("pacing") == "spacing":
         if "lab_spacing_ms" in packet:
             values["min_spacing_ms"] = packet["lab_spacing_ms"]
@@ -233,7 +235,7 @@ class Playback:
             return None
         actual = observed["settings"]
         for key, field in FIELDS.items():
-            if not editable(field, recipe) or key == "gain" and recipe["mode"] == "features":
+            if not editable(field, recipe):
                 continue
             if actual.get(key) != recipe[key]:
                 return None

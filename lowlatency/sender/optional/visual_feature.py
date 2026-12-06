@@ -104,9 +104,11 @@ static void stop_loop(void *data, int signum) {""")
     char json[1536], pending[PATH_MAX];""")
     source = once(source, r'        ",\"phase_pacing\":%u', r'''        ",\"feature_pid\":%ld,\"feature_route\":\"%s\",\"feature_bass\":%u,\"feature_leds\":%u"
         ",\"feature_mic\":%u,\"feature_analyser\":%u,\"feature_bass_level\":%u,\"feature_bass_cutoff_hz\":%u,\"feature_bass_gain_tenths\":%u"
+        ",\"lab_gain\":%d"
         ",\"phase_pacing\":%u''')
     source = once(source, "        (unsigned)d->phase_pacing, d->phase_margin_us,",
                   """        (long)getpid(), d->speaker_route ? "speaker" : "jack", (unsigned)d->cfg.enabled, (unsigned)d->cfg.leds,
         (unsigned)d->cfg.microphone, (unsigned)d->feature_analyser, bass & 127, (bass >> 7) & 2047, bass >> 18,
+        d->speaker_route ? -1 : (int)atomic_load_explicit(&d->neo_headset_gain, memory_order_relaxed),
         (unsigned)d->phase_pacing, d->phase_margin_us,""")
     return source

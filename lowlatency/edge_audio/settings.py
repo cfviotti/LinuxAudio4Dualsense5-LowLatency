@@ -24,6 +24,7 @@ FIELDS = {
              "default": 92, "modes": ["adjustable", "features"], "route": "jack", "apply": "restart"},
     "route": {"label": "Playback route", "type": "choice",
               "choices": {"jack": "Headphone jack", "speaker": "Controller speaker"},
+              "description": "Speaker uses left-channel audio. The right channel feeds bass vibration when enabled.",
               "default": "jack", "modes": ["features"], "apply": "restart"},
     "bass": {"label": "Audio-driven bass vibration", "type": "boolean", "default": False,
              "description": "Follows the soundtrack and may overlap game rumble.",
