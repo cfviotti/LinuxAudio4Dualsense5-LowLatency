@@ -232,7 +232,10 @@ recovery and tuning behavior.
   that the optional scan pause loses eligibility on that report, and the
   capture stops attributing scan readback to an active Edge headset.
   Starting a new Bluetooth capture during that interval should stop
-  before opening the recorder.
+  before opening the recorder. During an active Bluetooth probe, keep the
+  old node and packet sample visible and verify that the next route check
+  stops playback, retains the earlier windows and clears the Bluetooth
+  sender readback. A sweep must never score the interrupted arm.
 - In the isolated graph, select a same-named output that belongs to a
   different sender. Confirm Bluetooth Harness setup stops before it opens
   the recorder. Replace the owned sink during a run and confirm it ends

@@ -563,6 +563,11 @@ class Harness:
             self.last_observation = {"id": context_id, **latest}
             return context_id
 
+    def _check_bluetooth_output(self, rows, *, name, instance):
+        if self.playback.headphone_instance() != instance:
+            raise RuntimeError("The Edge headphone connection changed. Any captured windows are retained.")
+        verify_sender_output(rows, name, instance)
+
     def _run(self, settings, endpoint, scan_readback, expected_profile, page_timing):
         state, message = "error", "The measurement ended unexpectedly."
         try:
@@ -570,7 +575,8 @@ class Harness:
                 raise InterruptedError("Capture cancelled before setup.")
             instance = self.playback.headphone_instance()
             wired, output = targets(OUTPUT, sender_instance=instance, bluetooth_only=expected_profile is not None)
-            check_output = partial(verify_sender_output, name=output, instance=instance) if output == OUTPUT else None
+            check_output = (partial(self._check_bluetooth_output, name=output, instance=instance)
+                            if output == OUTPUT else None)
             with self.lock:
                 self.route = "Bluetooth" if output == OUTPUT else "Native USB"
             if self.route == "Bluetooth" and page_timing is not None and not self.cancel.is_set():
@@ -683,6 +689,8 @@ class Harness:
             if now >= deadline:
                 if not confirmed:
                     raise SweepUnconfirmed("The sender did not confirm this sweep profile before the capture ended.")
+                if self.route == "Bluetooth":
+                    source.check_links()
                 return
             if now >= next_route:
                 counts = source.check_links()

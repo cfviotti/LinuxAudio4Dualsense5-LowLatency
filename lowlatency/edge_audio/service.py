@@ -210,19 +210,20 @@ class Playback:
     def controller_id(self, address):
         return blake2s(address.encode("ascii"), key=self.controller_key, digest_size=12).hexdigest()
 
+    def _headphone_instance_locked(self):
+        running = self.info["running"]
+        if self.observed_jack is True and self.info["output_ready"] and running and running["route"] == "jack":
+            return self.info.get("sender_instance")
+        return None
+
     def headphone_instance(self):
         with self.lock:
-            running = self.info["running"]
-            if self.observed_jack is True and self.info["output_ready"] and running and running["route"] == "jack":
-                return self.info.get("sender_instance")
-        return None
+            return self._headphone_instance_locked()
 
     def onboard_headphones(self):
         with self.lock:
-            active = self.info["running"]
             controller = self.observed_controller
-            if (self.observed_jack is not True or not self.info["output_ready"]
-                    or not active or active["route"] != "jack" or controller is None):
+            if self._headphone_instance_locked() is None or controller is None:
                 return None
             _, address, adapter = controller
             return address if adapter == '/org/bluez/hci0' else None
@@ -278,7 +279,7 @@ class Playback:
             if instance != self.info.get("sender_instance"):
                 return {}, None
             running = self.info["running"]
-            if not self.info["output_ready"] or not running or running["route"] != "jack":
+            if self._headphone_instance_locked() != instance:
                 return packet, None
             primed = self.info["startup_primed"]
             bound = self.info.get("sender_stream") == packet["stream"]
@@ -295,8 +296,8 @@ class Playback:
         if observed is None or not observed["startup_primed"] or not self.reprime_available(packet):
             return None
         with self.lock:
-            if (self.info["running"] != recipe or self.info.get("sender_instance") != observed["launch"]
-                    or self.info.get("sender_stream") != packet["stream"] or not self.info["output_ready"]):
+            if (self.info["running"] != recipe or self._headphone_instance_locked() != observed["launch"]
+                    or self.info.get("sender_stream") != packet["stream"]):
                 return None
         fixed = {"block_observed": 512, "block_requested": 512,
                  "headset_report_id": report_id(recipe), "fe": recipe["fe"],
