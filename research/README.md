@@ -72,6 +72,7 @@ the detected event and cannot establish run-wide continuity by itself.
 - Early byte-65 checks around jack gaps and the picker limit that shortened a long probe. [Receiver telemetry around audio gaps](BUFFER-ASSAY.md)
 - What the private clock changed, how client exits were measured, and how rejected candidates were screened sooner. [Clock experiments and early rejection](CLOCK-AND-SCREENING.md)
 - Short Opus frames, pitch controls and rapid profile screening. [Short frames and rapid screening](SHORT-FRAMES.md)
+- Startup gaps that fell before the regular scoring window, and the original 50-row Quick Scan history. [Sweep screening](SWEEP-SCREENING.md)
 - FE28 compact report comparisons and the investigation of a repeat mute near 51 seconds. [Audio header assay](PREFIX-ASSAY.md)
 
 ### Source and run records

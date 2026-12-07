@@ -3315,6 +3315,70 @@
           "blob": "326ede09e7fb92fad887cac52a318d8f608229ea"
         }
       ]
+    },
+    {
+      "id": "quick-scan-fe28-startup-gap-repeat",
+      "date": "2026-11-27",
+      "name": "Identical FE28 short p90s with different audited startup outcomes",
+      "evidence_kind": "physical paired analog load, scored windows and source-locked startup audit",
+      "archive": "SWEEP-SCREENING.md#one-startup-gap-two-identical-short-p90s",
+      "short_p90_ms": [
+        10.12,
+        10.12
+      ],
+      "startup_gap_lower_bound_ms": 60,
+      "followup_p90_ms": 11.0,
+      "followup_scored_seconds": 178.5,
+      "provenance": [
+        {
+          "path": "analysis/experimental-fe-capture/rapid-plan.md",
+          "last_revision": "f4f25831761f48609eb41330426f7a4fd3f6e857",
+          "blob": "331c218771eb93175991bf3b8497a3a5e7242784"
+        },
+        {
+          "path": "analysis/experimental-fe-capture/startup-audit/README.md",
+          "last_revision": "3330bc73cf63a2c44088830cb20c73d7d9e69fb0",
+          "blob": "4402b3db90975a9509f5d9b4878f5d60dd1269cd"
+        }
+      ]
+    },
+    {
+      "id": "quick-scan-startup-auditor-and-history",
+      "date": "2026-11-27",
+      "name": "Independent Quick Scan startup coverage and recent history retention",
+      "evidence_kind": "historical implementation, physical startup observation and synthetic waveform fixture",
+      "archive": "SWEEP-SCREENING.md#reproduce-the-startup-audit-on-generated-audio",
+      "fe21_startup_gap_lower_bound_ms": 50,
+      "historical_visible_rows": 50,
+      "provenance": [
+        {
+          "path": "analysis/experimental-fe-capture/startup-audit/README.md",
+          "last_revision": "3330bc73cf63a2c44088830cb20c73d7d9e69fb0",
+          "blob": "4402b3db90975a9509f5d9b4878f5d60dd1269cd"
+        },
+        {
+          "path": "analysis/experimental-fe-capture/startup-audit/audit.py",
+          "last_revision": "3330bc73cf63a2c44088830cb20c73d7d9e69fb0",
+          "blob": "a8e7959a6a7ca45c2972630ce2924bf9fc578ed7",
+          "exact_copy": "archive/analysis/experimental-fe-capture/startup-audit/audit.py"
+        },
+        {
+          "path": "analysis/experimental-fe-capture/startup-audit/audit_test.py",
+          "last_revision": "3330bc73cf63a2c44088830cb20c73d7d9e69fb0",
+          "blob": "1aa74f9d096b0fb149bf54aa36a8ded95074d820",
+          "exact_copy": "archive/analysis/experimental-fe-capture/startup-audit/audit_test.py"
+        },
+        {
+          "path": "analysis/quick-scan-diagnostics/README.md",
+          "last_revision": "b5dc7a68f12d30d40d759a3f5bbc10a5e2554629",
+          "blob": "30265694de11d217a16782e49a4aef53136f064e"
+        },
+        {
+          "path": "analysis/quick-scan-diagnostics/jobs.py",
+          "last_revision": "06bcf38490225e00cf7ad4582011479245746898",
+          "blob": "eb7149dd2c5086182dcf2ea395f59e3c6482ad56"
+        }
+      ]
     }
   ]
 }
