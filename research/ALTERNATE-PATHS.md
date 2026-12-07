@@ -333,3 +333,34 @@ matched throughout the measured arms. This evidence supported trying
 the shorter delay again, with continuity as a separate requirement.
 The later FE24 used compact report `0x34` and its own scheduling,
 feedback and startup behavior. [Recreate the baseline C](archive/README.md#stock-linuxaudio-baselines)
+
+### Neighboring values and shared source interruptions
+
+Two more brackets used the same physical jacks and recorded 12 seconds of
+active audio per arm. The candidates changed only `pkt[9]` in the
+PID-only stock build. The historical fake-write checks verified unchanged
+controller setup, the other four control slots, the jack audio tag and
+the packet CRC. The analog scorer checked against the known stimulus.
+A separate host monitor captured both branches before the hardware output.
+
+| Order | Fifth byte in each arm | Edge minus Deck medians, in order | What the controls showed |
+|---|---|---|---|
+| First bracket | 64 → 48 → 40 → 64 | 54.898 → 44.921 → 40.454 → 69.161 ms | The 64 controls differed by 14.263 ms. The 48 arm missed one analog source window and both host monitors showed the same 256-sample source offset change. The 40 arm matched all 23 analog windows. |
+| Second bracket | 40 → 35 → 32 → 40 | 34.467 → 34.059 → 23.628 → 33.175 ms | The 35 arm landed between the two controls. The 32 arm had 29 flagged 5 ms slices and a shared host offset change of 2,304 samples. |
+
+The first bracket flagged zero severe low-energy slices at either 5 ms
+or 20 ms. The second flagged zero at 20 ms. In the 32 arm all 23 analog
+windows matched, but accepted host windows included an early-to-late
+offset shift in both channels. The host and analog timelines could not
+locate that disruption within the flagged slices. The fastest reading
+therefore left the cause of the low-energy flags open.
+[FE32 host offset example](examples/stock-slot32-host-offsets.json)
+
+The slot-30 follow-up aligned four flagged 20 ms intervals to the same
+segment of the input probe. At all four, the generated source, both
+host monitors and the Deck jack remained active while the recorded Edge
+branch dropped 17–35 dB below the Deck. That rules out a common silent
+stimulus for those intervals. It leaves the sender, radio, controller
+output, cable and Windows input as possible origins. Overlapping detector
+windows can flag the same event, and this short run supplies no
+endurance or listening result. [Run provenance](index.json)

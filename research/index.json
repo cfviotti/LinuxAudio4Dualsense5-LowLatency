@@ -5338,6 +5338,136 @@
           "blob": "ea42cf3a46b181dc3949df146bb0d2cb12aed899"
         }
       ]
+    },
+    {
+      "id": "stock-edge-single-slot-neighbors",
+      "date": "2026-11-12",
+      "name": "Stock report byte 48 and 40 paired analog bracket",
+      "evidence_kind": "physical paired analog and host monitor control",
+      "archive": "ALTERNATE-PATHS.md#neighboring-values-and-shared-source-interruptions",
+      "generator": "methods/stock_edge.py",
+      "provenance": [
+        {
+          "path": "notes/stock-edge-fe-neighbor-physical-bracket-20261112.md",
+          "last_revision": "3b3a20c0d7b6d8eda583931b914277ac90fadf70",
+          "blob": "712f9133596a94508e9d7d555abcb773bcef5963"
+        },
+        {
+          "path": "notes/stock-edge-fe-neighbor-bracket-aggregates-20261112.json",
+          "last_revision": "3b3a20c0d7b6d8eda583931b914277ac90fadf70",
+          "blob": "97929ef1d8b549678866d3f757ca23c324c49c74"
+        },
+        {
+          "path": "notes/stock-edge-fe48-host-partial-aggregates-20261112.json",
+          "last_revision": "3b3a20c0d7b6d8eda583931b914277ac90fadf70",
+          "blob": "e3daf65dbd43326ae03f86b9de410585b01222c2"
+        },
+        {
+          "path": "analysis/stock-edge-fe-neighbors/generate.py",
+          "last_revision": "3c804e9a8e9bd12c47c81861e5bef1ec610576b2",
+          "blob": "d73cde46d5b154fef728e3d2ca4d42361ac58295"
+        },
+        {
+          "path": "analysis/stock-edge-fe-neighbors/analyze_physical.py",
+          "last_revision": "3b3a20c0d7b6d8eda583931b914277ac90fadf70",
+          "blob": "f237db734f06b39fa693a2ee6a4136b9df624f63"
+        },
+        {
+          "path": "analysis/stock-edge-fe-neighbors/host_partial.py",
+          "last_revision": "3b3a20c0d7b6d8eda583931b914277ac90fadf70",
+          "blob": "a9c4f88e76fa221775f95c1861adfa7efccda261"
+        }
+      ],
+      "byte9_by_arm": [
+        64,
+        48,
+        40,
+        64
+      ],
+      "edge_minus_deck_medians_ms": [
+        54.898,
+        44.921,
+        40.454,
+        69.161
+      ]
+    },
+    {
+      "id": "stock-edge-single-slot-midpoints",
+      "date": "2026-11-12",
+      "name": "Stock report byte 35 and 32 paired analog bracket and shared source shift",
+      "evidence_kind": "physical paired analog and host monitor control",
+      "archive": "ALTERNATE-PATHS.md#neighboring-values-and-shared-source-interruptions",
+      "generator": "methods/stock_edge.py",
+      "example": "examples/stock-slot32-host-offsets.json",
+      "provenance": [
+        {
+          "path": "notes/stock-edge-fe-midpoint-physical-bracket-20261112.md",
+          "last_revision": "d5b75628c79b8f42dc00eae88c9454f0f333bef3",
+          "blob": "b4f38bf8a8d2d18a2b5ef4d71176a62bee288047"
+        },
+        {
+          "path": "notes/stock-edge-fe-midpoint-bracket-aggregates-20261112.json",
+          "last_revision": "d5b75628c79b8f42dc00eae88c9454f0f333bef3",
+          "blob": "9475d594d9b46efec81c63c3c05aa9cd96495b1a"
+        },
+        {
+          "path": "notes/stock-edge-fe32-host-partial-aggregates-20261112.json",
+          "last_revision": "d5b75628c79b8f42dc00eae88c9454f0f333bef3",
+          "blob": "db47124a8398bda76c6845a151172c16c6a30424",
+          "exact_copy": "examples/stock-slot32-host-offsets.json"
+        },
+        {
+          "path": "analysis/stock-edge-fe-midpoints/generate.py",
+          "last_revision": "222cbae7d3a806d6fb96a4e2c474048c90612d6c",
+          "blob": "49a511b235936380d7f60bb616bbceedc1d8b152"
+        },
+        {
+          "path": "analysis/stock-edge-fe-midpoints/analyze_physical.py",
+          "last_revision": "d5b75628c79b8f42dc00eae88c9454f0f333bef3",
+          "blob": "15f2bc9a4f9691faf65c7c5237f804c830708f18"
+        }
+      ],
+      "byte9_by_arm": [
+        40,
+        35,
+        32,
+        40
+      ],
+      "edge_minus_deck_medians_ms": [
+        34.467,
+        34.059,
+        23.628,
+        33.175
+      ]
+    },
+    {
+      "id": "stock-edge-single-slot-30-loss-review",
+      "date": "2026-11-12",
+      "name": "Stock byte-30 loss review aligned to the source and both host monitors",
+      "evidence_kind": "offline reanalysis of a previously recorded physical capture",
+      "archive": "ALTERNATE-PATHS.md#neighboring-values-and-shared-source-interruptions",
+      "provenance": [
+        {
+          "path": "notes/stock-edge-fe30-short-loss-offline-review-20261112.md",
+          "last_revision": "a9afb23c478ca76d817513bde9af440eacadeaf4",
+          "blob": "4cf6750d7b949e8f0710028423cd4fef1993b74e"
+        },
+        {
+          "path": "notes/stock-edge-single-slot-fe30-bracket-aggregates-20261112.json",
+          "last_revision": "6d6558a573e8102feda4db14558d399e1097218c",
+          "blob": "5d3692155d29cda594ed113e83b91260f764de71"
+        },
+        {
+          "path": "analysis/fe30-positive-control/review_short_loss.py",
+          "last_revision": "a9afb23c478ca76d817513bde9af440eacadeaf4",
+          "blob": "bda84b51ede4fcb0e5d47fcc073c2c48bfbef0ad"
+        }
+      ],
+      "reviewed_intervals_20ms": 4,
+      "edge_below_deck_db_range": [
+        17,
+        35
+      ]
     }
   ]
 }

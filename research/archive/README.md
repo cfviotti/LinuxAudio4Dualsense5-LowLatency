@@ -174,7 +174,7 @@ dist/research/mic-fixture > dist/research/generated-mic-reports.bin
 From the fork's source checkout or extracted release package, use the
 unchanged upstream `src/ds5_membrane_sink.c`. Its Git blob is
 `b43fae7a5b161b7b2e5dd6604640414abaee6ff6`. These commands generate the
-PID-only control and the historical control-slot variant. The script checks both the source
+PID-only control and the historical control-slot variants. The script checks both the source
 and the generated file against the historical digests.
 
 ```sh
@@ -183,12 +183,17 @@ python3 -B research/methods/stock_edge.py stock-edge \
   src/ds5_membrane_sink.c dist/research/stock-edge.c
 python3 -B research/methods/stock_edge.py slot30 \
   src/ds5_membrane_sink.c dist/research/stock-edge-slot30.c
+for value in 32 35 40 48; do
+  python3 -B research/methods/stock_edge.py "slot$value" \
+    src/ds5_membrane_sink.c "dist/research/stock-edge-slot$value.c"
+done
 ```
 
 The historical builds used GCC with PipeWire, Opus and zlib development
 headers, `-O2 -Wall -Wextra`, `-lm` and `-pthread`. Binary
-identity depends on the exact toolchain. The [physical comparison](../ALTERNATE-PATHS.md#upstream-with-a-single-control-byte-change)
-records what these two generated sources were used to measure.
+identity depends on the exact toolchain. The measurements used these
+sources to compare one byte at a time. [Single-slot comparison](../ALTERNATE-PATHS.md#upstream-with-a-single-control-byte-change) ·
+[Neighboring values](../ALTERNATE-PATHS.md#neighboring-values-and-shared-source-interruptions)
 
 ## Older FE30 headset route variants
 
