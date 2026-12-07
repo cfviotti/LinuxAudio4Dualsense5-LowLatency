@@ -100,6 +100,14 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                                      "token": token, "service_id": service_id})
             elif self.path == "/api/harness":
                 self.send_json(200, harness.panel_status())
+            elif self.path == "/api/harness/latest-windows":
+                try:
+                    raw = harness.archived_windows()
+                except (OSError, ValueError):
+                    self.send_json(404, {"error": "Saved manual capture windows are unavailable."})
+                else:
+                    self.begin_response(200, len(raw), "application/json", filename="latest-capture.windows.json")
+                    self.wfile.write(raw)
             elif matches := WINDOWS.fullmatch(self.path):
                 chart = harness.panel_status()
                 if chart.get("external"):

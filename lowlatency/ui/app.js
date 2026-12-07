@@ -829,6 +829,8 @@ function drawCapture(state) {
   el("stop-capture").disabled = captureActionPending || !running || state.state === "stopping" || !!state.external || !!state.sweep_owned;
   el("export-capture").disabled = captureActionPending || !state.id || state.summary.windows === 0
     || running || !!state.external || !!state.sweep_owned;
+  el("capture-archive").hidden = !state.archive_available;
+  el("capture-archive-error").hidden = !state.archive_error || !!state.sweep_owned;
   for (const control of el("capture-fields").querySelectorAll("select")) control.disabled = running || !!state.sweep_owned;
   el("capture-duration_s").disabled ||= el("capture-probe").value === options.harness.one_pass.probe;
   const format = (stats) => stats

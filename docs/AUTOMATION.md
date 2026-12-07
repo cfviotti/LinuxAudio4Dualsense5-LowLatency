@@ -86,6 +86,7 @@ the same selected Harness settings.
 | `GET /api/sweeps` | Lists saved run IDs, newest first. Pass the returned `earlier_before` as `?before=<id>` for older saved runs. |
 | `GET /api/sweep?run=<id>` | Returns the newest arm page for a specific live or saved run. Add `&before=<earlier_before>` to get an earlier arm page for that same run. |
 | `GET /api/harness` | Returns recent live probe measurements and recorder ownership. A blank value indicates unavailable timing. |
+| `GET /api/harness/latest-windows` | Downloads the latest saved manual window export. Check its `recording` and `state`. It remains available after restarting the service, and can be replaced by a later manual capture with windows. |
 | `POST /api/harness/recorder` | Saves `{"settings":{"ssh_host":"…","line_in":"…"},"revision":"…"}`. Use the revision from `GET /api/harness` → `recorder`. Hardware and endpoint checks occur when a probe starts. |
 | `POST /api/sweep/stop` with `{"run":"<id>"}` | Cancels the selected run if it still owns the sweep. Use `{}` to cancel whichever run is current. Wait for `active` to clear and check playback. |
 | `GET /api/sweep/receipt` | Returns the current run's saved receipt after it stops. Pass `?run=<id>` to download a specific saved run. Receipts are stored in `dualsense-edge-lowlatency/sweeps` under `XDG_STATE_HOME` or `~/.local/state`. |

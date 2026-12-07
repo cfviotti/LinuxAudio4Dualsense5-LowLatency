@@ -454,9 +454,11 @@ class Sweep:
     def _measure(self, profile, options, reservation, restart_each, endpoint, arm):
         generation = self.settings.set_trial(profile, restart=restart_each)
         if not self._ready(profile, generation):
+            if self.cancel.is_set():
+                return {"state": "cancelled", "message": "Cancelled while waiting for the sender."}
             return {"state": "not_ready", "message": "The sender did not expose this profile's headphone output."}
         if self.cancel.is_set():
-            return {"state": "cancelled"}
+            return {"state": "cancelled", "message": "Cancelled before starting the recorder."}
         self.harness.start(options, scan_readback=self.radio.capture_readback, expected_profile=profile,
                            reservation=reservation, endpoint=endpoint, sweep_arm=arm,
                            page_timing=self.radio.capture_page_timing)
@@ -468,8 +470,6 @@ class Sweep:
                                                 "route", "sender_at_start",
                                                 "last_sender_observation", "capture_format",
                                                 "context", "other_playback", "source_geometry")}
-        if self.cancel.is_set():
-            receipt.update(state="cancelled", message="Cancelled before the sweep arm finished.")
         if receipt["state"] == "idle":
             receipt["summary"] = result["summary"]
         elif result["summary"]["windows"]:
@@ -533,7 +533,7 @@ class Sweep:
                     status = "error"
                     message = "Sweep stopped after a capture error. Returning to the saved profile."
                     break
-            if self.cancel.is_set():
+            if status != "error" and self.cancel.is_set():
                 status = "cancelled"
                 message = "Sweep cancelled. Returning to the saved profile."
             elif status != "error" and len(all_rows) == len(profiles):

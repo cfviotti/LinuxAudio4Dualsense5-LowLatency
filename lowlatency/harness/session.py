@@ -35,6 +35,7 @@ CHOICES = {"probe": ("program", "soft", "reference", "pilot", "prbs"),
 ONE_PASS = {"probe": "prbs", "duration_s": 30, "scored_seconds": PRBS_ANALYSIS_FRAMES // RATE}
 OUTPUT = "DualSense Edge headphones (BT-LL)"
 CHART_LIMIT = 128 * 1024
+ARCHIVE_LIMIT = 16 * 1024 * 1024
 STANDALONE_ACTIVE = {"starting", "waiting", "measuring", "stopping"}
 TIMING_BASIS = "Common ADC positions and, where aligned, bounded Deck and Windows clocks."
 
@@ -273,6 +274,39 @@ class Harness:
         self.capture_fd = None
         self.sweep_fd = None
         self.local_at = -1
+        base = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+        self.archive = base / "dualsense-edge-lowlatency" / "latest-capture.windows.json"
+        self.archive_error = False
+
+    def archive_available(self):
+        try:
+            info = self.archive.lstat()
+        except OSError:
+            return False
+        return (stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid()
+                and not info.st_mode & 0o077 and 0 < info.st_size <= ARCHIVE_LIMIT)
+
+    def archived_windows(self):
+        fd = os.open(self.archive, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+        with os.fdopen(fd, "rb") as file:
+            info = os.fstat(file.fileno())
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+                    or info.st_mode & 0o077 or not 0 < info.st_size <= ARCHIVE_LIMIT):
+                raise ValueError("The saved capture file is unavailable.")
+            raw = file.read(ARCHIVE_LIMIT + 1)
+            if len(raw) != info.st_size:
+                raise ValueError("The saved capture file is unavailable.")
+            return raw
+
+    def retain_windows(self):
+        metadata = self.window_metadata()
+        if metadata is None:
+            return
+        data = (json.dumps(metadata, separators=(",", ":"), allow_nan=False) + "\n").encode("ascii")
+        if len(data) > ARCHIVE_LIMIT:
+            raise OSError("The capture exceeds the saved window data limit.")
+        self.archive.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        atomic_write(self.archive, data)
 
     def _rig_for_panel(self):
         try:
@@ -328,6 +362,8 @@ class Harness:
             self.continuity = None
             self.other_playback = None
             self.source_geometry = None
+            if expected_profile is None:
+                self.archive_error = False
             self.context.clear()
             self.route = None
             self.page_scan_timing = None
@@ -390,6 +426,7 @@ class Harness:
             continuity = self.continuity
             other_playback = self.other_playback
             source_geometry = self.source_geometry
+            archive_error = self.archive_error
             context = {"first": self.first_context, "latest": self.context[-1] if self.context else None}
             observation = self.last_observation
             capture_format = self._capture_format()
@@ -411,6 +448,7 @@ class Harness:
                 "settings": settings, "summary": summary, "samples": chart_rows, "id": recording_id,
                 "sweep_arm": sweep_arm, "page_scan_timing": page_scan_timing,
                 "other_playback": other_playback, "source_geometry": source_geometry,
+                "archive_available": self.archive_available(), "archive_error": archive_error,
                 "latest_window": latest,
                 "sender_at_start": context["first"]["sender"] if context["first"] else None,
                 "last_sender_observation": observation, "capture_format": capture_format,
@@ -436,6 +474,7 @@ class Harness:
                    for key in ("deck_ms", "edge_ms", "delay_ms")}
         return {"state": state, "message": messages.get(state, "Following the standalone recorder."),
                 "available": local["available"], "recorder": local["recorder"], "external": True,
+                "archive_available": local["archive_available"],
                 "summary": summary | {"windows": len(rows)}, "samples": rows, "context": {}}
 
     def window_metadata(self, *, recording=None, reservation=None):
@@ -481,6 +520,8 @@ class Harness:
 
     def _run(self, settings, endpoint, scan_readback, expected_profile, page_timing):
         try:
+            if self.cancel.is_set():
+                raise InterruptedError("Capture cancelled before setup.")
             wired, output = targets(OUTPUT, bluetooth_only=expected_profile is not None)
             with self.lock:
                 self.route = "Bluetooth" if output == OUTPUT else "Native USB"
@@ -492,13 +533,24 @@ class Harness:
             scratch.mkdir(mode=0o700, exist_ok=True)
             with TemporaryDirectory(prefix="harness-", dir=scratch) as work:
                 self._collect(settings, endpoint, wired, output, Path(work), scan_readback, expected_profile)
-            self._set_state("idle", "Stopped. The chart retains the results.")
+            self._set_state("idle", "Measurement complete. The chart retains the results.")
+        except InterruptedError as error:
+            if self.cancel.is_set():
+                self._set_state("cancelled", "Measurement stopped. Any captured windows are retained.")
+            else:
+                self._set_state("error", str(error))
         except SweepUnconfirmed as error:
             self._set_state("unconfirmed", str(error))
         except (OSError, ValueError, RuntimeError, EOFError, subprocess.SubprocessError) as error:
             message = "A local audio graph command failed." if isinstance(error, subprocess.SubprocessError) else str(error)
             self._set_state("error", message or "The timed capture stopped.")
         finally:
+            if expected_profile is None:
+                try:
+                    self.retain_windows()
+                except (OSError, ValueError):
+                    with self.lock:
+                        self.archive_error = True
             with self.lock:
                 try:
                     if settings["probe"] in ("program", "reference") and self.samples:
@@ -550,9 +602,6 @@ class Harness:
                 self._set_state("waiting", "Matching both headphone outputs")
                 self._consume(capture, converted, source, matcher, mode, settings,
                               echoes, pending, spans, qpc_at, scan_readback, expected_profile)
-        except InterruptedError:
-            if not self.cancel.is_set():
-                raise
         finally:
             clock_cancel.set()
             clock.join(timeout=8)
@@ -575,8 +624,10 @@ class Harness:
         deadline = began + timeout
         for packet in capture:
             now = time.monotonic()
-            if self.cancel.is_set() or now >= deadline:
-                if not confirmed and not self.cancel.is_set():
+            if self.cancel.is_set():
+                raise InterruptedError("Capture stopped.")
+            if now >= deadline:
+                if not confirmed:
                     raise SweepUnconfirmed("The sender did not confirm this sweep profile before the capture ended.")
                 return
             if now >= next_route:
@@ -675,5 +726,6 @@ class Harness:
                     with self.lock:
                         extend_sample(sample, start, matcher.window, qpc_at, source, current_echoes,
                                       matcher.linear_frames or PERIOD)
-        if not self.cancel.is_set():
-            raise ValueError("The recorder ended before the requested measurement completed.")
+        if self.cancel.is_set():
+            raise InterruptedError("Capture stopped.")
+        raise ValueError("The recorder ended before the requested measurement completed.")

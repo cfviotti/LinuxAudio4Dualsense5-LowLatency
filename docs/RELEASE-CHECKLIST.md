@@ -315,6 +315,13 @@ recovery and tuning behavior.
   Match a stereo PCM copy independently and compare the paired delay over
   the same capture interval. Use the direct stereo calibration to check the
   channel orientation and retain its measured lag. [Capture guide](../research/CAPTURE-FORMAT.md)
+- Stop a manual probe and confirm the partial download records `cancelled`.
+  Let the next one reach its scheduled end and verify `idle`. Restart the
+  user service, download the saved result, and check its recording ID and
+  data. Confirm a failed start with no windows, a sweep, and a failed local
+  save each preserve the previously saved capture. Try Stop while a sweep
+  arm is cleaning up after its timer and check the receipt retains a
+  completed arm and identifies the sweep itself as cancelled.
 - Check the scorer with a Windows data-discontinuity flag, an unflagged
   jump in an otherwise valid native sample position, a clock-only timing
   error, and a sender or scan change across an overlapping window. Include

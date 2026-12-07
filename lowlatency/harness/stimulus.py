@@ -142,7 +142,7 @@ class ProbeSource:
 
     def __enter__(self):
         if self.cancel.is_set():
-            raise RuntimeError('Continuous source setup cancelled.')
+            raise InterruptedError('Continuous source setup cancelled.')
         if not self.output.is_dir() or self.output.is_symlink():
             raise RuntimeError('Choose a private output directory.')
         if self.output.stat().st_uid != os.getuid() or self.output.stat().st_mode & 0o077:
@@ -183,7 +183,7 @@ class ProbeSource:
             raise RuntimeError('The continuous source is unavailable or already armed.')
         self._graph()
         if self.cancel.is_set():
-            raise RuntimeError('Continuous source arm cancelled.')
+            raise InterruptedError('Continuous source arm cancelled.')
         self._armed = True
         self.proc.send_signal(signal.SIGUSR1)
         selector = selectors.DefaultSelector()
@@ -193,7 +193,7 @@ class ProbeSource:
             data = b''
             while time.monotonic() < deadline and b'\n' not in data:
                 if self.cancel.is_set():
-                    raise RuntimeError('Continuous source arm cancelled.')
+                    raise InterruptedError('Continuous source arm cancelled.')
                 if selector.select(min(.05, max(0, deadline - time.monotonic()))):
                     part = os.read(self.proc.stdout.fileno(), 128)
                     if not part:

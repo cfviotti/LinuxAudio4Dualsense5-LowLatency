@@ -112,6 +112,17 @@ then request `GET /api/harness/windows?recording=<id>` or send
 replaced it, the service responds with `409`. Omitting the ID targets
 the current panel capture. Standalone captures have their own controls.
 
+**Download latest saved manual capture** opens the most recent panel
+capture with windows, including after a service restart. The service
+keeps one private file, `dualsense-edge-lowlatency/latest-capture.windows.json`
+under `XDG_STATE_HOME` or `~/.local/state`. A capture with no windows
+leaves the previous file available. The file has a 16 MiB limit. Use
+**Save window data** if you want to retain individual runs. The download
+contains derived data and the capture ID. The exported `state` distinguishes
+`idle` after reaching the scheduled end, `cancelled` after Stop, and `error`
+after a failure. Earlier exports used `idle` for both scheduled and manual
+stops. [API usage](../docs/AUTOMATION.md#start-follow-and-save-a-run)
+
 Bluetooth captures include `capture_context` observations with the sender's
 reported settings, frame size, stream and re-prime generation, plus the
 onboard adapter's observed Classic page scan state and the panel's scan
