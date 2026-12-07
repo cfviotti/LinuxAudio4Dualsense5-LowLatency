@@ -168,12 +168,13 @@ have separate files and can stay in place.
 
 Use one Bluetooth audio sender at a time. The package check, install,
 update and rollback stop before activation if the upstream Bluetooth
-unit is running or enabled for automatic start. The installer leaves the
-upstream files and settings in your home directory. If the user service
-manager can't confirm whether that unit is absent or stopped and disabled,
-setup stops before it changes anything. Inspect its `LoadState`,
-`ActiveState` and `UnitFileState` using `systemctl --user show ds5-membrane-sink.service`.
-[Systemd unit states](https://www.freedesktop.org/software/systemd/man/257/systemctl.html)
+unit is running, enabled for automatic start, or has a job waiting in
+systemd. The installer keeps the upstream files and settings in your home
+directory. If systemd cannot confirm that the upstream unit is absent or
+stopped and disabled, setup stops. If LowLatency activation had already
+begun, setup restores its prior service state. Inspect the upstream unit's `LoadState`,
+`ActiveState`, `UnitFileState` and `Job` using `systemctl --user show ds5-membrane-sink.service`.
+[Systemd unit states and jobs](https://www.freedesktop.org/software/systemd/man/latest/org.freedesktop.systemd1.html)
 
 To switch from the upstream Bluetooth service, run this as your
 SteamOS user before installing LowLatency.

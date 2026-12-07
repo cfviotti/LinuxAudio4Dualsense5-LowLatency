@@ -102,6 +102,10 @@ recovery and tuning behavior.
   saved configuration before and after switching both ways. Cover explicit
   `not-found` on a clean Deck and an unreadable or incomplete manager reply.
   Only the former should pass the absence check.
+- Queue a job for the disabled upstream sender while staging and again
+  immediately before LowLatency starts. Confirm that setup detects each
+  job and restores its prior state if activation already began. Change the
+  LowLatency unit during staging and verify that setup preserves the edit.
 - Start LowLatency while the old research sender holds the controller lock.
   Stop the research sender normally and confirm LowLatency connects without
   a service restart. In a disposable runtime directory, retain its cleanup

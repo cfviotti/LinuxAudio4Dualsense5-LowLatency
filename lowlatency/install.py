@@ -75,6 +75,7 @@ def check_ownership():
         raise RuntimeError("The LowLatency service is running or has a scheduled job without its installed unit file.")
     if content is not None and state is not None:
         verify_launch(content)
+    return content
 
 
 def set_link(name, target):
@@ -162,9 +163,11 @@ def probe(args):
 
 def upstream_conflict():
     output = probe(["systemctl", "--user", "show", "--all",
-                    "--property=LoadState,ActiveState,UnitFileState", UPSTREAM_UNIT])
+                    "--property=LoadState,ActiveState,UnitFileState,Job", UPSTREAM_UNIT])
     state = dict(line.split("=", 1) for line in (output or "").splitlines() if "=" in line)
     load, active, enabled = (state.get(key) for key in ("LoadState", "ActiveState", "UnitFileState"))
+    if state.get("Job"):
+        return "has a queued or running job"
     if active in {"active", "activating", "reloading", "deactivating", "refreshing"}:
         return "is running or changing state"
     if enabled in {"enabled", "enabled-runtime"}:
@@ -172,10 +175,15 @@ def upstream_conflict():
     known_stopped = ((load == "not-found" and enabled == "")
                      or (load == "masked" and enabled in {"masked", "masked-runtime"})
                      or (load == "loaded" and enabled in {"disabled", "static", "indirect", "linked", "linked-runtime"}))
-    if active in STOPPED and known_stopped:
+    if active in STOPPED and known_stopped and state.get("Job") == "":
         return None
-    raise RuntimeError(f"The SteamOS user service manager could not confirm that {UPSTREAM_UNIT} is absent or stopped "
-                       "and disabled. Check the user service state, then retry.")
+    return "could not be verified as absent or stopped and disabled"
+
+
+def check_upstream_inactive():
+    if conflict := upstream_conflict():
+        raise RuntimeError(f"The upstream Bluetooth service ({UPSTREAM_UNIT}) {conflict}. "
+                           "Switch between senders using the existing-install section in docs/INSTALL.md.")
 
 
 def library_missing(names):
@@ -282,9 +290,7 @@ def preflight(directory, *, report=False):
         readable = False
     if not readable:
         raise RuntimeError("The SteamOS session could not report output details through pactl. Retry after audio is ready.")
-    if conflict := upstream_conflict():
-        raise RuntimeError(f"The upstream Bluetooth service ({UPSTREAM_UNIT}) {conflict}. "
-                           "Switch between senders using the existing-install section in docs/INSTALL.md.")
+    check_upstream_inactive()
     if report:
         print("Package checksums, x86-64 senders, user service manager and audio dependencies are ready.")
         print(f"Host C library: {runtime or 'unavailable'}. Playback requirement: "
@@ -480,11 +486,13 @@ def recover_activation():
 
 
 def activate(target):
+    desired = unit_for(target)
+    # Package staging can outlast the checks at the start of the command.
+    before = check_ownership()
     previous = installed("current")
     former_rollback = installed("previous")
-    before = current_unit()
-    desired = unit_for(target)
     enabled, active = unit_state() if before is not None else ("disabled", False)
+    check_upstream_inactive()
     save_activation(target, previous, former_rollback, before, enabled, active)
     try:
         if target != previous or before != desired:
@@ -501,6 +509,7 @@ def activate(target):
         systemctl("enable", UNIT)
         resolved_unit(required=True)
         verify_launch(desired)
+        check_upstream_inactive()
         systemctl("start", UNIT)
         state = resolved_unit(required=True)
         if state["UnitFileState"] != "enabled" or state["ActiveState"] != "active":
