@@ -227,6 +227,12 @@ recovery and tuning behavior.
   in turn, then disconnect and reconnect the preferred one. Verify the
   output has one sender at a time, never follows the other controller
   while the preference is set, and preserves the preference after reboot.
+- Confirm a working profile, disconnect the Edge, then save a profile
+  whose sender fails on the next connection. Reconnect the same Edge
+  on the same adapter with a different HID node number and verify that
+  playback restores the confirmed profile. Repeat with another Edge or
+  adapter and verify the service does not use the original fallback.
+  Exercise a temporary sweep arm failure and check the saved profile.
 - Start and stop a manual probe from the panel. Check controller selection
   and page-scan enablement follow capture ownership when moving between
   Harness, Playback and Diagnostics. Repeat with an API-started sweep

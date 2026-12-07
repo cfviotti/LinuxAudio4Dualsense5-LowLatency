@@ -142,6 +142,7 @@ class Playback:
         self.observed_jack = None
         self.pending_reprime = None
         self.inflight_reprime = None
+        self.last_ready = None
 
     def report(self, status, running=None, *, ready=False, primed=False, sender_generation=None,
                trial=False, sender_instance=None, sender_stream=None, sender_build=None, prime_status=None,
@@ -449,7 +450,9 @@ class Playback:
         return self.config.restore(previous, failed["revision"], reason)
 
     def run_connection(self, selected):
-        device, address, _ = selected
+        device, address, adapter = selected
+        controller = address, adapter
+        last_ready = self.last_ready[1] if self.last_ready and self.last_ready[0] == controller else None
         shape = Path("/sys/class/hidraw") / device / "device/report_descriptor"
         try:
             shapes = report_shapes(shape.read_bytes())
@@ -474,7 +477,7 @@ class Playback:
         seen_output = False
         missing_checks = 0
         startup_deadline = 0
-        child = prime = instance = build = active = jack = last_ready = None
+        child = prime = instance = build = active = jack = None
         try:
             while not self.stop.is_set():
                 now = time.monotonic()
@@ -541,6 +544,7 @@ class Playback:
                                     and packet.get("stream") == prime.expected[0]
                                     and confirms_editable_settings(recipe, confirmed_settings(packet))):
                                 last_ready = recipe
+                                self.last_ready = controller, recipe
                     status = {True: "Output available", None: "Checking SteamOS audio output",
                               False: "Checking for the missing Edge output" if seen_output else "Starting audio output"}
                     self.report(status[output], active["settings"], ready=output is True, primed=prime.done,

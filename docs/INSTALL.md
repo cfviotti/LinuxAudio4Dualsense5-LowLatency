@@ -78,6 +78,11 @@ yet** after about three seconds. The player keeps listening for that reset's
 acknowledgment. You can choose **Restart sender** in Diagnostics to try
 again when the recorder is idle.
 
+If a new profile fails to start, the service can restore the last
+profile it confirmed for this controller on the same Bluetooth adapter.
+It keeps that fallback across reconnects during the same service session.
+Playback reports the restoration so you can see which settings returned.
+
 **Sender readback** distinguishes a stopped sender, stale telemetry, and
 a live sender with no writes in its latest reporting window. The startup
 reset records the result for that sender's launch. A live update from the
