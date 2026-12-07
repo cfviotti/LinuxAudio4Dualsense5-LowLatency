@@ -4,6 +4,8 @@
 research build. It descends from the upstream PipeWire and Opus sender at
 `54c543ad78e17dd957d71051a5950327c09bb499`. See the repository license and the
 original project's attribution in [the upstream README](../../docs/UPSTREAM.md).
+The LowLatency fork modifies this upstream sender. Its research changes
+date from November and December 2026.
 
 | Artifact | SHA-256 |
 |---|---|

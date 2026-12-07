@@ -13,7 +13,8 @@ maintain this fork.
 Playback uses the Steam Deck’s built-in Bluetooth, a DualSense Edge, and
 headphones plugged into the controller. The standard DualSense remains
 untested in this fork. The fork retains the original project’s Git history
-and AGPL license. [GeorgLegato’s LinuxAudio4Dualsense5](https://github.com/GeorgLegato/LinuxAudio4Dualsense5) · [Upstream README](docs/UPSTREAM.md) · [License](LICENSE) · [Compatibility](docs/COMPATIBILITY.md)
+and AGPL license. The upstream sender was modified during November and
+December 2026. [GeorgLegato’s LinuxAudio4Dualsense5](https://github.com/GeorgLegato/LinuxAudio4Dualsense5) · [Upstream README](docs/UPSTREAM.md) · [License](LICENSE) · [Compatibility](docs/COMPATIBILITY.md)
 
 ## Install and play
 

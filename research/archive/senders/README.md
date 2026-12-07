@@ -2,6 +2,7 @@
 
 These generated C files come from reviewed research builds of the upstream
 PipeWire and Opus sender at `54c543ad78e17dd957d71051a5950327c09bb499`.
+The archived builds modify upstream's sender and date from November 2026.
 The source pins were verified against the retained local build pairs. The
 original ELF hashes identify measurements and are recorded for comparison.
 The release player uses its own build and launcher. [Upstream credit](../../../docs/UPSTREAM.md)

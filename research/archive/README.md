@@ -71,6 +71,9 @@ The archive includes the [exact uninstrumented input](analysis/vds-daemon-snapsh
 and its [MIT license](analysis/vds-daemon-snapshot/LICENSE). It comes
 from the local combined vDS candidate based on
 [hurryman2212/vds at `ec531599`](https://github.com/hurryman2212/vds/tree/ec531599dfdd02e14ce68efd8c0d2dcb439894a5).
+The protocol header and implementation in that snapshot credit DS5Dongle.
+Its [MIT notice](analysis/vds-daemon-snapshot/DS5DONGLE-LICENSE) is included
+verbatim from the [DS5Dongle source](https://github.com/awalol/DS5Dongle/blob/5ecd384bff9e411a633fb8a93793be1ef8c44dad/LICENSE).
 Use a fresh destination for the generated source.
 
 ```sh
