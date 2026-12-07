@@ -294,6 +294,13 @@ function drawSettings(saved, playback) {
   }));
 }
 
+function captureBlocker() {
+  if (snapshot.sweep_active) return "Wait for the sweep to finish.";
+  if (snapshot.external_capture) return "Wait for the standalone recording to finish.";
+  if (snapshot.capture_active) return "Stop the current probe first.";
+  return "";
+}
+
 function drawController(state) {
   const select = el("controller");
   if (!stateAvailable) {
@@ -315,7 +322,10 @@ function drawController(state) {
     select.replaceChildren(...choices.map((item) => new Option(item.label, item.id)));
   }
   select.value = state.preferred || "";
-  select.disabled = snapshot.external_capture || snapshot.sweep_active;
+  const blocker = captureBlocker();
+  select.disabled = !!blocker;
+  el("controller-help").textContent = blocker
+    || "Automatic selection waits for exactly one connected Edge. Changing controllers can interrupt playback.";
   el("controller-picker").hidden = state.available.length === 0 && !state.preferred;
 }
 
@@ -388,11 +398,11 @@ function drawClassicScan(scan) {
   });
   if (scanPending) return;
   control.checked = scan.requested;
-  control.disabled = !scan.requested && (!scan.helper_available || scan.state === "restoring"
-    || snapshot.external_capture || snapshot.sweep_active);
-  el("classic-scan-note").textContent = scan.helper_available
-    ? "An active hold ends when you unplug the Edge headset, switch outputs, or close the service."
-    : "The optional Deck scan helper is required to enable this experiment.";
+  const blocker = scan.requested ? "" : captureBlocker();
+  control.disabled = !scan.requested && (!scan.helper_available || scan.state === "restoring" || !!blocker);
+  el("classic-scan-note").textContent = blocker
+    || (scan.helper_available ? "An active hold ends when you unplug the Edge headset, switch outputs, or close the service."
+      : "The optional Deck scan helper is required to enable this experiment.");
 }
 
 function draw() {
@@ -1096,6 +1106,7 @@ function setupCapture() {
       captureActionPending = false;
       if (updated) drawCapture(updated);
       else if (captureStateAvailable && captureSnapshot) drawCapture(captureSnapshot);
+      if (action !== "game-phase") await refresh().catch(() => {});
     }
   }
   captureForm.addEventListener("submit", (event) => {
@@ -2195,19 +2206,17 @@ async function init() {
     if (!stateAvailable) return;
     const control = event.target;
     const result = el("controller-result");
-    let state = snapshot.playback.controller;
     controllerPending = true;
     control.disabled = true;
     try {
-      state = await post("/api/controller", { controller: control.value || null });
+      const state = await post("/api/controller", { controller: control.value || null });
       result.textContent = state.preferred ? "Controller preference saved." : "Automatic selection enabled.";
     } catch (error) {
-      state = snapshot.playback.controller;
       result.textContent = error.message;
     } finally {
       controllerPending = false;
       result.hidden = false;
-      drawController(state);
+      await refresh().catch(() => {});
     }
   });
   mode.disabled = false;

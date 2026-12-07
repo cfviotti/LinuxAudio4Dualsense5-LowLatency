@@ -166,6 +166,12 @@ recovery and tuning behavior.
   in turn, then disconnect and reconnect the preferred one. Verify the
   output has one sender at a time, never follows the other controller
   while the preference is set, and preserves the preference after reboot.
+- Start and stop a manual probe from the panel. Check controller selection
+  and page-scan enablement follow capture ownership when moving between
+  Harness, Playback and Diagnostics. Repeat with an API-started sweep
+  and standalone capture. Verify a requested scan hold can be disabled.
+  Simulate a second tab taking ownership between readback and a write.
+  Confirm the first tab displays the rejection and refreshes its controls.
 - Interrupt a Bluetooth discovery reply while headphones are playing.
   Verify the active sender and output remain available and the panel shows
   unverified discovery. Repeat with a successful BlueZ reply that omits

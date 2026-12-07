@@ -77,6 +77,11 @@ and a different sender build when both package hashes are available. Use
 the recipe with an independent measurement before transferring results
 between builds.
 
+Controller selection and enabling the optional page-scan hold are
+available after a measurement finishes. An active hold can be turned off
+at any time. During a sweep, changing the scan state can invalidate the
+current comparison.
+
 Sweeps keep their profiles in memory while the saved player profile
 remains on disk. Choose **Restart the sender every time** to include a
 fresh sender session before every arm, including the reference. The
