@@ -1931,6 +1931,9 @@ function setupRecipeLibrary() {
   const details = el("personal-details");
   let library;
   let busy = false;
+  let actionVersion = 0;
+  let refreshing = false;
+  let refreshError;
   const selected = () => library?.profiles.find((row) => row.id === select.value);
 
   function show() {
@@ -1956,9 +1959,20 @@ function setupRecipeLibrary() {
     show();
   }
 
+  function sync(value) {
+    const row = selected();
+    const updated = row && value.profiles.find((entry) => entry.id === row.id);
+    const selectionChanged = row && JSON.stringify(updated) !== JSON.stringify(row);
+    render(value, selectionChanged ? "" : select.value);
+    if (selectionChanged) {
+      status.textContent = updated
+        ? "That recipe changed elsewhere. Select it again before replacing or removing it."
+        : "That recipe was removed elsewhere. Your draft is still in the editor.";
+    }
+  }
+
   async function change(action, payload, message) {
-    busy = true;
-    show();
+    beginAction();
     try {
       const data = await post("/api/presets/" + action, { ...payload, revision: library.revision });
       render(data, data.saved_id || "");
@@ -1967,14 +1981,23 @@ function setupRecipeLibrary() {
     } catch (error) {
       status.textContent = error.message;
       try {
-        render(await request("/api/presets"));
+        sync(await request("/api/presets"));
       } catch {
         library = undefined;
+        select.value = "";
       }
     } finally {
       busy = false;
       show();
     }
+  }
+
+  function beginAction() {
+    actionVersion += 1;
+    busy = true;
+    if (status.textContent === refreshError) status.textContent = "";
+    refreshError = undefined;
+    show();
   }
 
   select.addEventListener("change", () => {
@@ -1994,8 +2017,7 @@ function setupRecipeLibrary() {
     const row = selected();
     if (!row || busy) return;
     const intent = beginDraftLoad();
-    busy = true;
-    show();
+    beginAction();
     try {
       const result = await post("/api/preview", row);
       if (!checkDraftLoad(intent)) return;
@@ -2020,20 +2042,33 @@ function setupRecipeLibrary() {
       change("remove", { id: row.id }, "Recipe removed from My recipes.");
     }
   });
+  const visible = () => !document.hidden && !el("tuning").hidden && !reloadRequired;
   async function refreshRecipes() {
-    if (busy || el("tuning").hidden) return;
-    const before = library?.revision;
+    if (busy || refreshing || !visible()) return;
+    const started = actionVersion;
+    const service = options.service_id;
+    const current = () => !busy && actionVersion === started && options.service_id === service && visible();
+    refreshing = true;
     try {
       const latest = await request("/api/presets");
-      if (busy || before !== library?.revision || latest.revision === before) return;
-      const wasLoaded = Boolean(library);
-      render(latest);
-      if (!wasLoaded) status.textContent = latest.profiles.length ? "" : "Save a tuning draft to start your collection.";
+      if (!current()) return;
+      if (status.textContent === refreshError) status.textContent = "";
+      refreshError = undefined;
+      if (latest.revision === library?.revision) return;
+      if (!library && !latest.profiles.length) status.textContent = "Save a tuning draft to start your collection.";
+      sync(latest);
     } catch (error) {
-      if (!busy) status.textContent = error.message;
+      if (current() && status.textContent !== error.message) {
+        refreshError = error.message;
+        status.textContent = refreshError;
+      }
+    } finally {
+      refreshing = false;
     }
   }
   window.addEventListener("hashchange", refreshRecipes);
+  document.addEventListener("visibilitychange", refreshRecipes);
+  setInterval(refreshRecipes, 4000);
   refreshRecipes();
 }
 

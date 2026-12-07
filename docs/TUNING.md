@@ -73,6 +73,11 @@ choose **Replace with current draft**. Remove applies to the named entry in
 the library. Use **Restore tested FE24** when you want to apply the full
 reference recipe.
 
+My recipes refreshes while Tuning is visible. If another tab or API
+client changes the selected recipe, the panel asks you to select it
+again before replacing or removing it. Your draft and any name you typed
+stay in place.
+
 **Export recipe** includes the name, a resolved recipe, the settings schema,
 the overrides relative to that version's defaults, and the sender build
 identified by the package at save time. You can open the file on another

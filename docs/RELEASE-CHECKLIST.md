@@ -383,9 +383,14 @@ recovery and tuning behavior.
   archived report and draft report for each entry with the report shown
   in the editor after copying. Check both executable pins for Original.
 - Save, load, replace, export and remove a named recipe. Check duplicate
-  names and stale edits from a second browser. Confirm that **Apply changes**
-  controls activation. Reinstall and check retention, then import an old
-  export and one from a different build and inspect the editor's notices.
+  names and stale edits from a second browser. Keep Tuning visible while
+  adding, replacing or removing recipes from another tab. Check that an
+  unrelated edit preserves selection, changing a selected recipe clears it,
+  and the typed name and tuning draft stay in place. Delay a refresh until
+  after a local save and check that the old response leaves the save visible.
+  Confirm that **Apply changes** controls activation. Reinstall and check
+  retention, then import an old export and one from a different build and
+  inspect the editor's notices.
 - While tuning, compare the packet chart with fresh telemetry at different
   browser and sender intervals. Check missed windows, a stopped stream,
   reconnect, a service restart and export. Confirm a listening marker
