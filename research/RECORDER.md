@@ -53,6 +53,14 @@ the output belongs to the current sender before opening the recorder. If
 the sender or its probe links change during measurement, the Harness
 ends that run and keeps the windows it already captured.
 
+If recorder startup fails, Harness reports the last stage it confirmed.
+An SSH key error points to the saved alias and Windows account. An input
+lookup error points to the exact active Line In name. If Windows verifies
+the input and stops before streaming, check the stereo mix format and
+whether another app has the input in exclusive mode. A separate message
+reports unsuccessful cleanup. The panel displays fixed diagnostic messages.
+The Deck keeps a small prefix of the error output in memory during the attempt.
+
 ## Read the chart
 
 **Edge minus Deck** uses the two simultaneously captured signals.

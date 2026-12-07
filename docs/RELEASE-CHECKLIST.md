@@ -234,6 +234,12 @@ recovery and tuning behavior.
   with its earlier windows preserved. Confirm native USB capture still works
   with the Bluetooth sender stopped, and a sweep uses the owned Bluetooth
   sink regardless of the SteamOS default output.
+- Use a controlled recorder startup to exercise a rejected SSH key, a
+  host-key failure, an incorrect Line In name and a failure to start the
+  verified input. Check the stage-specific message. When startup and
+  cleanup both fail, confirm both outcomes remain visible and the panel
+  displays no raw account, endpoint or PowerShell error text. Confirm a
+  pre-header timeout can retry only after exact cleanup succeeds.
 - Review the historical catalog in Tuning. Check that copying a compact
   recipe changes only the draft, that unsupported historical engines stay
   read-only, and that the sealed FE24 recipe remains available directly.

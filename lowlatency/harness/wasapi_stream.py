@@ -24,6 +24,13 @@ MAGIC = b'EWASAPI1'
 END = 0x80000000
 MAX_SOURCE = 128 * 1024
 MAX_CAPTURE_SECONDS = 500
+STARTUP_STAGES = {
+    'EW_STAGE_SOURCE_RECEIVED': 'Windows received the recorder source. PowerShell did not confirm compilation. Check Add-Type support.',
+    'EW_STAGE_COMPILED': 'Windows did not confirm one active input with the saved Line In name. Check the name in Harness and Windows.',
+    'EW_STAGE_ENDPOINT_FOUND': 'Windows found the named input. The recorder could not verify the endpoint. Check that Line In is still active.',
+    'EW_STAGE_ENDPOINT_VERIFIED': 'Windows verified the input. Capture did not start. Check the stereo Line In format and whether another app has exclusive access.',
+    'EW_STAGE_CLIENT_STARTED': 'Windows started capture. The Deck did not receive a complete recorder header.',
+}
 
 
 def valid_duration(seconds):
@@ -296,14 +303,18 @@ class WasapiStream:
                 self._stderr.extend(chunk[:65536 - len(self._stderr)])
 
     def stages(self):
-        valid = {
-            b'EW_STAGE_SOURCE_RECEIVED', b'EW_STAGE_COMPILED',
-            b'EW_STAGE_ENDPOINT_FOUND', b'EW_STAGE_ENDPOINT_VERIFIED',
-            b'EW_STAGE_CLIENT_STARTED',
-        }
-        found = [(self._stderr.find(token), token.decode('ascii')) for token in valid
-                 if token in self._stderr]
-        return [token for _, token in sorted(found)]
+        return [line for line in self._stderr.decode('ascii', errors='replace').splitlines()
+                if line in STARTUP_STAGES]
+
+    def startup_failure(self):
+        stages = self.stages()
+        if stages:
+            return STARTUP_STAGES[stages[-1]]
+        if b'Host key verification failed' in self._stderr or b'REMOTE HOST IDENTIFICATION HAS CHANGED' in self._stderr:
+            return 'SSH could not verify the Windows host key. Check the saved host key for the recorder alias.'
+        if b'Permission denied (' in self._stderr:
+            return 'Windows rejected SSH authentication. Check key access for the recorder alias.'
+        return 'The Windows recorder did not acknowledge startup. Check the saved SSH alias and that Windows is reachable.'
 
     def _read(self, count, deadline):
         out = bytearray()
@@ -326,6 +337,12 @@ class WasapiStream:
         if self._started:
             raise RuntimeError('Capture object cannot be reused.')
         self._started = True
+        try:
+            return self._start_with_retry()
+        except (TimeoutError, EOFError, BrokenPipeError) as error:
+            raise RuntimeError(self.startup_failure()) from error
+
+    def _start_with_retry(self):
         try:
             return self._start_once()
         except TimeoutError:
@@ -381,8 +398,13 @@ class WasapiStream:
             self.format = parse_header(self._read(HEADER.size, time.monotonic() + 15))
             self.deadline = time.monotonic() + self.seconds + 10
             return self
-        except BaseException:
-            self.close()
+        except BaseException as error:
+            try:
+                self.close()
+            except (OSError, RuntimeError, subprocess.SubprocessError) as cleanup_error:
+                if isinstance(error, (TimeoutError, EOFError, BrokenPipeError)):
+                    raise RuntimeError(self.startup_failure() + ' Recorder cleanup could not be confirmed.') from cleanup_error
+                raise
             raise
 
     def __iter__(self):
