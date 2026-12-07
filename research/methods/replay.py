@@ -49,6 +49,38 @@ def write_wav(path, pcm):
         output.writeframes(pcm)
 
 
+def trace_incidents(capture, trace):
+    """Find retained sender windows that overlap each bounded Edge event onset."""
+    generation = capture.get("host_clock_generation")
+    if not generation or generation != trace.get("generation"):
+        raise ValueError("Choose window data and a packet trace from the same audio service session.")
+    rows = trace.get("rows")
+    windows = capture.get("windows")
+    if not isinstance(rows, list) or not isinstance(windows, list):
+        raise ValueError("Expected a packet trace and a Harness window export.")
+    sender = [row for row in rows if row["kind"] == "sender" and row.get("window_ms", 0) > 0]
+    candidates = []
+    missing = 0
+    for window in windows:
+        events = window.get("gap_comparison", {}).get("edge_events", [])
+        timings = {timing["edge_event_index"]: timing["onset_deck_ns"]
+                   for timing in window.get("edge_event_timing", [])}
+        for index, event in enumerate(events):
+            if index not in timings:
+                missing += 1
+                continue
+            lo, hi = timings[index]
+            overlapping = [row["id"] for row in sender
+                           if (row["sample_ms"] - row["window_ms"]) * 1_000_000 <= hi
+                           and (row["sample_ms"] + 1) * 1_000_000 >= lo]
+            candidates.append({"window_end_s": window["t_s"], "edge_event": event,
+                               "onset_deck_ns": [lo, hi], "sender_window_ids": overlapping})
+    return {"recording": capture.get("recording"), "host_clock_generation": generation,
+            "sender_windows": sender, "candidates_without_host_bounds": missing,
+            "listening_markers": [row for row in rows if row["kind"] == "heard_cut"],
+            "timed_edge_candidates": candidates}
+
+
 def main():
     parser = ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
@@ -66,6 +98,9 @@ def main():
                                help="allow this much time to reach the first fully timed window")
     gameplay_command = actions.add_parser("gameplay", help="compare the marked phases in one Harness export")
     gameplay_command.add_argument("input", type=Path)
+    trace_command = actions.add_parser("trace-incidents", help="compare Edge event onsets and retained host write windows")
+    trace_command.add_argument("input", type=Path)
+    trace_command.add_argument("--trace", type=Path, required=True)
     qualify_command = actions.add_parser("qualify", help="check one recorded FE24 endurance run against a verified archive")
     qualify_command.add_argument("input", type=Path)
     qualify_command.add_argument("--verification", type=Path, required=True,
@@ -98,6 +133,15 @@ def main():
             raw = args.input.read_bytes()
             result = score.gameplay(json.loads(raw))
             print(json.dumps(result | {"window_export_sha256": sha256(raw).hexdigest()}, indent=2))
+            return
+        if args.action == "trace-incidents":
+            capture = json.loads(args.input.read_bytes())
+            trace = json.loads(args.trace.read_bytes())
+            try:
+                result = trace_incidents(capture, trace)
+            except (AttributeError, KeyError, TypeError) as error:
+                raise ValueError("The trace or Harness window data has an invalid incident record.") from error
+            print(json.dumps(result, indent=2))
             return
         if args.action == "qualify":
             raw = args.input.read_bytes()

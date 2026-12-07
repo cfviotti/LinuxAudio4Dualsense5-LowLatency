@@ -215,6 +215,12 @@ recovery and tuning behavior.
   the sender reports zero, even with an earlier positive write count.
   Stop telemetry and check the stale status. Then stop the sender and
   verify that the panel shows it stopped and retains packet trace history.
+- Save a packet trace and a capture with a waveform candidate and a
+  listening marker. Run `replay.py trace-incidents` and compare the
+  overlapping sender-window IDs with the reported onset bounds. Include
+  an unpaired candidate with valid clock bounds and a candidate with
+  unavailable clock bounds. Check incomplete trace coverage and reject
+  a trace saved after a service restart.
 - After confirming a working profile in the isolated sender harness,
   apply a profile whose sender fails before readback. Exercise failures
   before and after the first state refresh. Confirm restoration links

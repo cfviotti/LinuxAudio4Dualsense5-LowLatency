@@ -163,6 +163,7 @@ supplies them. The latest absolute timing uncertainty has its own
 window timestamp. Use **Mark audible cut** to record what you heard
 on the sender timeline. The marker uses the Deck's button-receipt time and
 is separate from waveform event detection. **Save trace** exports the last
-minute of host observations and markers. Save the Harness window data as
-well if you need the paired analog measurements. The two exports use
-different timing references. [Capture formats](../research/CAPTURE-FORMAT.md)
+minute of host observations and markers. Save it shortly after a cut,
+then save the Harness window data. The capture can place an Edge waveform
+event on the sender timeline when the clock alignment supports it.
+[Compare the two exports](../research/CAPTURE-FORMAT.md#compare-a-cut-with-the-sender-trace)

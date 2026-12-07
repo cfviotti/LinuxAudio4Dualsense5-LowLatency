@@ -657,10 +657,10 @@ def main():
     runtime.mkdir(mode=0o700, exist_ok=True)
     config = Settings()
     playback = Playback(config, runtime)
-    harness = Harness(playback)
+    trace = PacketTrace(playback)
+    harness = Harness(playback, trace.generation)
     radio = ClassicScan(playback, harness, SINK)
     sweep = Sweep(config, playback, harness, radio)
-    trace = PacketTrace(playback)
     worker_failure = []
 
     def run_playback():

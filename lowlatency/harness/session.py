@@ -252,16 +252,36 @@ def window_readback(rows, markers):
             "game_phases": game_phase_readback(rows, markers)}
 
 
-def elapsed(qpc, release, echoes):
+def host_bounds(qpc, echoes):
     if qpc is None:
         return None
     try:
         lo, hi = deck_bounds(qpc, echoes, relative_drift_ppm=200, stamp_error_ns=70_000)
     except ValueError:
         return None
-    if hi - lo > 10_000_000 or not 0 <= lo - release <= hi - release <= 300_000_000:
+    return (lo, hi) if hi - lo <= 10_000_000 else None
+
+
+def elapsed(qpc, release, echoes):
+    bounds = host_bounds(qpc, echoes)
+    if bounds is None:
+        return None
+    lo, hi = bounds
+    if not 0 <= lo - release <= hi - release <= 300_000_000:
         return None
     return round((lo + hi - 2 * release) / 2e6, 2), round((hi - lo) / 2e6, 2)
+
+
+def extend_edge_events(sample, start, window, adc_time, echoes):
+    """Locate waveform candidates on the host clock when the onset is bounded."""
+    timings = []
+    for index, event in enumerate(sample.get("gap_comparison", {}).get("edge_events", ())):
+        offset = round(event["offset_ms"] * RATE / 1000)
+        if 0 <= offset < window and (bounds := host_bounds(adc_time(start + offset), echoes)) is not None:
+            timings.append({"edge_event_index": index, "onset_deck_ns": bounds})
+    if timings:
+        sample["edge_event_timing"] = timings
+    return bool(timings)
 
 
 def extend_sample(sample, start, window, adc_time, source, echoes, period):
@@ -289,8 +309,9 @@ def extend_sample(sample, start, window, adc_time, source, echoes, period):
 
 
 class Harness:
-    def __init__(self, playback):
+    def __init__(self, playback, host_clock_generation):
         self.playback = playback
+        self.host_clock_generation = host_clock_generation
         self.lock = Lock()
         self.cancel = Event()
         self.worker = None
@@ -582,6 +603,7 @@ class Harness:
             if truncated:
                 context.insert(0, self.first_context)
             return {"recording": self.recording_id, "route": self.route, "state": self.state,
+                    "host_clock_generation": self.host_clock_generation,
                     "sweep_arm": self.sweep_arm, "page_scan_timing": self.page_scan_timing,
                     "game_markers": list(self.game_markers),
                     "game_phases": game_phase_readback(self.samples, self.game_markers),
@@ -836,7 +858,7 @@ class Harness:
                     if self.state != "stopping":
                         self.state = "measuring" if sample["delay_ms"] is not None else "waiting"
                         self.message = message
-                if sample["delay_ms"] is not None:
+                if sample["delay_ms"] is not None or sample.get("gap_comparison", {}).get("edge_events"):
                     pending.append((sample, first, now))
                 del waiting[:matcher.hop * 4]
                 first += matcher.hop
@@ -845,8 +867,12 @@ class Harness:
                 sample, start, _ = pending.popleft()
                 if len(current_echoes) >= 2:
                     with self.lock:
-                        if extend_sample(sample, start, matcher.window, qpc_at, source, current_echoes,
-                                         matcher.linear_frames or PERIOD):
+                        changed = extend_edge_events(sample, start, matcher.window, qpc_at, current_echoes)
+                        if sample["delay_ms"] is not None and extend_sample(
+                                sample, start, matcher.window, qpc_at, source, current_echoes,
+                                matcher.linear_frames or PERIOD):
+                            changed = True
+                        if changed:
                             self.window_revision += 1
         if self.cancel.is_set():
             raise InterruptedError("Capture stopped.")

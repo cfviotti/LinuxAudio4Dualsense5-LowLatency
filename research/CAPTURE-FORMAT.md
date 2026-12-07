@@ -117,6 +117,39 @@ reports actual coverage. Window exports and examples contain derived
 measurements. Keep raw audio and native packet traces separately if
 you need to reanalyze the signal itself.
 
+### Compare a cut with the sender trace
+
+During a Program or Reference capture, use **Mark audible cut** in
+Tuning when you hear an interruption. Save the packet trace soon after
+the event. It retains at most the last minute. Save the recording's
+Harness windows as well, or use the retained sweep-arm window export.
+
+```sh
+python3 -B research/methods/replay.py trace-incidents edge-capture.json \
+  --trace edge-packet-trace.json
+```
+
+The capture's `host_clock_generation` matches `generation` in traces
+saved by the same service session. Each window can contain
+`edge_event_timing` entries. The zero-based `edge_event_index` refers
+to `gap_comparison.edge_events` in that window. Its `onset_deck_ns` pair
+gives the lower and upper Deck monotonic timestamps for the detector's
+estimated onset. These bounds use the native ADC packet timestamp and
+the bracketed Deck–Windows clock exchange. The detector's own onset
+resolution is separate. A candidate can have clock bounds even when
+the pair's audio delay is unavailable.
+
+The replay lists overlapping sender-window IDs and keeps listening
+markers as separate observations. The largest write gap is a summary
+over its entire sender window. An overlap identifies where to look in
+the trace. Bluetooth delivery and the time of an individual write within
+that window remain unobserved. Overlapping waveform windows can repeat an
+event. Use the continuity scorer for merged event counts. An empty list
+of overlapping IDs can mean the trace no longer covers the onset.
+Candidates without clock bounds are counted separately.
+
+### Window readback and gameplay phases
+
 Each new window records `edge_match_status` and `deck_match_status`
 alongside its existing paired `reason`. A pair can lack timing even
 when both inputs match, for example while a weak match awaits confirmation.
