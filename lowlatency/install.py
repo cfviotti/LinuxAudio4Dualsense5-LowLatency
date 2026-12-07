@@ -39,12 +39,14 @@ def systemctl(*args, check=True):
 def check_links():
     if ROOT.is_symlink():
         raise RuntimeError("The install directory must be local to this account.")
-    if (ROOT / "versions").is_symlink():
+    versions = ROOT / "versions"
+    if versions.is_symlink():
         raise RuntimeError("The versions directory is a symlink.")
+    versions = versions.resolve()
     for name in ("current", "previous"):
         entry = ROOT / name
         if entry.exists() or entry.is_symlink():
-            if not entry.is_symlink() or entry.resolve().parent != ROOT / "versions":
+            if not entry.is_symlink() or entry.resolve().parent != versions:
                 raise RuntimeError(f"Unexpected {name} install link.")
 
 
@@ -287,7 +289,7 @@ def stage(key):
     if versions.is_symlink():
         raise RuntimeError("The versions directory is a symlink.")
     versions.mkdir(exist_ok=True)
-    target = versions / key
+    target = versions.resolve() / key
     if target.exists():
         if manifest(target) != key:
             raise RuntimeError("The installed version does not match its manifest.")
@@ -431,7 +433,7 @@ def recover_activation():
         value = record[field]
         if value is not None and (not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value)):
             raise ValueError("The pending activation record contains an invalid identifier.")
-    versions = ROOT / "versions"
+    versions = (ROOT / "versions").resolve()
     target = versions / record["target"]
     current = versions / record["current"] if record["current"] is not None else None
     previous = versions / record["previous"] if record["previous"] is not None else None

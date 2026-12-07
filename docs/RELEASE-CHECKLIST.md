@@ -121,6 +121,10 @@ recovery and tuning behavior.
   unit, enablement and running state, and retry the intended install or update.
   Also check that recovery preserves an unexpected edit to the unit and that a
   second interrupted recovery can resume from the pending record.
+  Repeat first install, same-version install and interrupted update recovery
+  with a symlinked home data directory such as `~/.local/share` in the
+  isolated account. Confirm the installer can still read its version links
+  and uninstall cleanly.
 - Connect two Edges and verify that **Automatic** waits. Select each Edge
   in turn, then disconnect and reconnect the preferred one. Verify the
   output has one sender at a time, never follows the other controller
