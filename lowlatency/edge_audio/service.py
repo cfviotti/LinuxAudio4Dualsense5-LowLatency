@@ -213,7 +213,7 @@ class Playback:
     def headphone_instance(self):
         with self.lock:
             running = self.info["running"]
-            if self.info["output_ready"] and running and running["route"] == "jack":
+            if self.observed_jack is True and self.info["output_ready"] and running and running["route"] == "jack":
                 return self.info.get("sender_instance")
         return None
 
@@ -221,7 +221,8 @@ class Playback:
         with self.lock:
             active = self.info["running"]
             controller = self.observed_controller
-            if not self.info["output_ready"] or not active or active["route"] != "jack" or controller is None:
+            if (self.observed_jack is not True or not self.info["output_ready"]
+                    or not active or active["route"] != "jack" or controller is None):
                 return None
             _, address, adapter = controller
             return address if adapter == '/org/bluez/hci0' else None

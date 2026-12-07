@@ -228,6 +228,11 @@ recovery and tuning behavior.
 - Compare Playback's reported headset jack, available Edge output and SteamOS
   default with the physical jack and audio menu. Cover unplugged headphones,
   the optional speaker profile and selection of a different SteamOS output.
+- Deliver an unplugged jack report before the Edge sink disappears. Check
+  that the optional scan pause loses eligibility on that report, and the
+  capture stops attributing scan readback to an active Edge headset.
+  Starting a new Bluetooth capture during that interval should stop
+  before opening the recorder.
 - In the isolated graph, select a same-named output that belongs to a
   different sender. Confirm Bluetooth Harness setup stops before it opens
   the recorder. Replace the owned sink during a run and confirm it ends
