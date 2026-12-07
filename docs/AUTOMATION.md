@@ -126,6 +126,12 @@ the arms that ran.
 The run keeps recipes temporary. When it ends, the service requests the
 saved profile again. Poll `/api/state` to see the saved `settings`,
 `playback.running`, `playback.output_ready`, and `playback.confirmed_settings`.
+A client that builds its plan from the saved profile can add
+`saved_revision` from that same state response to the start request.
+It applies only to that service session and is omitted from saved plans.
+If the revision changed, the service rejects the start with `409`.
+If it changes during startup, the sweep stops before the first sender
+change and records why. A client supplying its own base can omit the field.
 A sender change takes effect asynchronously. A configured value and a fresh
 sender readback may arrive in different polls. A completed short arm is a
 screening result. Compare matched coverage, interruption counts, window

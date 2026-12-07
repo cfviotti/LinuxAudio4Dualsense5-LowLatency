@@ -18,7 +18,7 @@ import time
 
 from sender_state import atomic_write
 from session import RecorderBusy, capture_settings, recorder
-from settings import FIELDS, SCHEMA, editable, validate
+from settings import FIELDS, SCHEMA, RevisionMismatch, editable, validate
 
 
 MAX_ARMS = 256
@@ -307,8 +307,10 @@ class Sweep:
         with self.lock:
             return self.worker is not None and self.worker.is_alive()
 
-    def start(self, request):
+    def start(self, request, *, saved_revision=None):
         profiles, measure, restart_each, design, keep_windows = plan(request)
+        if saved_revision is not None and self.settings.read()["revision"] != saved_revision:
+            raise RevisionMismatch("The saved profile changed. Preview the sweep again.")
         endpoint = recorder()
         if not self.harness.wait(0):
             raise ValueError("Stop the current measurement before starting the sweep.")
@@ -340,8 +342,8 @@ class Sweep:
                            "arms": [], "status": "interrupted"}
                 save_receipt(self.out / (self.run + ".json"), receipt)
                 self.receipt_available = True
-                self.worker = threading.Thread(target=self._run, args=(profiles, reservation, endpoint, receipt),
-                                               daemon=True)
+                self.worker = threading.Thread(
+                    target=self._run, args=(profiles, reservation, endpoint, receipt, saved_revision), daemon=True)
                 self.worker.start()
             except BaseException:
                 self.harness.release_sweep(reservation)
@@ -477,8 +479,8 @@ class Sweep:
             self.cancel.wait(.2)
         return False
 
-    def _measure(self, profile, options, reservation, restart_each, endpoint, arm):
-        generation = self.settings.set_trial(profile, restart=restart_each)
+    def _measure(self, profile, options, reservation, restart_each, endpoint, arm, *, saved_revision=None):
+        generation = self.settings.set_trial(profile, restart=restart_each, saved_revision=saved_revision)
         if not self._ready(profile, generation):
             if self.cancel.is_set():
                 return {"state": "cancelled", "message": "Cancelled while waiting for the sender."}
@@ -502,7 +504,7 @@ class Sweep:
             receipt["observed_summary"] = result["summary"]
         return receipt
 
-    def _run(self, profiles, reservation, endpoint, receipt):
+    def _run(self, profiles, reservation, endpoint, receipt, saved_revision):
         all_rows = receipt["arms"]
         variants = receipt["planned_variants"]
         status, message = "interrupted", INTERRUPTED_MESSAGE
@@ -517,7 +519,11 @@ class Sweep:
                     self.message = f"Measuring profile {index} of {len(profiles)}"
                 try:
                     result = self._measure(profile, receipt["capture_settings"], reservation, receipt["restart_each"],
-                                           endpoint, {"run": self.run, "number": index})
+                                           endpoint, {"run": self.run, "number": index},
+                                           saved_revision=saved_revision if index == 1 else None)
+                except RevisionMismatch as error:
+                    status, message = "error", str(error)
+                    break
                 except (OSError, ValueError) as error:
                     result = {"state": "error", "message": str(error)}
                 if result.get("summary", {}).get("delay_ms"):

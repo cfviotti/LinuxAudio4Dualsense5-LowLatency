@@ -441,6 +441,13 @@ recovery and tuning behavior.
   Check the custom sequence too. Temporarily interrupt Playback state
   while sweep status still responds. Confirm Preview and Run wait for a
   current base and the panel keeps the draft.
+- Send a start request tied to an earlier saved revision, then force a
+  profile restoration between an accepted start and the first temporary
+  profile. Confirm the first case returns 409 and the second records an
+  error with no arms. Neither case should change the sender or start the
+  recorder. Repeat with a current revision and with an explicit API
+  plan that omits the revision. Check that both saved plans replay
+  through Preview.
 - Cancel a sweep before its first arm completes, then repeat with a service
   interruption before the first arm checkpoint. Confirm the saved receipt
   opens and downloads with the complete plan. Pass that plan to Preview

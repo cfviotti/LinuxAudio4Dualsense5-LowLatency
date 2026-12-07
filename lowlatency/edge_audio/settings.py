@@ -178,9 +178,11 @@ class Settings:
             return {"revision": self.revision, "settings": dict(recipe), "trial": self.trial is not None,
                     "sender_generation": self.sender_generation}
 
-    def set_trial(self, recipe=None, *, restart=False):
+    def set_trial(self, recipe=None, *, restart=False, saved_revision=None):
         checked = None if recipe is None else validate(recipe)
         with self.lock:
+            if saved_revision is not None and saved_revision != self.revision:
+                raise RevisionMismatch("The saved profile changed. Preview the sweep again.")
             self.trial = checked
             if restart:
                 self.sender_generation += 1

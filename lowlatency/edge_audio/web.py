@@ -235,7 +235,12 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                     raise ValueError("The marker action takes an empty object.")
                 return 201, trace.mark()
             if path == "/api/sweep/start":
-                sweep.start(payload)
+                saved_revision = None
+                if isinstance(payload, dict) and "saved_revision" in payload:
+                    saved_revision = payload.pop("saved_revision")
+                    if type(saved_revision) is not int or saved_revision < 0:
+                        raise ValueError("Include a valid saved profile revision.")
+                sweep.start(payload, saved_revision=saved_revision)
                 return 202, sweep.status()
             if path == "/api/sweep/stop":
                 sweep.stop(run=stop_id(payload, "run", RUN_ID))

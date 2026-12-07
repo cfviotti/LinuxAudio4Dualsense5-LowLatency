@@ -1175,7 +1175,7 @@ function drawSweepStart(capture = captureSnapshot) {
   el("preview-sweep").disabled = !canPreview;
   el("start-sweep").disabled = !canPreview || !captureStateAvailable
     || !capture?.available || isActive(capture.state) || !!capture.sweep_owned
-    || recorderBusy || recorderSaving || !sweepPreview || !sameProfile(sweepPreview.base, sweepBase())
+    || recorderBusy || recorderSaving || !sweepPreview || sweepPreview.saved_revision !== snapshot.revision
     || !!snapshot?.external_capture;
 }
 
@@ -1696,15 +1696,17 @@ function setupSweeps() {
     if (el("preview-sweep").disabled) return;
     syncBase();
     const generation = draftGeneration;
+    const revision = snapshot.revision;
     try {
       const requestBody = draft();
       const plan = await post("/api/sweep/preview", requestBody);
-      if (generation !== draftGeneration) return;
-      if (!stateAvailable || !sameProfile(requestBody.base, sweepBase())) {
+      if (generation !== draftGeneration || !stateAvailable) return;
+      if (revision !== snapshot.revision) {
         syncBase();
+        planStatus.textContent = "The saved profile changed. Preview the sweep again.";
         return;
       }
-      sweepPreview = requestBody;
+      sweepPreview = { ...requestBody, saved_revision: revision };
       planStatus.textContent = plan.profiles + " comparisons at "
         + plan.capture.duration_s + " seconds each, plus recorder setup."
         + (plan.restart_each ? " The sender restarts before each arm." : "");
@@ -1739,7 +1741,7 @@ function setupSweeps() {
   el("sweep-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     if (el("start-sweep").disabled || !sweepPreview) return;
-    if (!sameProfile(sweepPreview.base, sweepBase())) {
+    if (sweepPreview.saved_revision !== snapshot.revision) {
       invalidate();
       planStatus.textContent = "Preview again using the new saved profile.";
       return;
