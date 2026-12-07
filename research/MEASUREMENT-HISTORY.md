@@ -129,3 +129,7 @@ measurement on the same ADC. It is the strongest comparison available in
 this setup. A shared capture clock cannot calibrate its own analog input
 delay. The archived qualification found no detectable channel skew at
 one-sample resolution. [Recorder setup](RECORDER.md) · [Rig](RIG.md)
+
+A separate test reopened the Windows recorder during continuous FE24
+playback. The slow change in the paired delay continued through the
+reopen. [Recorder reopen comparison](TRANSPORT-DIAGNOSTICS.md#the-delay-swing-continued-through-a-recorder-reopen)

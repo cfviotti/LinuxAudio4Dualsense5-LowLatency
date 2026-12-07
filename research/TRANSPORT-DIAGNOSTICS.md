@@ -1,9 +1,8 @@
 # What the transport diagnostics could measure
 
 The slow change in Edge delay continued after the sender had a steady
-512-frame callback. Four checks looked at the capture network, host
-handoff, or Bluetooth activity during real audio. Each observed a
-different point in the chain.
+512-frame callback. The checks below looked at the recorder, capture
+network, host handoff or Bluetooth activity during playback.
 
 | Diagnostic | Observation | Limit |
 |---|---|---|
@@ -18,6 +17,39 @@ reports still passed through downstream queues and the Edge receiver.
 The project later used the input-byte observation and an independent
 rate intervention to develop a feedback controller.
 [HCI evidence and synthetic replay](HCI-METADATA-REPLAY.md) · [Feedback experiments](FEEDBACK.md) · [Run provenance](index.json)
+
+## The delay swing continued through a recorder reopen
+
+On November 28, the FE24 sender kept playing the same stereo probe
+while the Windows recorder closed and reopened. Playback ran for
+194.42 seconds with 18,228 contiguous 512-frame callbacks. The sender
+stream and re-prime generation stayed the same. The two recorder
+openings were approximately 97.40 seconds apart on the Deck timeline.
+
+| Recording | Scored duration | Timed pairs | Edge minus Deck median / p90 | Detected Edge-only cuts |
+|---|---:|---:|---:|---:|
+| Before reopen | 84 s | 335 of 335 | 4.50 / 6.75 ms | 0 |
+| After reopen | 84 s | 335 of 335 | 4.50 / 6.62 ms | 0 |
+
+A sinusoid fit to the first recording alone selected an 82-second period.
+Applied to the second recording, it had a correlation of **0.995** when
+the fit continued on the Deck timeline, and **0.299** when it restarted
+at recorder open. Direct comparison at the same age since recorder open
+also gave **0.298** correlation across 337 overlapping windows. The
+delay pattern persisted through the reopen. That weakens recorder startup
+as the cause of the slow swing in this run. The fit describes this run
+and leaves the host, radio and controller as possible sources.
+
+Two earlier controls explain why the reopen mattered. With about 20
+extra seconds of silent playback before the probe, the independent review
+found a correlation of 0.961 after shifting the curve by 20 seconds, and
+0.431 when aligned at probe onset, across the same 274 windows. Its
+direct 48 kHz waveform check agreed within 0.10 ms at six sampled times.
+Starting only the recorder early gave a similar alignment effect
+(0.776 versus 0.092 across 274 windows) even though the sender count
+before the probe stayed near the ordinary run. Those two controls shifted
+recorder age and elapsed time together. Reopening during continuous
+playback separated them. [Run provenance](index.json)
 
 ## Rebuild the read-only UART observer
 

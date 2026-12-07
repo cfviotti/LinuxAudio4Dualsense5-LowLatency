@@ -1031,6 +1031,51 @@
       ]
     },
     {
+      "id": "fe24-recorder-reopen-drift-control",
+      "date": "2026-11-28",
+      "name": "FE24 paired delay swing during uninterrupted playback across a Windows recorder reopen",
+      "evidence_kind": "paired analog with controlled recorder reopen and offline timing analysis",
+      "archive": "TRANSPORT-DIAGNOSTICS.md#the-delay-swing-continued-through-a-recorder-reopen",
+      "continuous_playback_seconds": 194.42,
+      "recorder_open_spacing_seconds": 97.395060601,
+      "scored_seconds_per_arm": 84,
+      "timed_pairs_per_arm": [335, 335],
+      "edge_minus_deck_medians_ms": [4.50, 4.50],
+      "edge_minus_deck_p90_ms": [6.75, 6.62],
+      "edge_only_cuts_by_arm": [0, 0],
+      "fitted_period_seconds": 82.0,
+      "fit_correlation_continuous_playback_time": 0.9954672340958727,
+      "fit_correlation_restarted_at_recorder_open": 0.2991471602879499,
+      "correlation_at_same_recorder_age": 0.2983953273307891,
+      "provenance": [
+        {
+          "path": "analysis/fe24-frozen-ruler/recorder-reopen-20261128.json",
+          "last_revision": "023873c5d23eab7ac0ae8f9f35508a72690800ff",
+          "blob": "861267805e52ad6fc46800372f609164b6136381"
+        },
+        {
+          "path": "analysis/fe24-frozen-ruler/recorder_reopen.py",
+          "last_revision": "023873c5d23eab7ac0ae8f9f35508a72690800ff",
+          "blob": "426d2f777d6bac2b3d7db969d78dd02c987047cc"
+        },
+        {
+          "path": "analysis/fe24-frozen-ruler/silent-lead-20261128.json",
+          "last_revision": "023873c5d23eab7ac0ae8f9f35508a72690800ff",
+          "blob": "8b8d7406f4f6b07adcf0eeef1825b391e084819f"
+        },
+        {
+          "path": "analysis/fe24-stage2-independent-review/silent-lead-review.md",
+          "last_revision": "06767aeb113f768959c543b059ae0f975e231056",
+          "blob": "7e5d31e1bcfb2d971c96b2644956cf157f84500f"
+        },
+        {
+          "path": "analysis/fe24-frozen-ruler/recorder-preroll-20261128.json",
+          "last_revision": "023873c5d23eab7ac0ae8f9f35508a72690800ff",
+          "blob": "15f08cea0e5ba578f3cb16f7029c64a758e5e4e9"
+        }
+      ]
+    },
+    {
       "id": "fe24-uart-handoff-phase",
       "date": "2026-11-28",
       "name": "Read-only UART counter phase during FE24 analog drift",
