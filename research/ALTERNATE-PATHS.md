@@ -122,6 +122,65 @@ above noise. The bracket measured analog output and the recorder's
 packet timeline. The cause of the timing shifts remains unresolved.
 [Run provenance](index.json)
 
+## Early LinuxAudio FE32 and FE48 comparison
+
+On November 10, the same LinuxAudio sender ran FE32, then FE48, then
+FE32 again. Each arm played the same nonrepeating signal for 20 active
+seconds with headphone volume request 64 and PipeWire request
+`512/48000`. Windows DirectShow recorded the left output of each jack,
+with Edge on its left channel and Deck on its right. A simultaneous Deck
+recording checked both PipeWire sink monitors before the Bluetooth sender.
+
+| Arm | Edge minus Deck median | p05–p95 | Host sink-monitor median difference |
+|---|---:|---:|---:|
+| FE32, opening | 36.823 ms | 35.191–37.582 ms | 0.000 ms |
+| FE48 | 58.219 ms | 56.524–59.041 ms | 0.000 ms |
+| FE32, closing | 36.240 ms | 34.710–36.895 ms | 0.000 ms |
+
+FE48 arrived 21.40 and 21.98 ms later relative to the Deck jack than
+the two FE32 runs. All three had 82 overlapping half-second matches and
+39 nonoverlapping matches to the original source. The energy screen
+flagged zero severe 5 ms or 20 ms slices in each arm. All three also
+shifted about 2–3 ms earlier over their active intervals. An earlier
+FE32 capture showed a separate 12.77 ms Edge-branch timing step, and
+one earlier long capture was excluded after its host monitor timed out.
+This comparison supports a setting-associated delay change after the
+host monitors. It leaves physical reliability, absolute latency and
+the timing contribution of individual downstream components open.
+[Run provenance](index.json)
+
+### Generate the original probe and replay the analysis
+
+The archived [generator](archive/analysis/linuxaudio-fe-continuous/source.py)
+keeps the deterministic PCM and uses a caller-chosen private working
+directory. The original was a 24-second stereo PCM16 WAV at 48 kHz,
+with 20 seconds of left-channel signal and two seconds of silence at
+each end. Its complete WAV SHA-256 was
+`8455bf1d825d15ef8f8de20333a544ed653698d288ed3a3f1ae70d84a4913da4`.
+
+```sh
+fe_checkout=$(pwd -P)
+fe_archive="$fe_checkout/research/archive"
+fe_probe_dir=$(mktemp -d "$fe_checkout/fe32-fe48.XXXXXX")
+(cd "$fe_probe_dir" && python3 -I -B "$fe_archive/analysis/linuxaudio-fe-continuous/source.py" generate "$fe_probe_dir/probe.wav")
+sha256sum "$fe_probe_dir/probe.wav"
+```
+
+The archived [source-lineage analyzer](archive/analysis/linuxaudio-fe-continuous/analyze.py)
+and [paired analog estimator](archive/analysis/windows-b-fanout/b_analyze.py)
+use Python and NumPy. Start both recorders before playing the probe once.
+The analyzer expects a 29.5–30-second, 48 kHz paired analog WAV with
+Windows right wired to the Deck jack, and the matching host-monitor WAV
+with Deck left and Edge right. Start the probe within five seconds of
+starting the analog recorder so the source is within the search window.
+The original recordings remain private. The commands below analyze
+compatible saved inputs and the generator allows repeating the probe.
+
+```sh
+python3 -I -B "$fe_archive/analysis/linuxaudio-fe-continuous/analyze.py" "$fe_probe_dir/probe.wav" analog.wav host.wav
+python3 -I -B "$fe_archive/analysis/windows-b-fanout/b_analyze.py" --deck-channel right analog.wav
+```
+
 ## Early LinuxAudio FE28 and FE30 comparison
 
 On November 10, five paired captures used the same LinuxAudio sender

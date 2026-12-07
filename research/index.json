@@ -63,6 +63,77 @@
       ]
     },
     {
+      "id": "early-linuxaudio-fe32-fe48-continuous-bracket",
+      "date": "2026-11-10",
+      "name": "Same-build LinuxAudio FE32 versus FE48 with a continuous source and simultaneous host monitors",
+      "evidence_kind": "paired analog, simultaneous host monitor control and offline source alignment",
+      "archive": "ALTERNATE-PATHS.md#early-linuxaudio-fe32-and-fe48-comparison",
+      "active_seconds_per_arm": 20,
+      "arm_order": ["FE32", "FE48", "FE32"],
+      "edge_minus_deck_medians_ms": [36.823, 58.219, 36.240],
+      "paired_host_monitor_medians_ms": [0.0, 0.0, 0.0],
+      "matched_overlapping_analog_windows_per_arm": 82,
+      "source_matched_nonoverlapping_windows_per_arm": 39,
+      "provenance": [
+        {
+          "path": "notes/linuxaudio-fe48-fe32-continuous-b-sequence-20261110.md",
+          "last_revision": "f90048bf13facacd42fe68cdc14f2edeaa4d73b6",
+          "blob": "f9aa92e483f82934da3e13ac902da0a0480edee8"
+        },
+        {
+          "path": "notes/linuxaudio-fe48-fe32-continuous-independent-result-review-20261110.md",
+          "last_revision": "d192c989c0db83578b472f07301866c8e4657ff1",
+          "blob": "c0b50236543635c75f2d7a2e9b52961f4c18267a"
+        },
+        {
+          "path": "notes/linuxaudio-fe32-source-lineage-20261110.md",
+          "last_revision": "fc5151ce5cc690143d39d507c4eb19159278df10",
+          "blob": "05f8b35916bb165cdf6744f8b2081774e33406e8"
+        },
+        {
+          "path": "analysis/linuxaudio-fe-continuous/analyze.py",
+          "last_revision": "a722db68130a070bac38dc41e876944c586c31b3",
+          "blob": "55ee6196b37fd0d69072adc44a57e0a97f7e4d46",
+          "exact_copy": "archive/analysis/linuxaudio-fe-continuous/analyze.py"
+        },
+        {
+          "path": "analysis/linuxaudio-fe-continuous/source.py",
+          "last_revision": "a722db68130a070bac38dc41e876944c586c31b3",
+          "blob": "c20b35a0574a2d9ed62d106fc7db99ca491457c4"
+        },
+        {
+          "path": "analysis/neo-analog-lineage/trace.py",
+          "last_revision": "78db8584e25e37d1ebd15bad3de45cd47430a7ad",
+          "blob": "f77bd17b166375ae850683d730b2331dec33f857",
+          "exact_copy": "archive/analysis/neo-analog-lineage/trace.py"
+        },
+        {
+          "path": "analysis/windows-b-host-monitor/host_analyze.py",
+          "last_revision": "e6671eed9c058a87d29bae9f000ffe83e4cead32",
+          "blob": "63d3080e5d38a5a377315d5d00e4845cfa98a89a",
+          "exact_copy": "archive/analysis/windows-b-host-monitor/host_analyze.py"
+        },
+        {
+          "path": "analysis/windows-b-fanout/b_analyze.py",
+          "last_revision": "8b2f53f25ed6a9d374e46bdaf37707fcfbda3453",
+          "blob": "ee56f0b4080e34365ae6ede0f5fc39987fa6c5c6",
+          "exact_copy": "archive/analysis/windows-b-fanout/b_analyze.py"
+        },
+        {
+          "path": "analysis/windows-b-fanout/b_diagnostics.py",
+          "last_revision": "59d6cb5f567838267ddc3dddc3cbf83940e6dcd8",
+          "blob": "bc2e0cb916689e7784581912e22a9cc6c4718dd9",
+          "exact_copy": "archive/analysis/windows-b-fanout/b_diagnostics.py"
+        },
+        {
+          "path": "analysis/loopback-audio/loopback_audio.py",
+          "last_revision": "832447e87528759dcb1d5b7ba2ce05d95a8c09c4",
+          "blob": "815154886dc74041556ce71343807cc019e69007",
+          "exact_copy": "archive/analysis/loopback-audio/loopback_audio.py"
+        }
+      ]
+    },
+    {
       "id": "early-linuxaudio-fe28-fe30-bracket",
       "date": "2026-11-10",
       "name": "Same-build LinuxAudio FE32, FE28 and FE30 paired analog comparison",
