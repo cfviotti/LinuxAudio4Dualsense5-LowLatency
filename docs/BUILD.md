@@ -81,8 +81,10 @@ that a downloaded executable was compiled from those source files.
 
 Run `python3 -B install.py check` from the extracted package to compare
 the playback binaries' recorded glibc requirement with the target Deck
-and check the local playback dependencies. A successful check describes
-host readiness. Hardware playback is part of release qualification.
+and check the libraries listed in their build receipt. The installer
+reports native probe and other recorder dependencies separately. A
+successful check describes host readiness. Hardware playback is part of
+release qualification.
 
 For release validation, install the candidate on a clean SteamOS system
 with the normal user account. Collect the OS and Steam versions, package

@@ -96,6 +96,12 @@ recovery and tuning behavior.
   Remove the execute bit from one lab sender in an extracted package and
   then in an existing staged version. Check that neither can be activated
   and that the current service continues using its previous package.
+- In an isolated account, compare the read-only dependency report with the
+  verified package receipt. Check a missing playback library and a missing
+  recorder library independently. Verify that the playback dependency
+  stops activation and that the recorder dependency only affects the
+  optional readiness report. Include a recorder with a higher glibc
+  requirement and a preview package that predates the dependency receipt.
 - Verify the conflict check with upstream's Bluetooth unit active and
   with it enabled but stopped. Confirm LowLatency activation works once
   the upstream unit is stopped and disabled. Compare upstream's unit and

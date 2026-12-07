@@ -29,6 +29,8 @@ HERE = Path(__file__).resolve().parent
 PLAYBACK_LIBS = ("libpipewire-0.3.so.0", "libopus.so.0", "libz.so.1")
 PLAYBACK_BINARIES = ("sender-bin", "sender-adjustable", "sender-optional")
 HARNESS_LIBS = ("libsamplerate.so.0", "libfftw3.so.3")
+GLIBC_SYMBOL = re.compile(r"GLIBC_\d+(?:\.\d+)+")
+LIBRARY_NAME = re.compile(r"[a-zA-Z0-9_+.-]+\.so(?:\.[a-zA-Z0-9_.-]+)?")
 ENABLEMENT = {"enabled", "enabled-runtime", "disabled"}
 STOPPED = {"inactive", "failed"}
 
@@ -196,18 +198,36 @@ def library_missing(names):
     return missing
 
 
-def required_glibc(directory):
+def dependency_receipt(directory):
     path = directory / "BUILD.json"
     if not path.is_file():
-        return ()
+        return None
     try:
-        record = json.loads(path.read_bytes())["elf_dependencies"]
-        versions = [tuple(map(int, value.removeprefix("GLIBC_").split(".")))
-                    for binary in PLAYBACK_BINARIES
-                    for value in record[binary]["glibc_versions"]]
-        return max(versions, default=())
-    except (KeyError, TypeError, ValueError, AttributeError) as error:
+        receipt = json.loads(path.read_bytes())["elf_dependencies"]
+        if isinstance(receipt, dict):
+            return receipt
+    except (KeyError, TypeError, ValueError) as error:
         raise ValueError("The package has an invalid ELF dependency receipt.") from error
+    raise ValueError("The package has an invalid ELF dependency receipt.")
+
+
+def runtime_requirements(receipt, binaries, fallback=()):
+    if receipt is None:
+        return (), fallback
+    versions = set()
+    libraries = set()
+    for name in binaries:
+        record = receipt.get(name)
+        glibc = record.get("glibc_versions") if isinstance(record, dict) else None
+        needed = record.get("libraries") if isinstance(record, dict) else None
+        if (not isinstance(glibc, list) or not glibc
+                or not all(isinstance(value, str) and GLIBC_SYMBOL.fullmatch(value) for value in glibc)
+                or not isinstance(needed, list) or not needed
+                or not all(isinstance(value, str) and LIBRARY_NAME.fullmatch(value) for value in needed)):
+            raise ValueError(f"The package has invalid ELF dependencies for {name}.")
+        versions.update(tuple(map(int, value.removeprefix("GLIBC_").split("."))) for value in glibc)
+        libraries.update(needed)
+    return max(versions), sorted(libraries)
 
 
 def check_saved_profile(directory):
@@ -260,13 +280,15 @@ def preflight(directory, *, report=False):
     read_unit(directory)
     check_playback_binaries(directory)
     check_saved_profile(directory)
-    minimum = required_glibc(directory)
+    receipt = dependency_receipt(directory)
+    minimum, playback_libs = runtime_requirements(receipt, PLAYBACK_BINARIES, PLAYBACK_LIBS)
     runtime = os.confstr("CS_GNU_LIBC_VERSION") or ""
     version = re.fullmatch(r"glibc (\d+(?:\.\d+)+)", runtime)
-    if minimum and (version is None or tuple(map(int, version[1].split("."))) < minimum):
+    host_version = tuple(map(int, version[1].split("."))) if version else ()
+    if minimum and host_version < minimum:
         raise RuntimeError(f"This build needs glibc {'.'.join(map(str, minimum))}; detected {runtime or 'unavailable'}.")
     missing = [name for name in ("systemctl", "busctl", "pactl") if not shutil.which(name)]
-    missing.extend(library_missing(PLAYBACK_LIBS))
+    missing.extend(library_missing(playback_libs))
     if missing:
         raise RuntimeError("Missing playback dependencies: " + ", ".join(missing))
     if probe(["systemctl", "--user", "show", "-p", "Version", "--value"]) is None:
@@ -295,8 +317,15 @@ def preflight(directory, *, report=False):
         print("Package checksums, x86-64 senders, user service manager and audio dependencies are ready.")
         print(f"Host C library: {runtime or 'unavailable'}. Playback requirement: "
               + (".".join(map(str, minimum)) if minimum else "unrecorded") + ".")
-        lab = [name for name in ("ssh", "pw-dump", "pw-top", "pw-link") if not shutil.which(name)]
-        lab.extend(library_missing(HARNESS_LIBS))
+        lab = [name for name in ("/usr/bin/ssh", "pw-dump", "pw-top", "pw-link") if not shutil.which(name)]
+        try:
+            probe_minimum, probe_libs = runtime_requirements(receipt, ("continuous-probe",))
+        except ValueError:
+            lab.append("valid continuous-probe dependency receipt")
+            probe_minimum, probe_libs = (), ()
+        if probe_minimum and host_version < probe_minimum:
+            lab.append("glibc " + ".".join(map(str, probe_minimum)) + " for continuous-probe")
+        lab.extend(library_missing(sorted(set(HARNESS_LIBS) | set(probe_libs))))
         if not os.access(directory / "bin/continuous-probe", os.X_OK):
             lab.append("executable continuous-probe")
         print("Optional recorder tools missing: " + ", ".join(lab) + "." if lab
