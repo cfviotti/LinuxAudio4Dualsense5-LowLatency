@@ -113,4 +113,6 @@ gh workflow run release.yml --repo cfviotti/LinuxAudio4Dualsense5-LowLatency --r
 Keep the extracted review artifact's player archive, checksum and
 `verification.json` together. Run the archive verification against the
 candidate commit and use those same files for installation, measurements
-and release. The review workflow produces an artifact for download.
+and release. The review workflow produces an artifact for download. A
+reviewer can also regenerate `verification.json` from the release archive
+and the tagged source using the verification command above.

@@ -457,13 +457,16 @@ Keep one verification record for the candidate you intend to publish.
    [Candidate workflow handoff](BUILD.md#transfer-a-candidate-from-github-actions)
 2. Use a source tag that resolves to the exact commit in the archive
    verification receipt. Verify the tag's target separately. Upload
-   the qualified archive and checksum to a draft for that tag. With
+   the qualified archive, checksum and matching `verification.json` to
+   a draft for that tag. The receipt is a separate download so a reviewer
+   can run the same qualification from the extracted package. With
    GitHub CLI, `gh release create --draft --verify-tag` requires an
    existing tag and leaves the release unpublished.
    [GitHub CLI release options](https://cli.github.com/manual/gh_release_create)
 3. Download the draft assets into a fresh directory and verify them
    against the tag. Compare the archive digest with the hardware
-   qualification receipt. Review the release notes and asset list
+   qualification receipt and compare the downloaded verification receipt
+   with the new verifier output. Review the release notes and asset list
    before publishing the draft. [GitHub CLI download](https://cli.github.com/manual/gh_release_download)
 4. Download the public assets and repeat the verification and digest
    comparison. Add the verified download link to the installation
