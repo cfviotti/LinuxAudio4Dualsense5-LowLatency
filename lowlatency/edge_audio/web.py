@@ -23,7 +23,7 @@ ORIGIN = "http://" + HOST
 PACKETS = re.compile(r"/api/packets(?:\?after=([0-9]{1,12}))?\Z")
 RECORDING_ID = re.compile(r"[0-9a-f]{16}")
 WINDOWS = re.compile(rf"/api/harness/windows(?:\?recording=({RECORDING_ID.pattern}))?\Z")
-LATEST_WINDOWS = re.compile(rf"/api/harness/latest-windows(?:\?recording=({RECORDING_ID.pattern}))?\Z")
+SAVED_WINDOWS = re.compile(rf"/api/harness/(latest|completed)-windows(?:\?recording=({RECORDING_ID.pattern}))?\Z")
 
 
 def stop_id(payload, key, pattern):
@@ -102,15 +102,17 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                                      "token": token, "service_id": service_id})
             elif self.path == "/api/harness":
                 self.send_json(200, harness.panel_status())
-            elif matches := LATEST_WINDOWS.fullmatch(self.path):
+            elif matches := SAVED_WINDOWS.fullmatch(self.path):
+                slot, recording = matches.groups()
                 try:
-                    raw = harness.archived_windows(recording=matches[1])
+                    raw = harness.archived_windows(recording=recording, completed=slot == "completed")
                 except RecorderBusy as error:
                     self.send_json(409, {"error": str(error)})
                 except (OSError, ValueError, RecursionError):
                     self.send_json(404, {"error": "Saved manual capture windows are unavailable."})
                 else:
-                    self.begin_response(200, len(raw), "application/json", filename="latest-capture.windows.json")
+                    filename = "latest-capture.windows.json" if slot == "latest" else "latest-completed-capture.windows.json"
+                    self.begin_response(200, len(raw), "application/json", filename=filename)
                     self.wfile.write(raw)
             elif matches := WINDOWS.fullmatch(self.path):
                 chart = harness.panel_status()

@@ -279,18 +279,23 @@ class Harness:
         self.local_at = -1
         base = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
         self.archive = base / "dualsense-edge-lowlatency" / "latest-capture.windows.json"
+        self.completed_archive = self.archive.with_name("latest-completed-capture.windows.json")
         self.archive_error = False
 
-    def archive_available(self):
+    @staticmethod
+    def archive_identity(path):
         try:
-            info = self.archive.lstat()
+            info = path.lstat()
         except OSError:
-            return False
-        return (stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid()
-                and not info.st_mode & 0o077 and 0 < info.st_size <= ARCHIVE_LIMIT)
+            return None
+        if (stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid()
+                and not info.st_mode & 0o077 and 0 < info.st_size <= ARCHIVE_LIMIT):
+            return info.st_dev, info.st_ino
+        return None
 
-    def archived_windows(self, *, recording=None):
-        fd = os.open(self.archive, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    def archived_windows(self, *, recording=None, completed=False):
+        path = self.completed_archive if completed else self.archive
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
         with os.fdopen(fd, "rb") as file:
             info = os.fstat(file.fileno())
             if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
@@ -302,7 +307,7 @@ class Harness:
         if recording is not None:
             saved = json.loads(raw)
             if not isinstance(saved, dict) or saved.get("recording") != recording:
-                raise RecorderBusy("The requested recording is not the latest saved manual capture.")
+                raise RecorderBusy("That recording is no longer available at this download address.")
         return raw
 
     def retain_windows(self, state):
@@ -314,7 +319,15 @@ class Harness:
         if len(data) > ARCHIVE_LIMIT:
             raise OSError("The capture exceeds the saved window data limit.")
         self.archive.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        atomic_write(self.archive, data)
+        if state == "idle":
+            atomic_write(self.completed_archive, data)
+            # Keep one payload when the completed capture is also the latest.
+            with TemporaryDirectory(dir=self.archive.parent) as directory:
+                link = Path(directory) / self.archive.name
+                os.link(self.completed_archive, link)
+                link.replace(self.archive)
+        else:
+            atomic_write(self.archive, data)
 
     def _rig_for_panel(self):
         try:
@@ -454,12 +467,15 @@ class Harness:
         latest = ({key: snapshot[-1].get(key) for key in ("t_s", "reason", "edge_db", "deck_db",
                                                          "edge_match", "deck_match", "edge_only")}
                   if snapshot else None)
+        archive = self.archive_identity(self.archive)
+        completed = self.archive_identity(self.completed_archive)
         return {"state": state, "message": message, "available": setup["settings"] is not None,
                 "recorder": setup, "route": route,
                 "settings": settings, "summary": summary, "samples": chart_rows, "id": recording_id,
                 "sweep_arm": sweep_arm, "page_scan_timing": page_scan_timing,
                 "other_playback": other_playback, "source_geometry": source_geometry,
-                "archive_available": self.archive_available(), "archive_error": archive_error,
+                "archive_available": archive is not None, "archive_error": archive_error,
+                "distinct_completed_archive": completed is not None and completed != archive,
                 "latest_window": latest,
                 "sender_at_start": context["first"]["sender"] if context["first"] else None,
                 "last_sender_observation": observation, "capture_format": capture_format,
@@ -486,6 +502,7 @@ class Harness:
         return {"state": state, "message": messages.get(state, "Following the standalone recorder."),
                 "available": local["available"], "recorder": local["recorder"], "external": True,
                 "archive_available": local["archive_available"],
+                "distinct_completed_archive": local["distinct_completed_archive"],
                 "summary": summary | {"windows": len(rows)}, "samples": rows, "context": {}}
 
     def window_metadata(self, *, recording=None, reservation=None):

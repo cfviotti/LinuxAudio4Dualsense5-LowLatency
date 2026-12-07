@@ -123,14 +123,21 @@ the current panel capture. Standalone captures have their own controls.
 
 **Download latest saved manual capture** opens the most recent panel
 capture with windows, including after a service restart. The service
-keeps one private file, `dualsense-edge-lowlatency/latest-capture.windows.json`
-under `XDG_STATE_HOME` or `~/.local/state`. A capture with no windows
-leaves the previous file available. The file has a 16 MiB limit. Use
-**Save window data** if you want to retain individual runs. The download
-contains derived data and the capture ID. The exported `state` distinguishes
-`idle` after reaching the scheduled end, `cancelled` after Stop, and `error`
-after a failure. Earlier exports used `idle` for both scheduled and manual
-stops. [API usage](../docs/AUTOMATION.md#start-follow-and-save-a-run)
+also saves a capture that reaches its scheduled end as the last completed
+run. If a later capture stops early, **Download last completed manual
+capture** still opens the finished run. Both downloads contain derived data
+and the capture ID. Reaching the scheduled end says how the recording ended.
+Run the qualifier separately to check latency, coverage and continuity.
+
+The files are `latest-capture.windows.json` and
+`latest-completed-capture.windows.json` under the `dualsense-edge-lowlatency`
+state directory (`XDG_STATE_HOME` or `~/.local/state`). Each has a 16 MiB
+limit. When both names point to the same capture, they share one copy on
+disk. A capture with no windows leaves previous files available. Use
+**Save window data** to keep an individual run past the next capture.
+The exported `state` distinguishes `idle` after reaching the scheduled end,
+`cancelled` after Stop, and `error` after a failure. Earlier exports used
+`idle` for both scheduled and manual stops. [API usage](../docs/AUTOMATION.md#start-follow-and-save-a-run)
 
 Bluetooth captures include `capture_context` observations with the sender's
 reported settings, frame size, stream and re-prime generation, plus the

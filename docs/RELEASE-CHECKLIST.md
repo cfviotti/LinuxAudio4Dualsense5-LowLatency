@@ -197,6 +197,11 @@ recovery and tuning behavior.
   recording using the old ID. Delay an old Harness poll across Start and
   Stop, and a live capture poll across two sweep arms. Verify the
   Sweeps chart appears only for the reported run and arm.
+- Complete a manual capture, then cancel a second capture after it has
+  windows. Confirm that the latest download returns the partial run and
+  the completed download returns the first run by its ID. Restart the
+  service and repeat both downloads. Complete a third run and confirm
+  both API downloads return it while the panel shows only one link.
 - Compare sweeps with window retention on and off. Download a completed
   arm during a sweep and after service restart. Match its compressed
   checksum, recording ID, run, arm and window count to the receipt.

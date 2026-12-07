@@ -844,6 +844,7 @@ function drawCapture(state) {
   el("export-capture").disabled = captureActionPending || !state.id || state.summary.windows === 0
     || running || !!state.external || !!state.sweep_owned;
   el("capture-archive").hidden = !state.archive_available;
+  el("completed-capture-archive").hidden = !state.distinct_completed_archive;
   el("capture-archive-error").hidden = !state.archive_error || !!state.sweep_owned;
   for (const control of el("capture-fields").querySelectorAll("select")) control.disabled = running || !!state.sweep_owned;
   el("capture-duration_s").disabled ||= el("capture-probe").value === options.harness.one_pass.probe;
