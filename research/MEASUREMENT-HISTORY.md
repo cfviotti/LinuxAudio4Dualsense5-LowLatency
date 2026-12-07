@@ -33,6 +33,10 @@ alignment led to the paired electrical capture method.
 
 ## Following a game launch and exit
 
+The earlier FE26 trials recorded game input, the jack lifecycle and
+different latency outcomes when Sonic changed the graph. See the
+[FE26 Gaming Mode predecessor](FRAME-RECOVERY.md#the-fe26-gaming-mode-predecessor).
+
 The final FE24 qualification kept the same known stereo Program probe
 for each before, active and after window. The test checked each game's
 actual PipeWire client frames and scoped any mute to the observed game

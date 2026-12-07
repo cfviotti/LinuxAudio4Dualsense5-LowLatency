@@ -5560,6 +5560,85 @@
       ]
     },
     {
+      "id": "fe26-held-predecessor-endurance",
+      "date": "2026-11-27",
+      "name": "Named FE26 held-scan endurance and ordinary-scan rollback",
+      "evidence_kind": "physical paired analog endurance and separate idle routing check",
+      "archive": "FRAME-RECOVERY.md#the-fe26-gaming-mode-predecessor",
+      "held_scan_p90_ms": [9.38, 8.00, 8.12],
+      "installed_continuous_seconds": 484,
+      "provenance": [
+        {
+          "path": "analysis/fe26-held-optin-release/README.md",
+          "last_revision": "c024a62454e1e66dadea7c5f9ca99ca8098c6156",
+          "blob": "5f48e01f061653305f98f43d76282db4aadf9676"
+        },
+        {
+          "path": "analysis/fe26-held-optin-release/verify_fallback.py",
+          "last_revision": "c024a62454e1e66dadea7c5f9ca99ca8098c6156",
+          "blob": "c68ef3406e2805be1e34117ed08d20072df30580"
+        },
+        {
+          "path": "analysis/fe26-held-optin-release/physical-qualification.md",
+          "last_revision": "61b7adf4c0fdee58b57d8e59e9656aceb4c690ab",
+          "blob": "0174d81768a88f4f360e8c4cfce034e3c646e449"
+        }
+      ]
+    },
+    {
+      "id": "fe26-sonic-predecessor-controls-and-jack",
+      "date": "2026-11-27",
+      "name": "FE26 Sonic control response and a separate jack lifecycle",
+      "evidence_kind": "physical input observation, user confirmation and same-bond jack and scan transition",
+      "archive": "FRAME-RECOVERY.md#the-fe26-gaming-mode-predecessor",
+      "sonic_input_windows_s": [15, 15, 15],
+      "sonic_input_callback_frames": 256,
+      "jack_replug_rolling_p90_ms": 7.0,
+      "jack_replug_pairs": 15,
+      "provenance": [
+        {
+          "path": "analysis/fe26-held-optin-release/physical-qualification.md",
+          "last_revision": "61b7adf4c0fdee58b57d8e59e9656aceb4c690ab",
+          "blob": "0174d81768a88f4f360e8c4cfce034e3c646e449"
+        }
+      ]
+    },
+    {
+      "id": "fe26-sonic-dual-marker-isolation",
+      "date": "2026-11-27",
+      "name": "FE26 Sonic private-driver timing and native dual-marker method",
+      "evidence_kind": "physical paired analog and independent source callback observations",
+      "archive": "FRAME-RECOVERY.md#how-the-dual-marker-comparison-worked",
+      "split_driver_pairs": 18,
+      "split_driver_edge_minus_deck_median_ms": 14.49,
+      "split_driver_edge_minus_deck_p90_ms": 17.24,
+      "prearmed_bracket_edge_median_ms": [43.30, 40.23],
+      "prearmed_bracket_paired_p90_ms": [17.59, 18.22],
+      "provenance": [
+        {
+          "path": "analysis/fe26-held-optin-release/physical-qualification.md",
+          "last_revision": "61b7adf4c0fdee58b57d8e59e9656aceb4c690ab",
+          "blob": "0174d81768a88f4f360e8c4cfce034e3c646e449"
+        },
+        {
+          "path": "analysis/edge-split-quantum/PREARMED-FE26.md",
+          "last_revision": "2f6fff3e54cc754c4567ccad195fd7d15802acf6",
+          "blob": "2dace28adc081704f461ab26b2dbe9a87059f574"
+        },
+        {
+          "path": "analysis/edge-split-quantum/SCORE-MARKERS.md",
+          "last_revision": "75a9633cf8e31f1671ea63fc4aec1656b790b3ee",
+          "blob": "f620566c1471901dd2ab5b689acd1ae339feedb8"
+        },
+        {
+          "path": "analysis/edge-split-quantum/marker_match.c",
+          "last_revision": "75a9633cf8e31f1671ea63fc4aec1656b790b3ee",
+          "blob": "ab8f8f6c310bbf6e028acfaa95c7b588bee55872",
+          "exact_copy": "archive/analysis/edge-split-quantum/marker_match.c"
+        }
+      ]
+    },
+    {
       "id": "fe24-label-elf-private-graph",
       "date": "2026-11-28",
       "name": "Fixed-width FE24 display-name change in a fake HID PipeWire graph",

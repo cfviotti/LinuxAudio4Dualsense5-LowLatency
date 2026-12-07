@@ -1,5 +1,73 @@
 # Why the FE24 sender recovers after games change block size
 
+## The FE26 Gaming Mode predecessor
+
+Before FE24, the research Deck used a separately named FE26 profile for
+held Classic page scan. Its compact `0x34` sender used 512-frame callbacks
+in the bench tests. Two pre-install captures and one installed capture
+measured **9.38, 8.00 and 8.12 ms p90 above wired**, with zero detected
+interruptions over the qualified spans. The installed capture supplied
+484 continuous scored seconds. Ordinary-scan FE26 endurance remained
+unqualified. The held-scan gate scored the first continuous 480 seconds
+and required evidence that normal scan resumed. An earlier picker-owned
+8.38 ms receipt lacked the capture's original restoration record.
+
+With the same profile and Sonic Mania audio active, the user confirmed
+the face button and left stick worked. Three 15-second observations
+also recorded Linux input events and an unchanged sender. Actual Edge
+callbacks were 256 frames. In a separate Hotline Miami 2 trial, audio
+reached the Edge jack and Steam responded to the controller. The game
+itself did not respond, according to the user. The audio and game input
+checks therefore had different outcomes.
+
+| Short probe with Sonic open | Edge callback | Measured pairs | Edge minus Deck median / p90 |
+|---|---:|---:|---:|
+| Program probe during pause | 256 | 47 of 91 windows | 16.62 / 17.12 ms |
+| Program probe with both outputs forced to 512 | 512 | 85 of 85 windows | 12.62 / 13.75 ms |
+| 18-marker probe with separate drivers and zero global force | 512 | 18 of 18 markers | 14.49 / 17.24 ms |
+
+The shared force changed the wired branch as well. In the split-driver
+marker run the wired branch stayed at 256. Its median from common source
+release to ADC was 25.36 ms, and the Edge's median was 40.29 ms.
+Those individual estimates include the capture path. Each row is a
+separate condition, and the marker and Program probes use different
+stimuli. A separate pre-armed Sonic comparison with the same marker
+method in both arms moved Edge median from 43.30 to 40.23 ms while
+paired p90 went from 17.59 to 18.22 ms. Its wired median changed from
+26.12 to 25.79 ms. These short checks showed why the recovery test needed
+paired timing and individual jack estimates alongside the callback count.
+
+On the same historical install, one ordinary-scan reconnect recovered
+the paired Edge and its sink after a firm PS-button press via the
+Fingerbot. An earlier light press did not recover them. A separate jack
+test kept the Bluetooth bond connected. On unplug, the sink disappeared
+and ordinary page scan resumed. On replug, the sink returned and the
+hold resumed. A short reading on the fresh sender was 7.0 ms p90 across
+15 matched windows. An earlier post-Sonic measurement had shown 13.50 ms
+p90 in its rolling 119 matched windows. The jack change and sender restart
+happened together.
+An idle round trip to FE29 separately verified normal scanning and the
+original output through the profile switch, then returned to FE26 and
+its hold. That round trip observed routing and policy.
+[Historical run index](index.json)
+
+### How the dual-marker comparison worked
+
+Each branch played its own 1,536-sample template for each of 18 marker
+IDs. The recorder matched both analog channels on one ADC clock. It
+checked rival branch and marker templates, peak uniqueness, actual
+callback sizes, packet timing and bracketed host/Windows clock echoes.
+The original score distinguished common release from the successful
+queue-call interval on each branch. Its normalized-correlation
+[C helper](archive/analysis/edge-split-quantum/marker_match.c) is preserved
+verbatim. It can be built by itself with `cc -O2 -shared -fPIC` and
+`-lm`. The full historical scorer also needed the original paired
+native recording, packet and source sidecars, and echo series. Those
+inputs remain private. The release Harness offers its own continuous
+probe for [gameplay recovery comparisons](CAPTURE-FORMAT.md#window-readback-and-gameplay-phases).
+
+## The persistence problem with FE24
+
 The original failure outlasted the game. In one paired capture, the Edge
 median rose from 35.33 to 40.43 ms when the shared PipeWire graph moved
 from 512 to 256 frames. It stayed at 41.25 ms after the graph returned to
