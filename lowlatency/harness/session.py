@@ -286,7 +286,7 @@ class Harness:
         return (stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid()
                 and not info.st_mode & 0o077 and 0 < info.st_size <= ARCHIVE_LIMIT)
 
-    def archived_windows(self):
+    def archived_windows(self, *, recording=None):
         fd = os.open(self.archive, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
         with os.fdopen(fd, "rb") as file:
             info = os.fstat(file.fileno())
@@ -296,12 +296,17 @@ class Harness:
             raw = file.read(ARCHIVE_LIMIT + 1)
             if len(raw) != info.st_size:
                 raise ValueError("The saved capture file is unavailable.")
-            return raw
+        if recording is not None:
+            saved = json.loads(raw)
+            if not isinstance(saved, dict) or saved.get("recording") != recording:
+                raise RecorderBusy("The requested recording is not the latest saved manual capture.")
+        return raw
 
-    def retain_windows(self):
+    def retain_windows(self, state):
         metadata = self.window_metadata()
         if metadata is None:
             return
+        metadata["state"] = state
         data = (json.dumps(metadata, separators=(",", ":"), allow_nan=False) + "\n").encode("ascii")
         if len(data) > ARCHIVE_LIMIT:
             raise OSError("The capture exceeds the saved window data limit.")
@@ -519,6 +524,7 @@ class Harness:
             return context_id
 
     def _run(self, settings, endpoint, scan_readback, expected_profile, page_timing):
+        state, message = "error", "The measurement ended unexpectedly."
         try:
             if self.cancel.is_set():
                 raise InterruptedError("Capture cancelled before setup.")
@@ -533,21 +539,21 @@ class Harness:
             scratch.mkdir(mode=0o700, exist_ok=True)
             with TemporaryDirectory(prefix="harness-", dir=scratch) as work:
                 self._collect(settings, endpoint, wired, output, Path(work), scan_readback, expected_profile)
-            self._set_state("idle", "Measurement complete. The chart retains the results.")
+            state, message = "idle", "Measurement complete. The chart retains the results."
         except InterruptedError as error:
             if self.cancel.is_set():
-                self._set_state("cancelled", "Measurement stopped. Any captured windows are retained.")
+                state, message = "cancelled", "Measurement stopped. Any captured windows are retained."
             else:
-                self._set_state("error", str(error))
+                message = str(error)
         except SweepUnconfirmed as error:
-            self._set_state("unconfirmed", str(error))
+            state, message = "unconfirmed", str(error)
         except (OSError, ValueError, RuntimeError, EOFError, subprocess.SubprocessError) as error:
             message = "A local audio graph command failed." if isinstance(error, subprocess.SubprocessError) else str(error)
-            self._set_state("error", message or "The timed capture stopped.")
         finally:
             if expected_profile is None:
+                self._set_state("stopping", "Saving captured windows")
                 try:
-                    self.retain_windows()
+                    self.retain_windows(state)
                 except (OSError, ValueError):
                     with self.lock:
                         self.archive_error = True
@@ -556,6 +562,7 @@ class Harness:
                     if settings["probe"] in ("program", "reference") and self.samples:
                         self.continuity = continuity_screen(self.samples)
                 finally:
+                    self.state, self.message = state, message or "The timed capture stopped."
                     self.local_at = time.monotonic_ns() // 1_000_000
                     os.close(self.capture_fd)
                     self.capture_fd = None

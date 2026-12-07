@@ -50,6 +50,13 @@ The compact sender latches FE when it starts. Its guard stops audio if
 the live control file disagrees with the latched report value. This is
 why applying a different FE in this build restarts playback.
 
+Turn on **Start a fresh sender on Apply** to restart for a comparison even
+when the changed settings normally update live. The editor previews the
+effect before saving. The choice applies to edits from this tab, and the
+saved recipe keeps its usual format. Use **Restart sender** in Diagnostics
+to repeat the same recipe without editing it. A restart can interrupt an
+active probe if its Edge output disappears.
+
 ## Keep a recipe for later
 
 In **Tuning → My recipes**, name the current draft and choose **Save draft

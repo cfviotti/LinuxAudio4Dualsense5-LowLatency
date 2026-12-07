@@ -120,6 +120,8 @@ function preview() {
   const valid = Object.keys(options.fields).every((id) => el(id).validity.valid);
   const blocked = !stateAvailable || pending || reloadRequired || snapshot.external_capture || snapshot.sweep_active;
   ready.disabled = !delta.length || !valid || blocked;
+  const restartControl = el("restart-on-apply");
+  restartControl.disabled = blocked;
   const outdated = !draftIsCurrent(snapshot);
   ready.disabled ||= outdated;
   document.querySelectorAll(".restore").forEach((button) => {
@@ -130,9 +132,11 @@ function preview() {
   el("keep-draft").hidden = !outdated;
   el("keep-draft").disabled = !stateAvailable || pending || reloadRequired;
   const names = delta.map((id) => options.fields[id]?.label || "Mode").join(", ");
-  const restart = delta.some((id) => options.fields[id]?.apply !== "live");
+  const restart = options.restart_on_apply && restartControl.checked
+    || delta.some((id) => options.fields[id]?.apply !== "live");
   el("changes").textContent = delta.length
-    ? names + (restart ? " will change. Active Edge audio restarts." : " will change during playback.")
+    ? names + (!snapshot.playback.running ? " will change the next time Edge audio starts."
+      : restart ? " will change. Active Edge audio restarts." : " will change during playback.")
     : "The editor matches your saved profile.";
   if (outdated) el("changes").textContent = "Review your draft against the current saved settings before applying.";
   if (snapshot.external_capture) el("changes").textContent = "Profile changes can be applied after the standalone capture ends.";
@@ -1649,8 +1653,10 @@ async function refresh(read = request) {
   }
 }
 
-async function apply(recipe, baseline = { revision: editingRevision, service_id: editingService },
-    result = el("tuning-profile-result")) {
+async function apply(recipe, {
+  baseline = { revision: editingRevision, service_id: editingService },
+  result = el("tuning-profile-result"), restart = false,
+} = {}) {
   if (!stateAvailable || pending || reloadRequired || snapshot.external_capture || snapshot.sweep_active) return;
   if (baseline.revision !== snapshot.revision || baseline.service_id !== snapshot.service_id) return;
   draftEdits += 1;
@@ -1659,11 +1665,14 @@ async function apply(recipe, baseline = { revision: editingRevision, service_id:
   pending = true;
   result.textContent = "Saving profile…";
   preview();
-  const savedMessage = "Profile saved. Check Settings readback for sender confirmation.";
   let acknowledged = false;
   try {
-    const saved = await post("/api/profile", { settings: recipe, revision: baseline.revision });
+    const payload = { settings: recipe, revision: baseline.revision };
+    if (restart && options.restart_on_apply) payload.restart = true;
+    const saved = await post("/api/profile", payload);
     acknowledged = true;
+    const savedMessage = (saved.restart_requested ? "Profile saved. Fresh sender requested."
+      : "Profile saved.") + " Check Settings readback for sender confirmation.";
     result.textContent = savedMessage;
     profileSaves.set(result, { service, revision: saved.revision, message: savedMessage });
     await refresh();
@@ -2026,17 +2035,21 @@ async function init() {
     }
   });
   mode.disabled = false;
+  el("restart-on-apply-row").hidden = !options.restart_on_apply;
   mode.addEventListener("change", () => fill(mode.value === "final" ? options.default : formRecipe()));
   for (const field of ["route", "bass", "pacing", "feedback"]) {
     el(field).addEventListener("change", () => fill(formRecipe()));
   }
-  form.addEventListener("input", () => {
-    draftEdits += 1;
+  form.addEventListener("input", (event) => {
+    if (event.target !== el("restart-on-apply")) draftEdits += 1;
     preview();
   });
-  form.addEventListener("submit", (event) => { event.preventDefault(); apply(formRecipe()); });
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    apply(formRecipe(), { restart: el("restart-on-apply").checked });
+  });
   document.querySelectorAll(".restore").forEach((button) => {
-    button.addEventListener("click", () => apply(options.default, snapshot, el(button.dataset.result)));
+    button.addEventListener("click", () => apply(options.default, { baseline: snapshot, result: el(button.dataset.result) }));
   });
   el("export").disabled = false;
   el("reprime").addEventListener("click", () => {

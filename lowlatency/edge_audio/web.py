@@ -23,6 +23,7 @@ ORIGIN = "http://" + HOST
 PACKETS = re.compile(r"/api/packets(?:\?after=([0-9]{1,12}))?\Z")
 RECORDING_ID = re.compile(r"[0-9a-f]{16}")
 WINDOWS = re.compile(rf"/api/harness/windows(?:\?recording=({RECORDING_ID.pattern}))?\Z")
+LATEST_WINDOWS = re.compile(rf"/api/harness/latest-windows(?:\?recording=({RECORDING_ID.pattern}))?\Z")
 
 
 def stop_id(payload, key, pattern):
@@ -94,16 +95,19 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
             elif self.path == "/api/options":
                 self.send_json(200, {"default": DEFAULT, "fields": FIELDS, "fixed": FIXED,
                                      "modes": {key: value["name"] for key, value in MODES.items()},
+                                     "restart_on_apply": True,
                                      "harness": {"choices": CHOICES, "defaults": HARNESS_DEFAULT,
                                                  "one_pass": ONE_PASS, "recorder_setup": True},
                                      "sweep_max_arms": MAX_ARMS,
                                      "token": token, "service_id": service_id})
             elif self.path == "/api/harness":
                 self.send_json(200, harness.panel_status())
-            elif self.path == "/api/harness/latest-windows":
+            elif matches := LATEST_WINDOWS.fullmatch(self.path):
                 try:
-                    raw = harness.archived_windows()
-                except (OSError, ValueError):
+                    raw = harness.archived_windows(recording=matches[1])
+                except RecorderBusy as error:
+                    self.send_json(409, {"error": str(error)})
+                except (OSError, ValueError, RecursionError):
                     self.send_json(404, {"error": "Saved manual capture windows are unavailable."})
                 else:
                     self.begin_response(200, len(raw), "application/json", filename="latest-capture.windows.json")
@@ -273,10 +277,11 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                     raise RecorderBusy("The standalone recorder controls its own playback.")
                 harness.stop(recording=stop_id(payload, "recording", RECORDING_ID))
                 return 202, harness.status()
-            if not isinstance(payload, dict) or payload.keys() != {"settings", "revision"}:
+            required = {"settings", "revision"}
+            if not isinstance(payload, dict) or not required <= payload.keys() <= required | {"restart"}:
                 raise ValueError("Include the settings and current revision.")
             with harness.control():
-                saved = config.apply(payload["settings"], payload["revision"])
+                saved = config.apply(payload["settings"], payload["revision"], restart=payload.get("restart", False))
             return 200, saved
 
         def setup(self):

@@ -220,6 +220,12 @@ recovery and tuning behavior.
 - Restart the active sender without editing the saved profile. Confirm
   it opens a new stream, rejects a duplicate request for the old
   generation, and leaves the saved profile and its revision intact.
+- Apply an Opus or telemetry edit with **Start a fresh sender on Apply**
+  off and compare its stream before and after. Turn the option on, apply
+  another live-capable edit, and verify the recipe and restart request
+  take effect together. Check the new stream, the reply generation,
+  the stale revision case, and that no restart is issued for an unchanged
+  recipe. Repeat through the API and review the panel's confirmed readback.
 - In a disposable audio graph, confirm the sealed, adjustable and optional
   senders expose their own selectable sink. Include the optional mic so its
   source name is checked separately. Interrupt output listing once and
@@ -322,6 +328,9 @@ recovery and tuning behavior.
   save each preserve the previously saved capture. Try Stop while a sweep
   arm is cleaning up after its timer and check the receipt retains a
   completed arm and identifies the sweep itself as cancelled.
+  Poll through archive finalization and verify terminal status appears
+  after the saved file is ready or a save failure is reported. Request the
+  new and previous recording IDs through the saved-window endpoint.
 - Check the scorer with a Windows data-discontinuity flag, an unflagged
   jump in an otherwise valid native sample position, a clock-only timing
   error, and a sender or scan change across an overlapping window. Include

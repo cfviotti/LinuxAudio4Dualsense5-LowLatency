@@ -19,6 +19,13 @@ restores the last working profile, this field records `failed_revision`,
 failed revision to the write receipt and check the current revision to
 see which profile is now saved.
 
+Send `{"settings": …, "revision": …, "restart": true}` to `/api/profile`
+to commit an edit and request a fresh sender in one action. The response
+includes `restart_requested` and `sender_generation`. Check state and
+confirmed readback before treating that new sender as active. The optional
+flag leaves an unchanged recipe alone. Use `/api/restart` with the saved
+revision and running generation to restart that unchanged recipe.
+
 ## Preview an ordered comparison
 
 This example only validates the plan. Starting a sweep also needs a
@@ -86,7 +93,7 @@ the same selected Harness settings.
 | `GET /api/sweeps` | Lists saved run IDs, newest first. Pass the returned `earlier_before` as `?before=<id>` for older saved runs. |
 | `GET /api/sweep?run=<id>` | Returns the newest arm page for a specific live or saved run. Add `&before=<earlier_before>` to get an earlier arm page for that same run. |
 | `GET /api/harness` | Returns recent live probe measurements and recorder ownership. A blank value indicates unavailable timing. |
-| `GET /api/harness/latest-windows` | Downloads the latest saved manual window export. Check its `recording` and `state`. It remains available after restarting the service, and can be replaced by a later manual capture with windows. |
+| `GET /api/harness/latest-windows` | Downloads the latest saved manual window export. It remains available after restarting the service. Add `?recording=<id>` to request a specific recording. The endpoint returns `409` if the latest file contains a different recording. |
 | `POST /api/harness/recorder` | Saves `{"settings":{"ssh_host":"…","line_in":"…"},"revision":"…"}`. Use the revision from `GET /api/harness` → `recorder`. Hardware and endpoint checks occur when a probe starts. |
 | `POST /api/sweep/stop` with `{"run":"<id>"}` | Cancels the selected run if it still owns the sweep. Use `{}` to cancel whichever run is current. Wait for `active` to clear and check playback. |
 | `GET /api/sweep/receipt` | Returns the current run's saved receipt after it stops. Pass `?run=<id>` to download a specific saved run. Receipts are stored in `dualsense-edge-lowlatency/sweeps` under `XDG_STATE_HOME` or `~/.local/state`. |

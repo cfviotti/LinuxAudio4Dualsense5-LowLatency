@@ -194,16 +194,22 @@ class Settings:
             self.sender_generation += 1
             return self.sender_generation
 
-    def apply(self, recipe, revision):
+    def apply(self, recipe, revision, *, restart=False):
         updated = validate(recipe)
+        if type(restart) is not bool:
+            raise ValueError("Choose whether to restart the sender when applying changes.")
         with self.lock:
             if self.trial is not None:
                 raise RevisionMismatch("Stop the sweep before changing the saved profile.")
             if type(revision) is not int or revision != self.revision:
                 raise RevisionMismatch("The saved profile changed. Review its current values.")
-            if updated != self.recipe:
+            changed = updated != self.recipe
+            if changed:
                 self._save(updated)
-            return {"schema": SCHEMA, "revision": self.revision, "settings": dict(self.recipe)}
+                if restart:
+                    self.sender_generation += 1
+            return {"schema": SCHEMA, "revision": self.revision, "settings": dict(self.recipe),
+                    "restart_requested": restart and changed, "sender_generation": self.sender_generation}
 
     def _save(self, recipe):
         atomic_write(self.path, json.dumps({"schema": SCHEMA, "settings": recipe}) + "\n")
