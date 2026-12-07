@@ -1,6 +1,6 @@
 """One bounded Windows stereo capture and one explicitly routed two-jack probe."""
 
-from collections import deque
+from collections import Counter, deque
 from contextlib import ExitStack, contextmanager
 import fcntl
 from functools import partial
@@ -219,10 +219,21 @@ def quantiles(values):
 
 
 def window_summary(rows):
+    rejections = Counter()
+    input_flags = {"edge": Counter(), "deck": Counter()}
+    for row in rows:
+        if row.get("delay_ms") is None:
+            rejections[row.get("reason") or "unavailable"] += 1
+        for branch, flags in input_flags.items():
+            status = row.get(branch + "_match_status")
+            if status and status != "matched":
+                flags[status] += 1
     return {key: quantiles([row[key] for row in rows if row.get(key) is not None])
             for key in ("deck_ms", "edge_ms", "delay_ms")} | {
         "windows": len(rows),
         "flagged_edge_only_windows": sum(row.get("edge_only", False) for row in rows),
+        "pair_rejections": dict(rejections),
+        "input_flags": {branch: dict(flags) for branch, flags in input_flags.items()},
     }
 
 
@@ -245,8 +256,9 @@ def window_readback(rows, markers):
     # Keep only chartable scalar measurements in the real-time API.
     fields = ("t_s", "deck_ms", "edge_ms", "delay_ms", "uncertainty_ms", "edge_only", "epoch")
     samples = [{key: row[key] for key in fields if key in row} for row in rows[-480:]]
-    latest = ({key: rows[-1].get(key) for key in ("t_s", "reason", "edge_db", "deck_db",
-                                                "edge_match", "deck_match", "edge_only")} if rows else None)
+    latest = ({key: rows[-1].get(key) for key in ("t_s", "reason", "edge_db", "deck_db", "edge_match",
+                                                "deck_match", "edge_match_status", "deck_match_status",
+                                                "edge_only")} if rows else None)
     return {"summary": window_summary(rows), "samples": samples, "latest_window": latest,
             "game_phases": game_phase_readback(rows, markers)}
 
@@ -635,7 +647,16 @@ class Harness:
             scratch.mkdir(mode=0o700, exist_ok=True)
             with TemporaryDirectory(prefix="harness-", dir=scratch) as work:
                 self._collect(settings, endpoint, wired, output, Path(work), scan_readback, expected_profile, check_output)
-            state, message = "idle", "Measurement complete. The chart retains the results."
+            state = "idle"
+            with self.lock:
+                matched = any(row["delay_ms"] is not None for row in self.samples)
+                analyzed = bool(self.samples)
+            if matched:
+                message = "Measurement complete. The chart retains the results."
+            elif analyzed:
+                message = "Capture finished with no paired delay readings. Check the input results below."
+            else:
+                message = "Capture finished before a probe window could be analyzed."
         except InterruptedError as error:
             if self.cancel.is_set():
                 state, message = "cancelled", "Measurement stopped. Any captured windows are retained."

@@ -117,6 +117,14 @@ reports actual coverage. Window exports and examples contain derived
 measurements. Keep raw audio and native packet traces separately if
 you need to reanalyze the signal itself.
 
+Each new window records `edge_match_status` and `deck_match_status`
+alongside its existing paired `reason`. A pair can lack timing even
+when both inputs match, for example while a weak match awaits confirmation.
+The Harness and sweep summaries count one primary reason per rejected
+pair and retain per-input flag counts independently. A window can
+contribute to both input counts. Older receipts may lack the input
+breakdown.
+
 The panel binds window downloads and Stop requests to the recording
 displayed on the chart. For API use, read `id` from `GET /api/harness`,
 then request `GET /api/harness/windows?recording=<id>` or send

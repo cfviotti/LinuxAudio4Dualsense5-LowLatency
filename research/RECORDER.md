@@ -74,6 +74,13 @@ series means that the timing data was insufficient. Recorder timing and
 conversion affect the absolute reading. The summary counts overlapping
 score windows, so multiple flags can describe one physical event.
 
+**Windows without paired timing** groups the primary reasons for missing
+delay readings. **Edge input flags** and **Deck input flags** count
+the matches checked on each side. One window can flag both inputs.
+Clipping means the captured digital samples were near full scale. It
+can make a timing window unusable. The Edge-only continuity screen
+tracks a separate set of waveform events.
+
 A mid-stream Windows data-discontinuity flag or a jump between trustworthy
 device positions stops the probe and preserves the earlier readings.
 A timestamp error can leave a gap in the individual jack estimates while

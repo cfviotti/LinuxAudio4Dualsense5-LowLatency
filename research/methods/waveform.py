@@ -546,7 +546,8 @@ class Matcher:
                   'delay_ms': difference,
                   'match': round(min(edge[1], deck[1]), 2), 'edge_db': edge[2],
                   'deck_db': deck[2], 'gap_ms': (edge[3] or 0) if difference is not None else None,
-                  'edge_match': round(edge[1], 2), 'deck_match': round(deck[1], 2), 'reason': reason}
+                  'edge_match': round(edge[1], 2), 'deck_match': round(deck[1], 2), 'reason': reason,
+                  'edge_match_status': edge[4], 'deck_match_status': deck[4]}
         if timing_anchor:
             sample['anchor'] = {'edge_phase': edge[0] if edge[1] >= STRONG_MATCH else None,
                                 'deck_phase': deck[0] if deck[1] >= STRONG_MATCH else None}

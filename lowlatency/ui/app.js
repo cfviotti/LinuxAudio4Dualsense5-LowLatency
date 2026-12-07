@@ -738,17 +738,34 @@ function setupPacketTrace() {
   pollPackets();
 }
 
+const inputFlagLabels = { clipped: "Input clipped", quiet: "Input too quiet",
+  ambiguous: "Ambiguous probe match", weak: "Weak probe match" };
+
 function windowReason(reason) {
   const common = { matched: "Both probes matched", corroborated: "Consistent matches across windows",
     confirming: "Waiting for a confirming window", out_of_range: "Outside the supported delay range",
     weak_match: "Probe match too weak" };
   const [branch, issue] = (reason || "").split("_");
-  const defects = { clipped: "input clipped", quiet: "input too quiet",
-    ambiguous: "probe match ambiguous", weak: "probe match too weak" };
-  if ((branch === "edge" || branch === "deck") && defects[issue]) {
-    return (branch === "edge" ? "Edge" : "Deck") + " · " + defects[issue];
+  if ((branch === "edge" || branch === "deck") && inputFlagLabels[issue]) {
+    return (branch === "edge" ? "Edge" : "Deck") + " · " + inputFlagLabels[issue].toLowerCase();
   }
   return common[reason];
+}
+
+function captureDiagnostics(summary) {
+  const describe = (counts, reasonLabel) => Object.entries(counts ?? {})
+    .sort((first, second) => second[1] - first[1])
+    .map(([reason, count]) => (reasonLabel(reason) ?? "Reason unavailable") + " (" + count + ")")
+    .join(" · ");
+  const pairs = describe(summary?.pair_rejections, windowReason);
+  const inputLabel = (reason) => inputFlagLabels[reason];
+  const edge = describe(summary?.input_flags?.edge, inputLabel);
+  const deck = describe(summary?.input_flags?.deck, inputLabel);
+  return {
+    ...(pairs ? { "Windows without paired timing": pairs } : {}),
+    ...(edge ? { "Edge input flags": edge } : {}),
+    ...(deck ? { "Deck input flags": deck } : {}),
+  };
 }
 
 function continuityLabel(screen) {
@@ -899,6 +916,7 @@ function drawCapture(state) {
     "Edge jack": format(state.summary.edge_ms),
     [state.external ? "Recent chart windows matched" : "Matched windows"]:
       (state.summary.delay_ms?.count ?? 0) + " of " + state.summary.windows,
+    ...captureDiagnostics(state.summary),
     ...(state.external ? {} : { "Flagged Edge-only windows": state.summary.flagged_edge_only_windows }),
     ...(state.summary.continuity ? { "Edge-only candidates": continuityLabel(state.summary.continuity) } : {}),
     ...(otherPlayback ? { "Other linked streams, last check": "Deck " + otherPlayback.deck + " · Edge " + otherPlayback.edge } : {}),
@@ -932,6 +950,10 @@ function drawCapture(state) {
         "Deck input": scalar(latestWindow.deck_db, " dBFS"),
         "Edge input": scalar(latestWindow.edge_db, " dBFS"),
         "Deck / Edge match": scalar(latestWindow.deck_match, "") + " / " + scalar(latestWindow.edge_match, ""),
+        ...(latestWindow.edge_match_status && latestWindow.deck_match_status ? {
+          "Edge input check": inputFlagLabels[latestWindow.edge_match_status] ?? "Matched",
+          "Deck input check": inputFlagLabels[latestWindow.deck_match_status] ?? "Matched",
+        } : {}),
         ...(latestWindow.edge_only ? { "Waveform flag": "Edge-only candidate in this window" } : {}),
       } : {}),
       "Latest jack timing uncertainty": timed
@@ -1229,6 +1251,7 @@ function inspectSweepArm(page, row) {
   inspectedSweepArm = { run: page.run, schema: page.profile_schema, row };
   const { capture, profile } = row;
   const settings = page.capture_settings;
+  const observed = capture.summary ?? capture.observed_summary;
   const format = capture.capture_format;
   const windowExport = capture.window_export;
   const sender = capture.sender_at_start || capture.context?.first?.sender;
@@ -1258,6 +1281,8 @@ function inspectSweepArm(page, row) {
     "Scan timing before probe": scanTimingLabel(capture.page_scan_timing),
     "Sender executable SHA-256": sender?.build?.executable_sha256 ?? "Unavailable",
     "Result": sweepArmStatus(capture),
+    ...(observed ? { "Observed paired windows": (observed.delay_ms?.count ?? 0) + " of " + observed.windows } : {}),
+    ...captureDiagnostics(observed),
     ...(windowExport ? {
       "Saved windows": unit(windowExport.windows, ""),
       "Compressed size": unit(windowExport.bytes, " bytes"),

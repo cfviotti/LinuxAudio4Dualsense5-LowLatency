@@ -380,6 +380,12 @@ recovery and tuning behavior.
   change with less than one second between points. No line should connect
   across either gap. Interrupt the chart poll while in Tuning and check
   that retained readings are clearly identified in every view.
+- Screen one capture with both inputs clipped and one with only a quiet
+  branch. Check that Harness and the sweep arm inspector show both
+  inputs independently and count one reason per rejected pair. Confirm a
+  normal timer finish with no match states that no delay was measured,
+  keeps the private diagnostic windows, and shows no latency value.
+  Open an earlier sweep receipt without branch statistics.
 - Pick the one-pass PRBS probe and check the 30-second capture and 16-second
   scored-duration explanation in Harness and Sweeps. Switch back and verify
   the earlier duration returns. The API still rejects an invalid combination.
