@@ -96,6 +96,13 @@ size and any game request are separate observations. The probe accepts
 other valid cycle sizes when the graph runs at 48 kHz, so the same probe
 can be used while a game changes its audio request.
 
+The owned capture also records `probe_build` and `recorder_source_sha256`.
+The first hashes the running native probe and compares it with the
+installed manifest. The second hashes the generated C# bytes sent over
+SSH to Windows. The recorder digest is capture provenance. The release
+qualifier compares the Linux probe digest with the verified archive, and
+the sweep checks both recorded values when comparing arms.
+
 After a live capture, **Save window data** saves the selected probe,
 input sample rate, matched readings and ADC-relative event positions
 from the current run. Use Program or Reference in the live harness to

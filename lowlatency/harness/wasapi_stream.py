@@ -274,6 +274,7 @@ class WasapiStream:
         encoded(self.cleanup)
         self.proc = None
         self.format = None
+        self.source_sha256 = None
         self.expected = 0
         self.finished = False
         self.cleanup_confirmed = False
@@ -354,7 +355,9 @@ class WasapiStream:
                                                 args=(self.proc.stderr,), daemon=True)
         self._stderr_thread.start()
         try:
-            source = base64.b64encode(generated_source())
+            generated = generated_source()
+            self.source_sha256 = hashlib.sha256(generated).hexdigest()
+            source = base64.b64encode(generated)
             if not 0 < len(source) <= MAX_SOURCE:
                 raise ValueError('C# source exceeds the upload bound.')
             fd = self.proc.stdin.fileno()

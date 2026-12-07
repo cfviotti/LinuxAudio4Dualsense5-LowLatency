@@ -147,7 +147,8 @@ def verify(archive, checksum, ref):
                      if Path(name).parent == Path("research/methods") and Path(name).suffix == ".py"}
     return identity | {"archive_sha256": digest, "manifest_sha256": manifest_digest,
                        "build_receipt_sha256": build_digest,
-                       "sender_sha256": hashes["bin/sender-bin"], "source_files_verified": len(sources),
+                       "sender_sha256": hashes["bin/sender-bin"], "probe_sha256": hashes["bin/continuous-probe"],
+                       "source_files_verified": len(sources),
                        "payload_files_verified": len(files), "elf_dependencies_verified": len(BINARIES),
                        "research_method_sha256": method_hashes}
 

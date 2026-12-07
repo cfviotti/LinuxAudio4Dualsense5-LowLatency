@@ -19,6 +19,7 @@ import time
 from clock_alignment import deck_bounds
 from clock_echo import capture as clock_capture
 from graph import targets
+from provenance import running_binary
 from resample_stream import StereoResampler
 from score import continuity_screen
 from sender_state import atomic_write
@@ -271,6 +272,8 @@ class Harness:
         self.context = deque(maxlen=128)
         self.input_rate = None
         self.probe_hash = None
+        self.probe_build = None
+        self.recorder_source_hash = None
         self.capture_fd = None
         self.sweep_fd = None
         self.local_at = -1
@@ -378,6 +381,8 @@ class Harness:
             self.last_observation = None
             self.input_rate = None
             self.probe_hash = None
+            self.probe_build = None
+            self.recorder_source_hash = None
             self.cancel.clear()
             self.settings = settings
             self.state = "starting"
@@ -416,6 +421,7 @@ class Harness:
     def _capture_format(self):
         return {"input_sample_rate": self.input_rate, "analysis_rate": RATE,
                 "source_pcm_sha256": self.probe_hash,
+                "probe_build": self.probe_build, "recorder_source_sha256": self.recorder_source_hash,
                 "recorder_mode": "wasapi_shared" if self.input_rate is not None else None,
                 "timing_basis": TIMING_BASIS,
                 "duration_seconds": (ONE_PASS["scored_seconds"] if self.settings["probe"] == ONE_PASS["probe"]
@@ -602,9 +608,14 @@ class Harness:
                 with self.lock:
                     self.input_rate = capture.format.rate
                     self.probe_hash = sha256(pcm).hexdigest()
+                    self.recorder_source_hash = capture.source_sha256
                 source = stack.enter_context(ProbeSource(
                     pcm, output=work, cancel=self.cancel, wired_sink=wired, edge_sink=output,
                     repeat=mode != "prbs"))
+                build = running_binary(source.proc, "continuous-probe", self.playback.manifest,
+                                       self.playback.manifest_sha256)
+                with self.lock:
+                    self.probe_build = build
                 source.arm()
                 self._set_state("waiting", "Matching both headphone outputs")
                 self._consume(capture, converted, source, matcher, mode, settings,

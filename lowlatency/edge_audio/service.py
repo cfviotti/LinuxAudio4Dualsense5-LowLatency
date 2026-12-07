@@ -18,7 +18,7 @@ import zlib
 from descriptor import DescriptorError, report_shapes
 from device import (SENDER_INSTANCE, CleanupUnconfirmed, ControllerDiscovery, connected_devices, known_competing_writer,
                     microphone_status, sink_status, sinks, stop_child)
-from provenance import read_manifest, running_sender
+from provenance import read_manifest, running_binary
 from sender_state import StartupPrime, atomic_write, packet_snapshot
 from settings import BASS_FIELDS, FEATURES, FIELDS, MODES, TUNING_FIELDS, RevisionMismatch, Settings, editable, report_id
 
@@ -411,7 +411,7 @@ class Playback:
                                   "/dev/" + device, "--controller-address", address,
                                   "--headphone-volume", str(recipe["gain"]), "--volume-only-state"],
                                  env=env, stdin=subprocess.DEVNULL)
-        build = running_sender(child, executable.name, self.manifest, self.manifest_sha256)
+        build = running_binary(child, executable.name, self.manifest, self.manifest_sha256)
         return child, prime, instance, build
 
     def rollback(self, failed, previous, reason):

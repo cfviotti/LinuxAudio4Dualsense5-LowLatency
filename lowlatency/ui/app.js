@@ -851,6 +851,7 @@ function drawCapture(state) {
     ...(state.summary.continuity ? { "Edge-only candidates": continuityLabel(state.summary.continuity) } : {}),
     ...(otherPlayback ? { "Other linked streams, last check": "Deck " + otherPlayback.deck + " · Edge " + otherPlayback.edge } : {}),
     ...probeGeometry(state.source_geometry),
+    ...(state.route && !state.external ? { "Probe executable": probeBuildLabel(state.capture_format?.probe_build) } : {}),
     ...(state.route === "Bluetooth" ? { "Scan timing before probe": scanTimingLabel(state.page_scan_timing) } : {}),
   });
   const context = state.context.latest;
@@ -1084,6 +1085,13 @@ function probeGeometry(value) {
   };
 }
 
+function probeBuildLabel(build) {
+  if (!build?.executable_sha256) return "Unavailable";
+  if (build.package_digest_match === true) return "Matches package";
+  if (build.package_digest_match === false) return "Differs from package";
+  return "Package comparison unavailable";
+}
+
 function sweepArmStatus(capture) {
   if (capture.state !== "idle") return capture.message || capture.state;
   return capture.summary?.delay_ms ? "Timing measured" : "No matched timing";
@@ -1135,6 +1143,9 @@ function inspectSweepArm(page, row) {
     "Analysis rate": unit(format?.analysis_rate, " Hz"),
     ...probeGeometry(capture.source_geometry),
     "Probe PCM SHA-256": format?.source_pcm_sha256 ?? "Unavailable",
+    "Probe executable SHA-256": format?.probe_build?.executable_sha256 ?? "Unavailable",
+    "Probe executable provenance": probeBuildLabel(format?.probe_build),
+    "Windows recorder source SHA-256": format?.recorder_source_sha256 ?? "Unavailable",
     "Restart policy": page.restart_each === true ? "Restart before every arm"
       : page.restart_each === false ? "Restart when settings require it" : "Unavailable",
     "Page scan": pageScanLabel(capture.context?.first?.page_scan),

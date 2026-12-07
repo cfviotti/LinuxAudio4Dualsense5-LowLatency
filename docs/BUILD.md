@@ -73,7 +73,7 @@ to check their linked libraries and glibc requirements. It also checks that
 the build receipt records the compiler, expected Make targets, tool and
 dependency versions. The JSON output
 records the source commit, source tree, archive hash, manifest hash,
-build receipt hash, packaged FE24 sender hash, verified research method
+build receipt hash, packaged FE24 sender and probe executable hashes, verified research method
 hashes and number of binaries checked. GitHub includes
 that receipt alongside the review download. Compare independent builds to
 establish that the executable bytes can be reproduced. The metadata cannot prove

@@ -13,12 +13,23 @@ WINDOW_MS = 500
 def archive_identity(verification):
     if not isinstance(verification, dict):
         raise ValueError("Use the JSON receipt from verify_release.py.")
-    keys = {"source_revision": 40, "archive_sha256": 64, "manifest_sha256": 64, "sender_sha256": 64}
+    keys = {"source_revision": 40, "archive_sha256": 64, "manifest_sha256": 64,
+            "sender_sha256": 64, "probe_sha256": 64}
     identity = {key: verification.get(key) for key in keys}
     if any(not isinstance(value, str) or not re.fullmatch(rf"[a-f0-9]{{{keys[key]}}}", value)
            for key, value in identity.items()):
-        raise ValueError("Use an archive verification receipt with source, archive, manifest and sender digests.")
+        raise ValueError("Use an archive verification receipt with source, archive, manifest, sender and probe digests.")
     return identity
+
+
+def matches_binary(build, identity, name, digest_key):
+    if not isinstance(build, dict) or not isinstance(package := build.get("package"), dict):
+        return False
+    return (build.get("binary") == name and build.get("package_digest_match") is True
+            and build.get("executable_sha256") == identity[digest_key]
+            and package.get("executable_sha256") == identity[digest_key]
+            and package.get("manifest_sha256") == identity["manifest_sha256"]
+            and package.get("source_revision") == identity["source_revision"])
 
 
 def fe24_launch(context, identity):
@@ -27,11 +38,7 @@ def fe24_launch(context, identity):
             or context.get("scan_experiment_state") != "off" or context.get("scan_experiment_requested") is not False):
         return None
     settings = sender.get("settings")
-    build = sender.get("build")
-    if not isinstance(settings, dict) or not isinstance(build, dict):
-        return None
-    package = build.get("package")
-    if not isinstance(package, dict):
+    if not isinstance(settings, dict):
         return None
     launch, stream = sender.get("launch"), sender.get("stream_started_monotonic_ms")
     if (sender.get("mode") != "final" or settings.get("fe") != 24 or settings.get("codec") != "low_delay"
@@ -39,11 +46,7 @@ def fe24_launch(context, identity):
             or sender.get("report_id") != 0x34 or sender.get("startup_primed") is not True
             or not isinstance(launch, str) or not launch or type(stream) is not int or stream <= 0):
         return None
-    if (build.get("binary") != "sender-bin" or build.get("package_digest_match") is not True
-            or build.get("executable_sha256") != identity["sender_sha256"]
-            or package.get("executable_sha256") != identity["sender_sha256"]
-            or package.get("manifest_sha256") != identity["manifest_sha256"]
-            or package.get("source_revision") != identity["source_revision"]):
+    if not matches_binary(sender.get("build"), identity, "sender-bin", "sender_sha256"):
         return None
     return launch, stream
 
@@ -59,27 +62,55 @@ def capture_contexts(capture):
     return contexts
 
 
-def scored_contexts(contexts, rows, first):
+def scored_windows(rows, first):
     if first is None:
-        return []
-    ids = set()
+        return
     for row in rows:
         anchor = row.get("anchor")
         if not isinstance(anchor, dict):
             continue
         end = anchor.get("adc_frame_end")
         width = row.get("window_frames")
-        if (type(end) is int and type(width) is int
+        if (type(end) is int and type(width) is int and width > 0
                 and first <= end - width and end <= first + DURATION * RATE):
-            context_id = row.get("capture_context_id")
-            if (row.get("capture_context_boundary") is True or type(context_id) is not int
-                    or context_id not in contexts or width != WINDOW_MS * RATE // 1000):
-                return []
-            observed_after = contexts[context_id].get("observed_after_adc_frame")
-            if type(observed_after) is not int or not 0 <= observed_after <= end - width:
-                return []
-            ids.add(context_id)
+            yield row
+
+
+def scored_contexts(contexts, selected):
+    ids = set()
+    for row in selected:
+        context_id = row.get("capture_context_id")
+        width = row["window_frames"]
+        if (row.get("capture_context_boundary") is True or type(context_id) is not int
+                or context_id not in contexts or width != WINDOW_MS * RATE // 1000):
+            return []
+        observed_after = contexts[context_id].get("observed_after_adc_frame")
+        if type(observed_after) is not int or not 0 <= observed_after <= row["anchor"]["adc_frame_end"] - width:
+            return []
+        ids.add(context_id)
     return [contexts[context_id] for context_id in range(min(ids), max(ids) + 1)] if ids else []
+
+
+def complete_event_evidence(row):
+    comparison = row.get("gap_comparison")
+    if not isinstance(comparison, dict):
+        return False
+    window_ms = row["window_frames"] * 1000 / RATE
+    for branch in ("edge_events", "deck_events"):
+        events = comparison.get(branch)
+        if not isinstance(events, list):
+            return False
+        for event in events:
+            if not isinstance(event, dict):
+                return False
+            offset, duration = event.get("offset_ms"), event.get("duration_ms")
+            if not (event.get("kind") in ("mute", "replay", "skip")
+                    and type(offset) in (int, float) and type(duration) in (int, float)
+                    and 0 <= offset < window_ms and 0 < duration <= window_ms - offset):
+                return False
+            if branch == "edge_events" and event.get("classification") not in ("edge_only", "source_overlap", "unknown"):
+                return False
+    return True
 
 
 def qualify(capture, verification, expected_probe):
@@ -113,10 +144,21 @@ def qualify(capture, verification, expected_probe):
             or config.get("level_db") != -30 or config.get("window_ms") != WINDOW_MS
             or capture.get("source_pcm_sha256") != expected_probe):
         issues.append("Expected a finished Program capture at −30 dBFS using Bluetooth, WASAPI and 500 ms windows.")
+    probe_build = capture.get("probe_build")
+    if not matches_binary(probe_build, identity, "continuous-probe", "probe_sha256"):
+        issues.append("The running probe executable must match the verified release archive.")
+    recorder_source = capture.get("recorder_source_sha256")
+    if not isinstance(recorder_source, str) or not re.fullmatch(r"[a-f0-9]{64}", recorder_source):
+        issues.append("The capture is missing the digest of the recorder source sent to Windows.")
 
     if summary.get("settling_window_found") is not True:
         issues.append("The first confirmed paired window must start within two seconds of the first anchor.")
-    contexts = scored_contexts(contexts, rows, summary.get("first_adc_frame"))
+    selected = list(scored_windows(rows, summary.get("first_adc_frame")))
+    ends = [row["anchor"]["adc_frame_end"] for row in selected]
+    hop_frames = WINDOW_MS * RATE // 2000
+    if any(right - left != hop_frames for left, right in zip(ends, ends[1:])):
+        issues.append("The scored span is missing an expected 250 ms detector step.")
+    contexts = scored_contexts(contexts, selected)
     launches = {fe24_launch(context, identity) for context in contexts}
     if len(launches) != 1 or None in launches:
         issues.append("The scored interval needs one confirmed FE24 sender launch matching the archive and scan-on readback.")
@@ -128,8 +170,11 @@ def qualify(capture, verification, expected_probe):
         issues.append("Expected Edge-minus-Deck p90 below 11 ms.")
     if any(summary.get(key) != 0 for key in ("edge_only_clusters", "unresolved_event_windows", "malformed_edge_events")):
         issues.append("The waveform screen did not confirm zero detected or unresolved Edge events.")
+    if selected and not all(complete_event_evidence(row) for row in selected):
+        issues.append("Some scored windows lack complete, classified branch event evidence.")
 
     return {"checks_met": not issues, "issues": issues, "archive": identity,
             "page_scan_timing_before_probe": capture.get("page_scan_timing"),
             "probe_source_geometry": capture.get("source_geometry"),
+            "probe_build": probe_build, "recorder_source_sha256": recorder_source,
             "capture_context_ids": [context["id"] for context in contexts], "score": summary}

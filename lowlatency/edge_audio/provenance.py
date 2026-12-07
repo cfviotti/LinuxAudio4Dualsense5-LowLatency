@@ -1,4 +1,4 @@
-"""Declared package identity and the bytes of an owned running sender."""
+"""Declared package identity and the bytes of an owned running process."""
 
 from hashlib import sha256
 import json
@@ -25,7 +25,7 @@ def declared_sender(manifest, binary):
     }
 
 
-def running_sender(child, binary, manifest, manifest_sha256):
+def running_binary(child, binary, manifest, manifest_sha256):
     declared = declared_sender(manifest, binary)
     actual = None
     try:

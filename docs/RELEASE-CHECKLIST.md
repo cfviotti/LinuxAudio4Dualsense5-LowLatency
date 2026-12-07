@@ -366,7 +366,8 @@ recovery and tuning behavior.
    the regular player with the headset plugged in. Check the running
    executable digest in **Current setup** and retain the full digest in
    the saved capture. It should match `bin/sender-bin` in the verified
-   manifest. Check that observations spanning the scored interval refer
+   manifest. Check the probe executable against `bin/continuous-probe`.
+   Check that observations spanning the scored interval refer
    to the same sender launch and stream. Cross-check the hash by reading
    `/proc/<sender-pid>/exe` while the sender is running. The commands
    below list its PID and name without printing its device arguments.
@@ -407,7 +408,7 @@ recovery and tuning behavior.
    and mute setting after the measurement. Record any audible issue
    alongside the exact phase and route.
 
-Run the qualifier from the source checkout or the extracted package.
+Run the qualifier from a fresh source checkout or newly extracted package.
 Use the saved Harness export and the separate verification receipt for
 the archive you installed. If you extracted an Actions download beside
 the receipt, that file is one directory above the extracted package.
@@ -417,10 +418,16 @@ python3 -B research/methods/replay.py qualify /path/to/exported-windows.json \
   --verification /path/to/verification.json
 ```
 
-The offline command checks the scored windows against the verified
-archive and reports evidence gaps. It checks the sampled scan state and
-whether the optional hold was off. It records both input file digests.
-Record gameplay and startup listening outcomes separately.
+The offline command checks the scored windows and the exact probe
+executable against the verified archive. It checks the sampled scan state
+and whether the optional hold was off. It requires every expected 250 ms
+detector step and both branch event lists. Record the local digest of the
+source sent to Windows with the verdict. It identifies the bytes the
+Deck uploaded. Record gameplay and startup listening outcomes separately.
+
+Remove an interior window, remove a branch event list, or replace the
+probe digest in a disposable copy of a qualification export. Verify the
+qualifier reports the corresponding evidence gap.
 
 Call the **sub-11 ms ordinary-scan endurance result** qualified only if
 this run has continuous verified waveform coverage for 480 seconds in
