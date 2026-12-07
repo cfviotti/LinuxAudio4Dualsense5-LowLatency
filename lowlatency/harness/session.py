@@ -215,6 +215,19 @@ def quantiles(values):
             "p90_ms": values[round(.9 * (len(values) - 1))], "count": len(values)}
 
 
+def window_readback(rows):
+    summary = {key: quantiles([row[key] for row in rows if row.get(key) is not None])
+               for key in ("deck_ms", "edge_ms", "delay_ms")}
+    summary["windows"] = len(rows)
+    summary["flagged_edge_only_windows"] = sum(row.get("edge_only", False) for row in rows)
+    # Keep only chartable scalar measurements in the real-time API.
+    fields = ("t_s", "deck_ms", "edge_ms", "delay_ms", "uncertainty_ms", "edge_only", "epoch")
+    samples = [{key: row[key] for key in fields if key in row} for row in rows[-480:]]
+    latest = ({key: rows[-1].get(key) for key in ("t_s", "reason", "edge_db", "deck_db",
+                                                "edge_match", "deck_match", "edge_only")} if rows else None)
+    return {"summary": summary, "samples": samples, "latest_window": latest}
+
+
 def elapsed(qpc, release, echoes):
     if qpc is None:
         return None
@@ -228,25 +241,27 @@ def elapsed(qpc, release, echoes):
 
 
 def extend_sample(sample, start, window, adc_time, source, echoes, period):
+    """Add jack timestamps when clock alignment supports them."""
     anchor = sample["anchor"]
     deck_phase = anchor["deck_phase"]
     if deck_phase is None or anchor["edge_phase"] is None:
-        return
+        return False
     lag = round(sample["delay_ms"] * RATE / 1000)
     if abs(lag) * 2 >= window:
-        return
+        return False
     center = window // 2
     deck_qpc = adc_time(start + center)
     edge_qpc = adc_time(start + center + lag)
     if deck_qpc is None or edge_qpc is None:
-        return
+        return False
     phase = (deck_phase + center) % period
     for release in source.releases(phase * 6):
         deck = elapsed(deck_qpc, release, echoes)
         edge = elapsed(edge_qpc, release, echoes)
         if deck is not None and edge is not None:
             sample.update(deck_ms=deck[0], edge_ms=edge[0], uncertainty_ms=max(deck[1], edge[1]))
-            return
+            return True
+    return False
 
 
 class Harness:
@@ -257,6 +272,8 @@ class Harness:
         self.worker = None
         # Keep up to the recorder's frame cap at the shortest (125 ms) hop.
         self.samples = deque(maxlen=(MAX_CAPTURE_SECONDS + 1) * 8)
+        self.window_revision = 0
+        self.cached_readback = None
         self.continuity = None
         self.other_playback = None
         self.source_geometry = None
@@ -380,6 +397,8 @@ class Harness:
             self.capture_fd = self._rig_for_panel() if reservation is None else os.dup(reservation)
             self.local_at = time.monotonic_ns() // 1_000_000
             self.samples.clear()
+            self.window_revision += 1
+            self.cached_readback = None
             self.continuity = None
             self.other_playback = None
             self.source_geometry = None
@@ -442,7 +461,9 @@ class Harness:
 
     def status(self):
         with self.lock:
-            snapshot = [row.copy() for row in self.samples]
+            revision = self.window_revision
+            cached = self.cached_readback
+            snapshot = None if cached is not None and cached[0] == revision else [row.copy() for row in self.samples]
             state, message, route, settings = self.state, self.message, self.route, self.settings
             recording_id = self.recording_id
             page_scan_timing = self.page_scan_timing
@@ -455,28 +476,23 @@ class Harness:
             observation = self.last_observation
             capture_format = self._capture_format()
         setup = recorder_status()
-        summary = {key: quantiles([r[key] for r in snapshot if r.get(key) is not None])
-                   for key in ("deck_ms", "edge_ms", "delay_ms")}
-        summary["windows"] = len(snapshot)
-        summary["flagged_edge_only_windows"] = sum(row.get("edge_only", False) for row in snapshot)
-        if continuity is not None:
-            summary["continuity"] = continuity
-        # Keep only chartable scalar measurements in the real-time API.
-        chart_rows = [{field: row[field] for field in ("t_s", "deck_ms", "edge_ms", "delay_ms", "uncertainty_ms", "edge_only", "epoch")
-                       if field in row} for row in snapshot[-480:]]
-        latest = ({key: snapshot[-1].get(key) for key in ("t_s", "reason", "edge_db", "deck_db",
-                                                         "edge_match", "deck_match", "edge_only")}
-                  if snapshot else None)
+        if snapshot is None:
+            readback = cached[1]
+        else:
+            readback = window_readback(snapshot)
+            with self.lock:
+                if self.window_revision == revision:
+                    self.cached_readback = revision, readback
+        summary = readback["summary"] if continuity is None else readback["summary"] | {"continuity": continuity}
         archive = self.archive_identity(self.archive)
         completed = self.archive_identity(self.completed_archive)
         return {"state": state, "message": message, "available": setup["settings"] is not None,
                 "recorder": setup, "route": route,
-                "settings": settings, "summary": summary, "samples": chart_rows, "id": recording_id,
+                "settings": settings, **readback, "summary": summary, "id": recording_id,
                 "sweep_arm": sweep_arm, "page_scan_timing": page_scan_timing,
                 "other_playback": other_playback, "source_geometry": source_geometry,
                 "archive_available": archive is not None, "archive_error": archive_error,
                 "distinct_completed_archive": completed is not None and completed != archive,
-                "latest_window": latest,
                 "sender_at_start": context["first"]["sender"] if context["first"] else None,
                 "last_sender_observation": observation, "capture_format": capture_format,
                 "context": context}
@@ -747,6 +763,7 @@ class Harness:
                                           for row in sample.get("gap_comparison", {}).get("edge_events", ()))
                 with self.lock:
                     self.samples.append(sample)
+                    self.window_revision += 1
                     if self.state != "stopping":
                         self.state = "measuring" if sample["delay_ms"] is not None else "waiting"
                         self.message = message
@@ -759,8 +776,9 @@ class Harness:
                 sample, start, _ = pending.popleft()
                 if len(current_echoes) >= 2:
                     with self.lock:
-                        extend_sample(sample, start, matcher.window, qpc_at, source, current_echoes,
-                                      matcher.linear_frames or PERIOD)
+                        if extend_sample(sample, start, matcher.window, qpc_at, source, current_echoes,
+                                         matcher.linear_frames or PERIOD):
+                            self.window_revision += 1
         if self.cancel.is_set():
             raise InterruptedError("Capture stopped.")
         raise ValueError("The recorder ended before the requested measurement completed.")

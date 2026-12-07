@@ -208,6 +208,11 @@ recovery and tuning behavior.
   the completed download returns the first run by its ID. Restart the
   service and repeat both downloads. Complete a third run and confirm
   both API downloads return it while the panel shows only one link.
+- Poll the Harness from two panels with a long capture in progress and
+  after it stops. Add an absolute timing result to a previously matched
+  window after the initial readback. Check that the live and completed
+  summaries agree with the exported windows, the timing update is visible,
+  and starting a new capture clears the previous chart immediately.
 - Compare sweeps with window retention on and off. Download a completed
   arm during a sweep and after service restart. Match its compressed
   checksum, recording ID, run, arm and window count to the receipt.
