@@ -1193,6 +1193,25 @@
       ]
     },
     {
+      "id": "steam-idle-shutdown-capture-control",
+      "date": "2026-11-26",
+      "name": "Steam idle shutdown during paired capture and a connected Edge interruption",
+      "evidence_kind": "physical paired analog with Steam and BlueZ link observations",
+      "archive": "RIG.md#controller-idle-shutdown-during-a-recording",
+      "provenance": [
+        {
+          "path": "notes/fe29-silent-startup-trial-20261127.md",
+          "last_revision": "b0d97ede511e7bdee216f285f98303cbcb251b9f",
+          "blob": "31f24b704c2acf6afd05efb7c6d47fb6b86bc0fd"
+        },
+        {
+          "path": "analysis/fe32-gameplay-profile/observe_bluez_edge_link.py",
+          "last_revision": "aade2cd25dd11308bff52c41dd6e8481d34d8c80",
+          "blob": "d2e73451d744e57c6487bd8877aa5d7c9f2c51d3"
+        }
+      ]
+    },
+    {
       "id": "fe28-fe29-silent-startup-waveform",
       "date": "2026-11-27",
       "name": "FE28 and FE29 silent pre-roll opening waveform and wait tradeoff",

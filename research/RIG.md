@@ -77,6 +77,23 @@ The button press was outside the measurement, which starts with the
 software probe. Neither automation nor the Windows PC takes part in
 ordinary playback.
 
+### Controller idle shutdown during a recording
+
+On the November 26 research Deck, Steam logged three idle-controller
+shutdowns about 15 minutes after connection. One came about 28 seconds
+into an FE28 playback capture, while the controller's idle timer was
+still running. At a later shutdown BlueZ reported reason `Local`, and
+the built-in pairing remained saved.
+A fresh PS press brought the controller back before the next capture.
+The rig used fresh wakes for individual eight-minute arms and kept the
+existing controller power settings.
+
+During a separate FE28 run, the link observer reported a connected
+controller throughout. That capture had 243 waveform-scored seconds
+and a 14.25 ms attenuation on the Edge branch. The link and waveform
+observations let the investigators distinguish a shutdown from an audio
+interruption while connected. [Run provenance](index.json)
+
 ## Original illustrations
 
 | Source item | Archive status |

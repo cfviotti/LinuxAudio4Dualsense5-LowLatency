@@ -49,27 +49,31 @@ It retains interval and signal evidence used by the scorer and replaces the
 capture ID and time origin. It contains no audio. The excerpt illustrates
 the detected event and cannot establish run-wide continuity by itself.
 
-## Follow the investigation
+## Browse the research
 
-- [History and findings](HISTORY.md) traces the experiments, unsuccessful approaches and qualification.
-- [Alternate sender paths](ALTERNATE-PATHS.md) records the vDS, Neo and stock LinuxAudio comparisons and their evidence limits.
-- [Full vDS lifecycle](VDS-LIFECYCLE.md) traces the virtual USB ownership, guest audio and input, Bluetooth handoff and queue timing experiments.
-- [Measurement history](MEASUREMENT-HISTORY.md) explains the tapping experiment, game transition results, and the effect of recorder timing.
-- [Capture rig calibration](RIG-CALIBRATION.md) records the channel map, charger controls, and how the inline device affects comparisons.
-- [Optional audio experiments](OPTIONAL-AUDIO.md) records headset timing, bass packet readback, speaker controls and microphone limitations.
-- [Detector controls](DETECTOR-CONTROLS.md) explains why the early acoustic flags could not measure crackles and preserves the original synthetic benchmarks.
-- [Failed candidates](FAILED-CANDIDATES.md) explains negative relative readings, repeated cuts and the controls that separated startup drift from game transitions.
-- [Controller feedback and clock replay](FEEDBACK.md) traces the byte-65 observation, the physical rate response, and the controls that led to the final FE24 sender.
-- [Frame recovery](FRAME-RECOVERY.md) shows how the startup controls and the seven-phase capture separated a frame-size bug from variation between starts.
-- [Transport diagnostics](TRANSPORT-DIAGNOSTICS.md) records the Windows transfer control, Bluetooth receive timing, HCI metadata and a reproducible read-only UART observer.
-- [Short frames and rapid screening](SHORT-FRAMES.md) follows the 5 ms Opus attempts, pitch control and hundreds of quick comparison arms.
-- [Run index](index.json) connects the reviewed milestones to their original Git revisions and evidence types.
-- [Historical picker catalog](PROFILE-CATALOG.md) maps each saved profile to its executable hash, launch settings and available source.
-- [Physical rig](RIG.md) shows the wiring and timing points. [Recorder guide](RECORDER.md) covers setup.
-- [Capture formats and replay](CAPTURE-FORMAT.md) covers exported windows, saved WAV analysis and calibration of the two inputs.
-- [Radio policy and permissions](SYSTEM-POLICY.md) explains the held-scan experiment and the standard install.
-- [Prior art](PRIOR-ART.md) records community sources and what their measurements cover.
-- [Firmware investigation](FIRMWARE-BOUNDARIES.md) records what the update-package, Windows updater and PS5 source reviews established.
+### Playback and qualification
+
+- Development milestones, input-block changes and the final qualification. [History and findings](HISTORY.md) · [Frame recovery](FRAME-RECOVERY.md)
+- From tapping to paired electrical timing, including the local and streamed game runs. [Measurement history](MEASUREMENT-HISTORY.md)
+- Early settings that measured faster but still had cuts, along with speaker, bass and microphone checks. [Failed candidates](FAILED-CANDIDATES.md) · [Optional audio experiments](OPTIONAL-AUDIO.md)
+
+### Rig and replay
+
+- Wiring and capture setup. [Physical rig](RIG.md) · [Recorder guide](RECORDER.md)
+- Charger noise and controller shutdown during unattended runs. [Capture rig calibration](RIG-CALIBRATION.md) · [Controller idle shutdown](RIG.md#controller-idle-shutdown-during-a-recording)
+- Replay from saved windows or WAVs and check what the detectors can distinguish. [Capture formats and replay](CAPTURE-FORMAT.md) · [Detector controls](DETECTOR-CONTROLS.md) · [Archived fixtures](archive/README.md)
+
+### Sender and controller experiments
+
+- Neo, stock LinuxAudio and vDS comparisons, including virtual USB and Bluetooth ownership. [Alternate sender paths](ALTERNATE-PATHS.md) · [Full vDS lifecycle](VDS-LIFECYCLE.md)
+- Controller feedback, rate changes, Bluetooth and recorder timing, and the scan-policy tests. [Controller feedback and clock replay](FEEDBACK.md) · [Transport diagnostics](TRANSPORT-DIAGNOSTICS.md) · [Radio policy and permissions](SYSTEM-POLICY.md)
+- Short Opus frames, pitch controls and rapid profile screening. [Short frames and rapid screening](SHORT-FRAMES.md)
+
+### Source and run records
+
+- Evidence type and original Git references for each indexed milestone. [Run index](index.json)
+- Executable hashes, settings and available source for saved profiles. [Historical picker catalog](PROFILE-CATALOG.md)
+- Community measurements, firmware update packages, Windows updater and PS5 source reviews. [Prior art](PRIOR-ART.md) · [Firmware investigation](FIRMWARE-BOUNDARIES.md)
 
 The archive covers the reviewed milestones above. The wider experiment
 inventory still needs per-item provenance and release review.
