@@ -35,8 +35,10 @@ exposes the controller's native USB audio separately when connected by cable.
 
 Open **DualSense Edge Audio** from the Desktop Mode application menu.
 It opens the Deck’s browser at <http://127.0.0.1:43131/>. You can also enter
-that address directly. The launcher is added to your user applications
-directory and is removed on uninstall if it still matches the package.
+that address directly. The launcher lives in your user applications
+directory. Update and rollback keep the packaged launcher in sync with
+the active version. Uninstall removes it if its contents still match a
+verified installed version. Setup keeps any launcher you edit yourself.
 [Desktop entry specification](https://specifications.freedesktop.org/desktop-entry/latest/recognized-keys.html)
 **Playback** shows the saved profile, the running sender, the controller's
 headset-jack report and the default output that SteamOS reports. When the

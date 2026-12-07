@@ -515,29 +515,65 @@ def activate(target):
     ACTIVATION.unlink()
 
 
+def packaged_launcher(target):
+    if target is None or not os.path.lexists(target / LAUNCHER):
+        return None
+    if manifest(target) != target.name:
+        raise ValueError("The launcher package does not match its manifest.")
+    return (target / LAUNCHER).read_bytes()
+
+
+def owned_launcher(destination):
+    if destination.is_symlink() or not destination.is_file():
+        return False
+    versions = ROOT / "versions"
+    if not versions.is_dir():
+        return False
+    size = destination.stat().st_size
+    for version in versions.iterdir():
+        if not re.fullmatch(r"[0-9a-f]{64}", version.name) or version.is_symlink() or not version.is_dir():
+            continue
+        candidate = version / LAUNCHER
+        try:
+            if (candidate.is_symlink() or not candidate.is_file() or candidate.stat().st_size != size
+                    or candidate.read_bytes() != destination.read_bytes()):
+                continue
+            if manifest(version) == version.name:
+                return True
+        except (OSError, ValueError):
+            # A half-removed or damaged version cannot establish ownership.
+            continue
+    return False
+
+
 def desktop_launcher(*, remove=False):
     base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
     if not base.is_absolute():
         base = Path.home() / ".local/share"
     destination = base / "applications" / LAUNCHER
     try:
-        source = (HERE / LAUNCHER).read_bytes()
-        if os.path.lexists(destination):
-            owned = (not destination.is_symlink() and destination.is_file()
-                     and destination.stat().st_size == len(source) and destination.read_bytes() == source)
-            if remove and owned:
-                destination.unlink()
-            elif not owned:
+        source = None if remove else packaged_launcher(installed("current"))
+        exists = os.path.lexists(destination)
+        if exists:
+            if not owned_launcher(destination):
                 print("Kept the existing Desktop Mode launcher with that name.")
-            return
-        if not remove:
+                return
+            if source is None:
+                destination.unlink()
+                return
+            if destination.read_bytes() == source:
+                return
+        if source is not None:
             destination.parent.mkdir(parents=True, exist_ok=True)
             with tempfile.TemporaryDirectory(dir=destination.parent) as folder:
                 pending = Path(folder) / LAUNCHER
                 pending.write_bytes(source)
                 pending.chmod(0o644)
-                os.link(pending, destination)
-    except OSError:
+                if exists:
+                    pending.replace(destination)
+                else:
+                    os.link(pending, destination)
+    except (OSError, ValueError):
         if remove:
             print("Could not remove the Desktop Mode launcher.")
         else:
@@ -560,6 +596,7 @@ def uninstall():
         UNIT_PATH.unlink()
     if reload_needed:
         systemctl("daemon-reload")
+    desktop_launcher(remove=True)
     set_link("current", None)
     set_link("previous", None)
     versions = ROOT / "versions"
@@ -630,9 +667,9 @@ def main():
             if not target or preflight(target) != target.name:
                 raise SystemExit("No intact previous version is installed.")
             activate(target)
+            desktop_launcher()
         elif args.action == "uninstall":
             uninstall()
-            desktop_launcher(remove=True)
         else:
             activate(stage(package_id))
             desktop_launcher()

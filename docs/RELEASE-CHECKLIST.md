@@ -70,8 +70,12 @@ recovery and tuning behavior.
   rollback, reboot and uninstall. Use the regular logged-in account.
 - Launch the panel from the Desktop Mode application menu with the
   installed service running. Check default and custom `XDG_DATA_HOME`
-  settings. Verify uninstall removes the packaged launcher and keeps a
-  user-edited entry or existing link with the same name.
+  settings. Install two packages with different launcher contents and
+  verify update and rollback leave the launcher for the active version.
+  Simulate an interruption after activation and before launcher update.
+  Confirm a later update recognizes the untouched launcher. Uninstall from
+  an older extracted package and confirm the current launcher is removed.
+  Repeat with a user-edited entry or a symlink and confirm it is kept.
 - Interrupt uninstall after the unit file is removed and again after some
   package files are deleted. Retry from the extracted package. Check for
   a clean service removal, a completed cleanup and retained user recipes.
