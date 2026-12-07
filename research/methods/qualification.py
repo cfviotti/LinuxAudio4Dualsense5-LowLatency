@@ -130,4 +130,5 @@ def qualify(capture, verification, expected_probe):
         issues.append("The waveform screen did not confirm zero detected or unresolved Edge events.")
 
     return {"checks_met": not issues, "issues": issues, "archive": identity,
+            "page_scan_timing_before_probe": capture.get("page_scan_timing"),
             "capture_context_ids": [context["id"] for context in contexts], "score": summary}

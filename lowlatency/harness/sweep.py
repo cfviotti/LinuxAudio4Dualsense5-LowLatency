@@ -458,12 +458,14 @@ class Sweep:
         if self.cancel.is_set():
             return {"state": "cancelled"}
         self.harness.start(options, scan_readback=self.radio.capture_readback, expected_profile=profile,
-                           reservation=reservation, endpoint=endpoint, sweep_arm=arm)
+                           reservation=reservation, endpoint=endpoint, sweep_arm=arm,
+                           page_timing=self.radio.capture_page_timing)
         while not self.harness.wait(.2):
             if self.cancel.is_set():
                 self.harness.stop()
         result = self.harness.status()
-        receipt = {key: result[key] for key in ("id", "sweep_arm", "state", "message", "route", "sender_at_start",
+        receipt = {key: result[key] for key in ("id", "sweep_arm", "page_scan_timing", "state", "message",
+                                                "route", "sender_at_start",
                                                 "last_sender_observation", "capture_format",
                                                 "context", "other_playback")}
         if self.cancel.is_set():
@@ -498,8 +500,10 @@ class Sweep:
                     first = result["context"]["first"]
                     scan = tuple(first[key] for key in ("page_scan", "scan_experiment_state", "scan_experiment_requested"))
                     capture_format = result["capture_format"]
+                    timing = result["page_scan_timing"]
+                    slots = (timing["interval_slots"], timing["window_slots"]) if timing else None
                     if index == 1:
-                        reference = scan, capture_format
+                        reference = scan, capture_format, slots
                     else:
                         reason = None
                         if reference is None:
@@ -508,6 +512,8 @@ class Sweep:
                             reason = "Observed page scan state differs from the reference arm."
                         elif capture_format != reference[1]:
                             reason = "Recorder format or probe differs from the reference arm."
+                        elif slots is not None and reference[2] is not None and slots != reference[2]:
+                            reason = "Page scan interval or window differed before the probe."
                         if reason is not None:
                             result["observed_summary"] = result.pop("summary")
                             result.update(state="unconfirmed", message=reason)

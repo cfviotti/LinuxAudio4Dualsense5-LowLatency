@@ -153,6 +153,9 @@ recovery and tuning behavior.
   Verify the existing tab loads once both respond and each action fires
   once. Restart with an incompatible panel shape during the connection
   and verify the reload message.
+- Interrupt polling after live Playback state is available. Verify the
+  saved recipe and unsaved draft remain, live controls and readback are
+  unavailable, and a fresh response restores the correct live state.
 - Save an optional profile with non-default bass level, cutoff and gain.
   Turn bass off and apply the result. Confirm that the hidden controls
   return to their defaults and the saved bass-enabled recipe can be loaded
@@ -340,7 +343,10 @@ recovery and tuning behavior.
    sender readback for FE 24, report `0x34` and 512 callback frames.
    Check Diagnostics and the saved capture context for ordinary page
    scanning on, with the optional scan hold inactive. Record unknown
-   radio readback as unknown. The historical held-scan measurement
+   radio readback as unknown. If the export has pre-probe scan timing,
+   retain the programmed interval and window in slots. Describe any
+   measured fast scan separately from the historical standard-rate
+   condition. The historical held-scan measurement
    remains a separate result even if the sender hashes match.
 3. **Measure sustained playback.** Calibrate the stereo channel
    map and keep the recorder, probe and gains fixed. In Harness choose

@@ -1,5 +1,11 @@
 # Classic Bluetooth page scan experiment
 
+The measurement harness can record the programmed scan interval and
+window before an onboard Bluetooth probe. This read needs no helper or
+policy change. Results appear in the capture details and exports when
+SteamOS provides the values. The separate on/off readback continues
+during capture. [Measurement fields](../research/CAPTURE-FORMAT.md)
+
 Page scan lets other Classic Bluetooth devices initiate a connection to the
 Deck. A pause may delay those connections. On the tested Deck it leaves the
 current Edge connection available. Normal playback delegates radio policy to

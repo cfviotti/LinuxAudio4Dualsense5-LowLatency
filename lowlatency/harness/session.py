@@ -261,6 +261,7 @@ class Harness:
         self.message = "Ready for a two-jack measurement"
         self.settings = DEFAULT.copy()
         self.route = None
+        self.page_scan_timing = None
         self.recording_id = None
         self.sweep_arm = None
         self.first_context = None
@@ -310,7 +311,8 @@ class Harness:
             os.close(reservation)
             self.sweep_fd = None
 
-    def start(self, options, *, scan_readback, expected_profile=None, reservation=None, endpoint=None, sweep_arm=None):
+    def start(self, options, *, scan_readback, expected_profile=None, reservation=None, endpoint=None,
+              sweep_arm=None, page_timing=None):
         settings = capture_settings(options)
         if endpoint is None:
             endpoint = recorder()
@@ -326,6 +328,7 @@ class Harness:
             self.other_playback = None
             self.context.clear()
             self.route = None
+            self.page_scan_timing = None
             self.recording_id = secrets.token_hex(8)
             self.sweep_arm = sweep_arm
             self.first_context = None
@@ -336,7 +339,8 @@ class Harness:
             self.settings = settings
             self.state = "starting"
             self.message = "Connecting to Windows Line In"
-            self.worker = Thread(target=self._run, args=(settings, endpoint, scan_readback, expected_profile), daemon=True)
+            self.worker = Thread(target=self._run,
+                                 args=(settings, endpoint, scan_readback, expected_profile, page_timing), daemon=True)
             try:
                 self.worker.start()
             except BaseException:
@@ -379,6 +383,7 @@ class Harness:
             snapshot = [row.copy() for row in self.samples]
             state, message, route, settings = self.state, self.message, self.route, self.settings
             recording_id = self.recording_id
+            page_scan_timing = self.page_scan_timing
             sweep_arm = self.sweep_arm
             continuity = self.continuity
             other_playback = self.other_playback
@@ -401,7 +406,7 @@ class Harness:
         return {"state": state, "message": message, "available": setup["settings"] is not None,
                 "recorder": setup, "route": route,
                 "settings": settings, "summary": summary, "samples": chart_rows, "id": recording_id,
-                "sweep_arm": sweep_arm,
+                "sweep_arm": sweep_arm, "page_scan_timing": page_scan_timing,
                 "other_playback": other_playback,
                 "latest_window": latest,
                 "sender_at_start": context["first"]["sender"] if context["first"] else None,
@@ -443,7 +448,7 @@ class Harness:
             if truncated:
                 context.insert(0, self.first_context)
             return {"recording": self.recording_id, "route": self.route, "state": self.state,
-                    "sweep_arm": self.sweep_arm,
+                    "sweep_arm": self.sweep_arm, "page_scan_timing": self.page_scan_timing,
                     "capture_settings": self.settings.copy(), **self._capture_format(),
                     "sender_at_start": self.first_context["sender"] if self.first_context else None,
                     "last_sender_observation": self.last_observation,
@@ -471,11 +476,15 @@ class Harness:
             self.last_observation = {"id": context_id, **latest}
             return context_id
 
-    def _run(self, settings, endpoint, scan_readback, expected_profile):
+    def _run(self, settings, endpoint, scan_readback, expected_profile, page_timing):
         try:
             wired, output = targets(OUTPUT, bluetooth_only=expected_profile is not None)
             with self.lock:
                 self.route = "Bluetooth" if output == OUTPUT else "Native USB"
+            if self.route == "Bluetooth" and page_timing is not None and not self.cancel.is_set():
+                observed = page_timing()
+                with self.lock:
+                    self.page_scan_timing = observed
             scratch = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "dualsense-edge-lowlatency"
             scratch.mkdir(mode=0o700, exist_ok=True)
             with TemporaryDirectory(prefix="harness-", dir=scratch) as work:

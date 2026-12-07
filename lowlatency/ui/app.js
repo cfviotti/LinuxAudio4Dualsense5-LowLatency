@@ -10,6 +10,7 @@ let editingService;
 let draftEdits = 0;
 let latestDraftLoad;
 let reloadRequired = false;
+let stateAvailable = false;
 let pending = false;
 let controllerPending = false;
 let scanPending = false;
@@ -107,15 +108,17 @@ function preview() {
   const recipe = formRecipe();
   const delta = Object.keys(recipe).filter((id) => recipe[id] !== snapshot.settings[id]);
   const valid = Object.keys(options.fields).every((id) => el(id).validity.valid);
-  ready.disabled = !delta.length || !valid || pending || reloadRequired || snapshot.external_capture || snapshot.sweep_active;
+  const blocked = !stateAvailable || pending || reloadRequired || snapshot.external_capture || snapshot.sweep_active;
+  ready.disabled = !delta.length || !valid || blocked;
   const outdated = !draftIsCurrent(snapshot);
   ready.disabled ||= outdated;
   document.querySelectorAll(".restore").forEach((button) => {
-    button.disabled = pending || reloadRequired || snapshot.external_capture || snapshot.sweep_active;
+    button.disabled = blocked;
   });
   el("reload-profile").hidden = !outdated;
+  el("reload-profile").disabled = !stateAvailable || reloadRequired;
   el("keep-draft").hidden = !outdated;
-  el("keep-draft").disabled = pending || reloadRequired;
+  el("keep-draft").disabled = !stateAvailable || pending || reloadRequired;
   const names = delta.map((id) => options.fields[id]?.label || "Mode").join(", ");
   const restart = delta.some((id) => options.fields[id]?.apply !== "live");
   el("changes").textContent = delta.length
@@ -124,6 +127,7 @@ function preview() {
   if (outdated) el("changes").textContent = "Review your draft against the current saved settings before applying.";
   if (snapshot.external_capture) el("changes").textContent = "Profile changes can be applied after the standalone capture ends.";
   if (snapshot.sweep_active) el("changes").textContent = "The sweep is applying temporary profiles. Your draft can be applied after it ends.";
+  if (!stateAvailable) el("changes").textContent = "Your draft is still here. Wait for the audio service before applying changes.";
   el("profile-report").textContent = recipe.route === "speaker" || recipe.bass || recipe.mic
     ? "Draft packet format · Extended (0x36)"
     : "Draft packet format · Compact (0x34)";
@@ -153,7 +157,8 @@ function drawMeters(meter, analyserEnabled) {
   const note = el("meter-note");
   note.hidden = !!meter;
   if (!meter) {
-    note.textContent = analyserEnabled ? "Waiting for fresh playback levels."
+    note.textContent = !stateAvailable ? "Live levels are unavailable."
+      : analyserEnabled ? "Waiting for fresh playback levels."
       : "Enable spectrum and meters in the optional playback lab.";
     list(el("levels"), {});
     return;
@@ -163,13 +168,18 @@ function drawMeters(meter, analyserEnabled) {
 }
 
 function drawMicrophone(playback, settings) {
-  const mic = playback.microphone;
   const visible = settings.mic || playback.running?.mic;
   const guide = el("microphone-guide");
   const card = el("microphone-card");
   guide.hidden = card.hidden = !visible;
   if (!visible) return;
+  if (!stateAvailable) {
+    guide.textContent = "Live microphone status is unavailable.";
+    list(el("microphone-readback"), { Status: guide.textContent });
+    return;
+  }
 
+  const mic = playback.microphone;
   const available = mic?.available;
   let message = "Waiting for the optional microphone sender.";
   if (available === true) {
@@ -216,7 +226,8 @@ function drawSettings(saved, playback) {
   const requested = playback.running;
   const reported = playback.confirmed_settings;
   const status = el("readback-source");
-  const note = playback.running_trial ? "Temporary sweep recipe. Saved values stay separate."
+  const note = !stateAvailable ? "Live sender readback is unavailable. Saved values are from the last successful check."
+    : playback.running_trial ? "Temporary sweep recipe. Saved values stay separate."
     : requested ? "Requested shows the active sender’s recipe. Confirmed values come from fresh telemetry."
     : "Waiting for an active sender. Saved values are available below.";
   if (status.textContent !== note) status.textContent = note;
@@ -246,10 +257,16 @@ function drawSettings(saved, playback) {
 }
 
 function drawController(state) {
+  const select = el("controller");
+  if (!stateAvailable) {
+    el("attached-controller").textContent = "Unavailable";
+    el("controller-discovery").textContent = "Unavailable";
+    select.disabled = true;
+    return;
+  }
   el("attached-controller").textContent = state.attached_label || "No controller selected for audio";
   el("controller-discovery").textContent = state.discovery_complete ? "Verified" : "Incomplete · checking again";
   if (controllerPending) return;
-  const select = el("controller");
   const choices = [{ id: "", label: "Automatic" }, ...state.available];
   if (state.preferred && !state.available.some((item) => item.id === state.preferred)) {
     const status = state.preferred_connected === null ? " (connection unverified)" : " (disconnected)";
@@ -273,9 +290,12 @@ function drawOutput(playback, settings) {
 
   const controller = playback.controller;
   const jack = playback.headset_jack;
-  el("headset-jack").textContent = jack === true ? "Plugged in" : jack === false ? "Unplugged" : "Waiting for controller data";
+  el("headset-jack").textContent = !stateAvailable ? "Unavailable"
+    : jack === true ? "Plugged in" : jack === false ? "Unplugged" : "Waiting for controller data";
   let help = "";
-  if (available) {
+  if (!stateAvailable) {
+    help = "Check the SteamOS audio menu for the current output.";
+  } else if (available) {
     if (!playback.output) help = "Check the SteamOS audio menu to confirm which output is selected.";
     else help = playback.output === available ? "SteamOS has selected this output."
       : "Choose this output in the SteamOS audio menu.";
@@ -301,7 +321,21 @@ function pageScanLabel(value) {
   return value === true ? "On" : value === false ? "Off" : "Unavailable";
 }
 
+function scanTimingLabel(timing) {
+  if (!Number.isInteger(timing?.interval_slots) || !Number.isInteger(timing?.window_slots)) return "Unavailable";
+  return timing.interval_slots + "-slot interval · " + timing.window_slots + "-slot window";
+}
+
 function drawClassicScan(scan) {
+  const control = el("classic-scan-toggle");
+  control.indeterminate = !stateAvailable;
+  if (!stateAvailable) {
+    el("scan-overview").textContent = "Unavailable";
+    list(el("classic-scan-readback"), { Status: "Live adapter readback is unavailable." });
+    el("classic-scan-note").textContent = "Wait for the audio service to check the adapter.";
+    control.disabled = true;
+    return;
+  }
   const observed = scan.observed_at_ms ? timeFormat.format(scan.observed_at_ms) : "Unavailable";
   const readback = scan.page_scan === null ? "Unavailable" : scan.page_scan ? "Page scan on" : "Page scan off";
   el("scan-overview").textContent = readback;
@@ -312,7 +346,6 @@ function drawClassicScan(scan) {
     "Experiment": scan.message,
   });
   if (scanPending) return;
-  const control = el("classic-scan-toggle");
   control.checked = scan.requested;
   control.disabled = !scan.requested && (!scan.helper_available || scan.state === "restoring"
     || snapshot.external_capture || snapshot.sweep_active);
@@ -322,28 +355,31 @@ function drawClassicScan(scan) {
 }
 
 function draw() {
-  const { playback, settings } = snapshot;
-  el("connection").textContent = playback.status;
+  const { settings } = snapshot;
+  const playback = stateAvailable ? snapshot.playback : { confirmed: {}, confirmed_settings: {} };
+  el("connection").textContent = stateAvailable ? playback.status
+    : reloadRequired ? "Panel reload required" : "Audio service unavailable";
   drawOutput(playback, settings);
-  el("saved").textContent = label(settings);
-  el("running").textContent = label(playback.running) + (playback.running_trial ? " · Temporary sweep" : "");
+  el("saved").textContent = label(settings) + (stateAvailable ? "" : " · Last read");
+  el("running").textContent = stateAvailable
+    ? label(playback.running) + (playback.running_trial ? " · Temporary sweep" : "") : "Unavailable";
   drawController(playback.controller);
   drawClassicScan(snapshot.classic_scan);
   drawSettings(settings, playback);
-  drawRestoration(snapshot);
-  drawMicrophone(playback, settings);
+  if (stateAvailable) drawRestoration(snapshot);
+  drawMicrophone(snapshot.playback, settings);
   const packet = playback.confirmed;
   const audioActive = Number.isInteger(packet.block_observed) && packet.block_observed > 0 && packet.sent > 0;
   el("verified").textContent = audioActive
     ? "FE " + packet.fe + " · " + packet.block_observed + " frames"
-    : "Waiting for playback data";
+    : stateAvailable ? "Waiting for playback data" : "Unavailable";
   const build = playback.sender_build;
   const digest = build?.executable_sha256;
   const buildStatus = el("sender-build");
   const comparison = build?.package_digest_match === true ? " · Matches package"
     : build?.package_digest_match === false ? " · Differs from package" : "";
   buildStatus.textContent = digest ? digest.slice(0, 12) + comparison
-    : playback.running ? "Executable hash unavailable" : "Waiting for playback";
+    : !stateAvailable ? "Unavailable" : playback.running ? "Executable hash unavailable" : "Waiting for playback";
   buildStatus.title = digest || "";
   list(el("telemetry"), {
     ...(audioActive ? {
@@ -361,7 +397,7 @@ function draw() {
       "Unexpected callback sizes": packet.non512_callbacks,
       "Frame carryovers": packet.staging_carry_events,
       "Audio report": Number.isInteger(packet.headset_report_id) ? "0x" + packet.headset_report_id.toString(16) : "Unavailable",
-    } : { Status: "Waiting for playback data" }),
+    } : { Status: stateAvailable ? "Waiting for playback data" : "Live sender readback is unavailable." }),
     ...(packet.feature_route ? { "Sender playback route": packet.feature_route,
       "Bass vibration configured": packet.feature_bass ? "On" : "Off",
       "Reactive LEDs configured": packet.feature_leds ? "On" : "Off",
@@ -375,7 +411,7 @@ function draw() {
     ...(Number.isFinite(playback.age_ms) ? { "Last data": Math.round(playback.age_ms) + " ms ago" } : {}),
   });
   drawMeters(playback.meter, playback.running?.analyser ?? settings.analyser);
-  drawEvents(playback.events);
+  drawEvents(snapshot.playback.events);
   const profileLocked = snapshot.external_capture || snapshot.sweep_active;
   el("reprime").disabled = senderActionPending || !playback.reprime_ready || profileLocked;
   el("restart-sender").disabled = senderActionPending || !playback.restart_ready || profileLocked || snapshot.capture_active;
@@ -783,6 +819,7 @@ function drawCapture(state) {
     ...(state.external ? {} : { "Flagged Edge-only windows": state.summary.flagged_edge_only_windows }),
     ...(state.summary.continuity ? { "Edge-only candidates": continuityLabel(state.summary.continuity) } : {}),
     ...(otherPlayback ? { "Other linked streams, last check": "Deck " + otherPlayback.deck + " · Edge " + otherPlayback.edge } : {}),
+    ...(state.route === "Bluetooth" ? { "Scan timing before probe": scanTimingLabel(state.page_scan_timing) } : {}),
   });
   const context = state.context.latest;
   const captureContext = el("capture-context");
@@ -1055,6 +1092,7 @@ function inspectSweepArm(page, row) {
     "Restart policy": page.restart_each === true ? "Restart before every arm"
       : page.restart_each === false ? "Restart when settings require it" : "Unavailable",
     "Page scan": pageScanLabel(capture.context?.first?.page_scan),
+    "Scan timing before probe": scanTimingLabel(capture.page_scan_timing),
     "Sender executable SHA-256": sender?.build?.executable_sha256 ?? "Unavailable",
     "Result": sweepArmStatus(capture),
     ...(windowExport ? {
@@ -1502,13 +1540,33 @@ async function waitForPanelData(path) {
   }
 }
 
+function markStateUnavailable(sequence) {
+  if (sequence < refreshApplied) return;
+  refreshApplied = sequence;
+  if (!snapshot || !stateAvailable) return;
+  stateAvailable = false;
+  draw();
+  preview();
+}
+
 async function refresh(read = request) {
   const sequence = ++refreshIssued;
-  const latest = await read("/api/state");
+  let latest;
+  let nextOptions;
+  try {
+    latest = await read("/api/state");
+    if (sequence < refreshApplied) return;
+    if (latest.service_id !== options.service_id) nextOptions = await read("/api/options");
+  } catch (error) {
+    markStateUnavailable(sequence);
+    throw error;
+  }
   if (sequence < refreshApplied) return;
-  if (latest.service_id !== options.service_id) {
-    const nextOptions = await read("/api/options");
-    if (sequence < refreshApplied || nextOptions.service_id !== latest.service_id) return;
+  if (nextOptions) {
+    if (nextOptions.service_id !== latest.service_id) {
+      markStateUnavailable(sequence);
+      return;
+    }
     refreshApplied = sequence;
     const panelShape = (value) => JSON.stringify(Object.entries(value).filter(([key]) =>
       key !== "token" && key !== "service_id"));
@@ -1521,6 +1579,8 @@ async function refresh(read = request) {
     if (reloadRequired) {
       el("connection").textContent = "Panel reload required";
       if (!snapshot) throw new Error("Reload the tab to read the current settings.");
+      stateAvailable = false;
+      draw();
       preview();
       return;
     }
@@ -1534,6 +1594,7 @@ async function refresh(read = request) {
   const localSave = [...profileSaves.values()].find((save) =>
     save.revision === previous?.revision && save.service === previous?.service_id);
   snapshot = latest;
+  stateAvailable = true;
   draw();
   if (!previous || (latest.revision !== previous.revision || latest.service_id !== previous.service_id)
       && draftIsCurrent(previous) && !pending && sameProfile(formRecipe(), previous.settings)) {
@@ -1548,7 +1609,7 @@ async function refresh(read = request) {
 
 async function apply(recipe, baseline = { revision: editingRevision, service_id: editingService },
     result = el("tuning-profile-result")) {
-  if (pending || reloadRequired || snapshot.external_capture || snapshot.sweep_active) return;
+  if (!stateAvailable || pending || reloadRequired || snapshot.external_capture || snapshot.sweep_active) return;
   if (baseline.revision !== snapshot.revision || baseline.service_id !== snapshot.service_id) return;
   draftEdits += 1;
   const originalDraft = formRecipe();
@@ -1567,6 +1628,7 @@ async function apply(recipe, baseline = { revision: editingRevision, service_id:
     if (snapshot.service_id !== service || reloadRequired) {
       throw new Error("The audio service changed during Apply. Review the saved settings before trying again.");
     }
+    if (!stateAvailable) return;
     const stillSaved = snapshot.revision === saved.revision && sameProfile(saved.settings, snapshot.settings);
     const restore = restoredAfterSave(snapshot, service, saved.revision);
     if (restore) {
@@ -1791,7 +1853,7 @@ async function setupHistoricalProfiles() {
 }
 
 async function senderAction(path, payload, message) {
-  if (senderActionPending) return;
+  if (!stateAvailable || senderActionPending) return;
   senderActionPending = true;
   el("reprime").disabled = true;
   el("restart-sender").disabled = true;
@@ -1804,11 +1866,7 @@ async function senderAction(path, payload, message) {
     result.textContent = error.message;
   } finally {
     senderActionPending = false;
-    try {
-      await refresh();
-    } catch {
-      el("connection").textContent = "Audio service unavailable";
-    }
+    await refresh().catch(() => {});
   }
 }
 
@@ -1889,6 +1947,7 @@ async function init() {
     }
   });
   el("classic-scan-toggle").addEventListener("change", async (event) => {
+    if (!stateAvailable) return;
     const control = event.target;
     const result = el("classic-scan-error");
     const enabled = control.checked;
@@ -1902,10 +1961,11 @@ async function init() {
       result.hidden = false;
     } finally {
       scanPending = false;
-      await refresh();
+      await refresh().catch(() => {});
     }
   });
   el("controller").addEventListener("change", async (event) => {
+    if (!stateAvailable) return;
     const control = event.target;
     const result = el("controller-result");
     let state = snapshot.playback.controller;
@@ -1979,9 +2039,7 @@ async function init() {
   });
   async function poll() {
     try {
-      if (!document.hidden) await refresh();
-    } catch {
-      el("connection").textContent = "Audio service unavailable";
+      if (!document.hidden) await refresh().catch(() => {});
     } finally {
       setTimeout(poll, 1250);
     }

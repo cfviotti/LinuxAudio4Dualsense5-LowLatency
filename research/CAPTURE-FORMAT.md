@@ -110,6 +110,16 @@ experiment status. The save includes the
 first and up to 128 most recent observations. Missing or stale readback is
 `null`. Native USB captures have no Bluetooth sender or scan context.
 
+`page_scan_timing` holds one read of the onboard adapter's programmed
+interval and window before the probe plays. Its timestamp is separate
+from the scan enablement observations. Each slot is 0.625 ms. With
+interlaced scanning, the programmed window alone does not give total
+scan airtime. When the adapter does not supply values, timing stays
+`null` and capture continues. If both sweep arms have a reading and
+their programmed values differ, the timing comparison is marked
+unconfirmed. Repeated readings of on/off state during the probe do
+not repeat the interval and window query.
+
 The sender observation includes a per-launch ID and, once the sender's
 telemetry stream is bound to that launch, the SHA-256 read from its
 running executable. The build record keeps the manifest's declared

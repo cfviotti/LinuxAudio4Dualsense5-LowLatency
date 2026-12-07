@@ -258,7 +258,7 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                     generation = playback.request_restart(payload["revision"], payload["generation"])
                 return 202, {"sender_generation": generation}
             if path == "/api/harness/start":
-                harness.start(payload, scan_readback=radio.capture_readback)
+                harness.start(payload, scan_readback=radio.capture_readback, page_timing=radio.capture_page_timing)
                 return 202, harness.status()
             if path == "/api/harness/stop":
                 if harness.external_capture_active():

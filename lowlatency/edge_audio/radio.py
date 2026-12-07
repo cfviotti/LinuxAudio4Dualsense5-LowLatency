@@ -53,13 +53,22 @@ def management_settings():
     return frozenset(match[1].split())
 
 
+def page_scan_parameters():
+    params = command(['/usr/bin/hciconfig', 'hci0', 'pageparms'], timeout=2)
+    slots = re.search(r'Page interval:\s+(\d+) slots.*window:\s+(\d+) slots', params)
+    if not slots:
+        raise RuntimeError('The adapter did not report page scan parameters.')
+    interval, window = map(int, slots.groups())
+    if not 0 < window <= interval <= 0xffff:
+        raise RuntimeError('The adapter reported invalid page scan parameters.')
+    return interval, window
+
+
 def saved_policy():
     contents = Path('/etc/bluetooth/main.conf').read_bytes()
     config = ConfigParser(interpolation=None, strict=False)
     config.read_string(contents.decode())
-    params = command(['/usr/bin/hciconfig', 'hci0', 'pageparms'], timeout=2)
-    slots = re.search(r'Page interval:\s+(\d+) slots.*window:\s+(\d+) slots', params)
-    if config.getboolean('General', 'FastConnectable', fallback=False) or not slots or slots.groups() != ('2048', '18'):
+    if config.getboolean('General', 'FastConnectable', fallback=False) or page_scan_parameters() != (2048, 18):
         raise RuntimeError('The standard 2048/18-slot scan policy is required.')
     return sha256(contents).digest()
 
@@ -116,6 +125,18 @@ class ClassicScan:
         status = self.status()
         return {"page_scan": status['page_scan'] if onboard else None,
                 "scan_experiment_state": status['state'], "scan_experiment_requested": status['requested']}
+
+    def capture_page_timing(self):
+        address = self.playback.onboard_headphones()
+        if address is None or self.status()['page_scan'] is None:
+            return None
+        try:
+            interval, window = page_scan_parameters()
+        except FAILURES:
+            return None
+        if self.playback.onboard_headphones() != address or self.status()['page_scan'] is None:
+            return None
+        return {"interval_slots": interval, "window_slots": window, "observed_at_ms": time.time_ns() // 1_000_000}
 
     def request(self, enabled):
         with self.lock:
