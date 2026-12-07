@@ -69,6 +69,11 @@ yet** after about three seconds. The player keeps listening for that reset's
 acknowledgment. You can choose **Restart sender** in Diagnostics to try
 again when the recorder is idle.
 
+**Sender readback** distinguishes a stopped sender, stale telemetry, and
+a live sender with no writes in its latest reporting window. The startup
+reset records the result for that sender's launch. A live update from the
+sender measures host activity. Use Harness to check the analog jack.
+
 If the Edge is connected and Playback says **Waiting for jack report**,
 wake the controller and check that the headphone plug is fully seated.
 If the output is available and SteamOS uses another default, select

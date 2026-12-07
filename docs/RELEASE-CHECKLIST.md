@@ -195,6 +195,11 @@ recovery and tuning behavior.
   output available and sends no duplicate request. Deliver a late matching
   report, then repeat with a report from a different sender stream.
   Verify that the manual re-prime route also requires the current stream.
+- After successful playback, stop the probe or source and leave the sender
+  open. Confirm that Playback reports no writes in the latest window when
+  the sender reports zero, even with an earlier positive write count.
+  Stop telemetry and check the stale status. Then stop the sender and
+  verify that the panel shows it stopped and retains packet trace history.
 - After confirming a working profile in the isolated sender harness,
   apply a profile whose sender fails before readback. Exercise failures
   before and after the first state refresh. Confirm restoration links

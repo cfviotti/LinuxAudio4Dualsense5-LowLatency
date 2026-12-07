@@ -124,6 +124,12 @@ flags and reference conditions before promoting a candidate. An
 `interrupted` status identifies a recovered checkpoint whose final
 outcome was never written.
 
+`playback.telemetry_status` describes the current readback. A current
+sample can contain zero `confirmed.window_sent` writes in its
+`confirmed.window_ms` interval even when the lifetime `confirmed.sent`
+counter is positive. The packet trace retains recent sender samples
+separately from this state.
+
 If a write returns `409`, refresh state and resolve the conflict before
 retrying. The panel and API share the same recorder and audio controls.
 Avoid retrying a start after a connection loss until you have checked

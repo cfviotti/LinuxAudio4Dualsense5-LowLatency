@@ -38,7 +38,7 @@ BASE_ENV = {
     "EDGE_AUDIO_WORKER_POLL_US": "250",
     "LINUXAUDIO_EXPERIMENT_CHUNK_DIAG": "1",
 }
-STATS_FIELDS = ("sample_ms", "stream", "fe", "block_observed", "block_requested", "codec_applied",
+STATS_FIELDS = ("sample_ms", "stream", "window_ms", "window_sent", "fe", "block_observed", "block_requested", "codec_applied",
                 "headset_report_id", "phase_margin_us", "sent", "failed",
                 "non512_callbacks", "staging_carry_events", "reprime_available", "reprime_requested",
                 "reprime_started", "reprime_resumed",
@@ -167,16 +167,29 @@ class Playback:
         running = result["running"]
         microphone = microphone_status(instance) if running and running["mic"] and instance else None
         packet = packet_snapshot(self.stats) if result["running"] else {}
+        current = True
         with self.lock:
             if self.info.get("sender_instance") != instance:
-                packet = {}
+                current = False
                 microphone = None
-            elif self.info.get("sender_stream") != stream or (stream is not None and packet.get("stream") != stream):
-                packet = {}
+            elif (self.info.get("sender_stream") != stream
+                    or (stream is not None and packet and packet.get("stream") != stream)):
+                current = False
         stamp = packet.get("sample_ms")
         now = time.monotonic_ns() // 1_000_000
         age = now - stamp if type(stamp) is int else None
-        valid = age is not None and 0 <= age <= 2500
+        valid = current and type(packet.get("stream")) is int and age is not None and 0 <= age <= 2500
+        if running is None:
+            telemetry_status = "stopped"
+        elif not current:
+            telemetry_status = "sender_changed"
+        elif valid:
+            telemetry_status = "current"
+        elif age is not None and age > 2500:
+            telemetry_status = "stale"
+        else:
+            telemetry_status = "waiting"
+        result["telemetry_status"] = telemetry_status
         result["confirmed"] = {k: packet[k] for k in STATS_FIELDS if k in packet} if valid else {}
         result["confirmed_settings"] = confirmed_settings(result["confirmed"])
         result["age_ms"] = age if valid else None

@@ -31,6 +31,13 @@ const startupResetLabels = {
   acknowledgment_unconfirmed: "No reset confirmation yet",
   confirmed: "Confirmed by sender",
 };
+const telemetryLabels = {
+  stopped: "Sender stopped",
+  sender_changed: "Waiting for the current sender",
+  stale: "Sender telemetry is stale",
+  waiting: "Waiting for sender telemetry",
+  current: "Waiting for playback data",
+};
 
 function list(element, entries) {
   const fields = Object.entries(entries);
@@ -403,10 +410,13 @@ function draw() {
   if (stateAvailable) drawRestoration(snapshot);
   drawMicrophone(snapshot.playback, settings);
   const packet = playback.confirmed;
-  const audioActive = Number.isInteger(packet.block_observed) && packet.block_observed > 0 && packet.sent > 0;
-  el("verified").textContent = audioActive
+  const observedPlayback = Number.isInteger(packet.fe)
+    && Number.isInteger(packet.block_observed) && packet.block_observed > 0 && packet.sent > 0;
+  const readbackStatus = stateAvailable ? telemetryLabels[playback.telemetry_status] ?? "Unavailable" : "Unavailable";
+  el("verified").textContent = observedPlayback
     ? "FE " + packet.fe + " · " + packet.block_observed + " frames"
-    : stateAvailable ? "Waiting for playback data" : "Unavailable";
+      + (packet.window_sent === 0 ? " · No writes in latest window" : "")
+    : readbackStatus;
   const startupReset = startupResetLabels[playback.startup_prime_status];
   el("startup-reset").textContent = stateAvailable && !playback.running ? "Sender stopped" : startupReset ?? "Unavailable";
   el("startup-reset-help").hidden = playback.startup_prime_status !== "acknowledgment_unconfirmed"
@@ -420,11 +430,13 @@ function draw() {
     : !stateAvailable ? "Unavailable" : playback.running ? "Executable hash unavailable" : "Waiting for playback";
   buildStatus.title = digest || "";
   list(el("telemetry"), {
-    ...(audioActive ? {
+    ...(observedPlayback ? {
       "FE byte": packet.fe,
       "Observed callback": packet.block_observed + " frames",
       "Requested callback": packet.block_requested + " frames",
       "Successful writes": packet.sent,
+      ...(Number.isInteger(packet.window_sent) && Number.isInteger(packet.window_ms)
+        ? { "Writes in latest window": packet.window_sent + " in " + packet.window_ms + " ms" } : {}),
       "Failed writes": packet.failed,
       "Maximum write gap": packet.max_gap_us + " µs",
       "Maximum write time": packet.max_write_us + " µs",
@@ -435,7 +447,7 @@ function draw() {
       "Unexpected callback sizes": packet.non512_callbacks,
       "Frame carryovers": packet.staging_carry_events,
       "Audio report": Number.isInteger(packet.headset_report_id) ? "0x" + packet.headset_report_id.toString(16) : "Unavailable",
-    } : { Status: stateAvailable ? "Waiting for playback data" : "Live sender readback is unavailable." }),
+    } : { Status: readbackStatus }),
     ...(packet.feature_route ? { "Sender playback route": packet.feature_route,
       "Bass vibration configured": packet.feature_bass ? "On" : "Off",
       "Reactive LEDs configured": packet.feature_leds ? "On" : "Off",
