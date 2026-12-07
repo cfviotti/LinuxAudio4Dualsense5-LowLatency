@@ -356,6 +356,12 @@ recovery and tuning behavior.
   verify the saved profile is unchanged until Apply. Switch runs during
   an outstanding copy and confirm the old response leaves the draft alone.
   Check that older receipts still show the data they recorded.
+- Produce an arm with matched windows and a changed scan state or capture
+  format. Check that the table labels it **Observed only** and leaves it
+  outside the comparison. Confirm the inspector shows the recorded jack
+  medians and p90s and explains the exclusion. Download its window data and
+  match the comparison status and message to the sweep receipt. Include an
+  interrupted arm with no matched windows.
 - Compare the sweep's Edge-only candidates and assessed time with saved
   Program or Reference windows for a clean arm and a flagged arm. Verify
   one interruption across overlapping windows produces one cluster, a

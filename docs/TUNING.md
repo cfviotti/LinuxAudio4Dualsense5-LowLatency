@@ -104,6 +104,12 @@ the recorded recipe against the installed controls before opening it in
 Tuning. Use **Apply changes** to activate it. Earlier receipts without a
 recorded profile version are available for inspection.
 
+If a comparison is unavailable but the recorder measured delay, its row
+shows **Observed only**. Open the arm to read the Deck, Edge and paired
+median and p90, along with the reason the timing was excluded from the
+comparison. Use the reference and its capture conditions when deciding
+whether to repeat an arm.
+
 Enable **Keep window data for each arm** before previewing to save
 compressed measurement windows alongside the results. Open a completed
 arm and select **Download window data** to rescore it offline. This adds

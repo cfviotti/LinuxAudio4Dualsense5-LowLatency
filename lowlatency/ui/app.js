@@ -1221,7 +1221,11 @@ function probeBuildLabel(build) {
 }
 
 function sweepArmStatus(capture) {
-  if (capture.state !== "idle") return capture.message || capture.state;
+  if (capture.state !== "idle") {
+    const observed = capture.observed_summary;
+    const reason = capture.message || capture.state;
+    return observed?.delay_ms || observed?.deck_ms || observed?.edge_ms ? "Observed only · " + reason : reason;
+  }
   return capture.summary?.delay_ms ? "Timing measured" : "No matched timing";
 }
 
@@ -1281,7 +1285,12 @@ function inspectSweepArm(page, row) {
     "Scan timing before probe": scanTimingLabel(capture.page_scan_timing),
     "Sender executable SHA-256": sender?.build?.executable_sha256 ?? "Unavailable",
     "Result": sweepArmStatus(capture),
-    ...(observed ? { "Observed paired windows": (observed.delay_ms?.count ?? 0) + " of " + observed.windows } : {}),
+    ...(observed ? {
+      "Observed Deck jack (median / p90)": sweepTiming(observed.deck_ms),
+      "Observed Edge jack (median / p90)": sweepTiming(observed.edge_ms),
+      "Observed Edge minus Deck (median / p90)": sweepTiming(observed.delay_ms),
+      "Observed paired windows": (observed.delay_ms?.count ?? 0) + " of " + observed.windows,
+    } : {}),
     ...captureDiagnostics(observed),
     ...(windowExport ? {
       "Saved windows": unit(windowExport.windows, ""),

@@ -434,7 +434,8 @@ class Sweep:
             return
         if metadata["sweep_arm"] != {"run": self.run, "number": arm}:
             raise OSError("The window data did not belong to the current sweep arm.")
-        metadata.update(sweep_profile=profile, sweep_comparison_state=capture["state"])
+        metadata.update(sweep_profile=profile, sweep_comparison_state=capture["state"],
+                        sweep_comparison_message=capture["message"])
         compressed = gzip.compress(json.dumps(metadata, separators=(",", ":")).encode("ascii"),
                                    compresslevel=1, mtime=0)
         if not 0 < len(compressed) <= MAX_WINDOW_EXPORT:

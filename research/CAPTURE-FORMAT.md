@@ -261,9 +261,12 @@ profile, sender observations and `capture_format` with recorder mode,
 input and analysis rates, probe PCM digest, and timing basis. If page
 scan changes during an arm, the panel marks that arm unconfirmed. If the
 scan state, capture format or probe differs from the reference, the JSON
-retains observed timing under `observed_summary`. The comparison table
-leaves timing blank for that arm. When unavailable throughout, page scan
-remains explicitly unverified for the comparison.
+retains observed timing under `observed_summary`. The table excludes
+that timing from comparison, and the arm inspector shows its median,
+p90 and exclusion reason. An individual window download stores
+`sweep_comparison_state` and `sweep_comparison_message` alongside the
+recording state. When unavailable throughout, page scan remains
+explicitly unverified for the comparison.
 
 `sweep_arm` identifies the run and arm that produced a capture. Sweeps
 shows the live chart once its capture matches the current run and arm.
