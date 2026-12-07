@@ -4077,6 +4077,74 @@
           "blob": "bbcde5db3e35ccb6bda5cd6b1b2814fd5f8f08da"
         }
       ]
+    },
+    {
+      "id": "vds-acoustic-injected-mute-controls",
+      "date": "2026-11-09",
+      "name": "Physical headset-to-microphone short-mute calibration",
+      "evidence_kind": "physical acoustic intervention with fake writer and generated localization controls",
+      "archive": "DETECTOR-CONTROLS.md#known-mutes-through-the-acoustic-path",
+      "injected_width_ms": [
+        1,
+        5,
+        20
+      ],
+      "short_similarity_overlap_microphones": [
+        1,
+        2,
+        2
+      ],
+      "short_energy_overlap_microphones": [
+        0,
+        0,
+        1
+      ],
+      "provenance": [
+        {
+          "path": "notes/physical-short-cut-calibration-20261109.md",
+          "last_revision": "88639420c85bb9197cbcead4c39be47486ef90f7",
+          "blob": "01c888ea8dd5c62f581e616136a7d1198a11a63e"
+        },
+        {
+          "path": "analysis/vds-physical-cut-calibration/writer.cpp",
+          "last_revision": "88639420c85bb9197cbcead4c39be47486ef90f7",
+          "blob": "e35fae4c07218a0019d65284d13132735459e8ed",
+          "exact_copy": "archive/analysis/vds-physical-cut-calibration/writer.cpp"
+        },
+        {
+          "path": "analysis/vds-physical-cut-calibration/fake_test.py",
+          "last_revision": "88639420c85bb9197cbcead4c39be47486ef90f7",
+          "blob": "9238401b607a45a3632886ea10f130366d1feb90"
+        },
+        {
+          "path": "analysis/vds-physical-cut-calibration/test_fingerprint.py",
+          "last_revision": "88639420c85bb9197cbcead4c39be47486ef90f7",
+          "blob": "6dab98e8d8f174284339a4e7d0053d19904a3535"
+        }
+      ]
+    },
+    {
+      "id": "ambient-triage-independent-counterexamples",
+      "date": "2026-11-09",
+      "name": "Independent review of the calibrated ambient-noise study",
+      "evidence_kind": "generated controls against a pinned synthetic model",
+      "archive": "PROBE-COMPARISONS.md#independent-checks-of-the-noise-model",
+      "generated_rooms_per_level": 48,
+      "flags_with_fixed_noise_full_gain": 0,
+      "flags_with_fixed_noise_at_gain_003": 48,
+      "provenance": [
+        {
+          "path": "notes/ambient-triage-calibrated-independent-review-20261109.md",
+          "last_revision": "d73a33cd46ffd8db7238ef28109dd97bc560cfd4",
+          "blob": "815bbda88bf7aee85d5bc69bd88d3b7b36d1fc16"
+        },
+        {
+          "path": "analysis/ambient-triage-independent-review/test_controls.py",
+          "last_revision": "d73a33cd46ffd8db7238ef28109dd97bc560cfd4",
+          "blob": "6aaa35f2c45e41b85d85368444be84eaed324a5f",
+          "exact_copy": "archive/analysis/ambient-triage-independent-review/test_controls.py"
+        }
+      ]
     }
   ]
 }

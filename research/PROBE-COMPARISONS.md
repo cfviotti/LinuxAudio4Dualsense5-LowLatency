@@ -101,7 +101,32 @@ python3 -I -B "$probe_archive/ambient-triage-calibrated-lab/study.py" \
   | cmp - "$probe_archive/ambient-triage-calibrated-lab/results.json"
 ```
 
-### What made the later timing measurements usable
+## Independent checks of the noise model
+
+The independent review replayed the calibrated study with its pinned
+inputs and reproduced the saved result. The review then held the
+simulated noise floor constant while lowering the reference-derived
+signal. At gain 1, none of the 48 rooms flagged. At gain 0.03, all 48
+flagged even though the cases had no injected mute. The original gain
+stress scaled both signal and noise, which kept their ratio fixed.
+
+The exploratory implementation also returned `consistent` for a sample
+replaced with NaN or infinity, raised an exception on a truncated trial,
+and returned `consistent` when an exactly modeled trial's level was
+doubled or quadrupled. Its gain rule only flagged drops. These cases are
+limits of the historical model with generated inputs. They provide no
+estimate of errors on physical captures. [Historical source pins](index.json)
+
+Replay these controls with Python's standard library. The script checks
+the archived study and its results against their expected SHA-256s before
+running the generated cases.
+
+```sh
+python3 -I -B research/archive/analysis/ambient-triage-independent-review/test_controls.py \
+  research/archive
+```
+
+## What made the later timing measurements usable
 
 Nonrepeating broadband content gave the matcher distinctive windows.
 Quiet guards let the analysis test each channel's noise floor. Separate

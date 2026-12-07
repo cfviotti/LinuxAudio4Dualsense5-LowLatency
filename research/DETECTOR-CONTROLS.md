@@ -20,6 +20,49 @@ alarm rate. The acoustic check showed why a threshold calibrated on
 generated signals was insufficient for headphone qualification.
 [Evidence sources](index.json)
 
+## Known mutes through the acoustic path
+
+An earlier November 9 trial zeroed three stereo PCM segments before the
+Opus encoder and left the monitor reference intact. A separate 128-sample
+fingerprint preceded each segment. All three fingerprints matched the
+reference at 1.000 normalized correlation. The microphone analysis
+counted flags that overlapped the scheduled intervention within 3 ms.
+
+| Injected mute | Short similarity flag | Short energy flag |
+|---|---|---|
+| 1 ms | One microphone | Neither |
+| 5 ms | Both microphones | Neither |
+| 20 ms | Both microphones | One microphone |
+
+This was a vDS playback component trial with a headset and the Deck
+microphones. Each width occurred once. Earlier unchanged captures had
+many similarity flags, so the observed overlaps can include coincidences.
+The mute entered before encoding, and the acoustics can change its
+duration and shape. The trial supplies no physical detection rate or
+verified Bluetooth cut count. A separate fake device received 1,500
+reports with valid checksums and showed reduced decoded energy near the
+20 ms intervention. [Historical source pins](index.json)
+
+The archive contains the original [component source](archive/analysis/vds-physical-cut-calibration/writer.cpp).
+The protocol implementation and headers in the [vDS snapshot](VDS-LIFECYCLE.md)
+match the two source hashes checked in the original build. To build and
+run the component's generated-only check on Linux, use a C++20 compiler
+and the Opus development headers from the checkout root.
+
+```sh
+lab=research/archive/analysis
+protocol="$lab/vds-daemon-snapshot"
+mkdir -p dist/research
+c++ -std=c++20 -O2 -I "$protocol/src" -I "$protocol/include" \
+  "$lab/vds-physical-cut-calibration/writer.cpp" "$protocol/src/vds_protocol.cc" \
+  -o dist/research/vds-cut-writer -lopus -pthread
+dist/research/vds-cut-writer --self-test
+```
+
+This entry point checks report structure and input validation using
+generated data. The historical microphone run also needed its live rig
+and capture wrapper.
+
 ## How to read a paired capture
 
 A matched delay estimate says the two outputs carried enough of the
