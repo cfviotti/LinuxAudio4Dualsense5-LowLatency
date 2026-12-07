@@ -56,3 +56,50 @@ on the wired branch. FE23's classified Edge-only event began 352.27 seconds
 into the scored interval. The individual readings include the timing
 reference of the recorder. The paired difference uses the same capture
 clock for both jacks. [Run provenance](../../index.json)
+
+## How the timed candidates were prepared
+
+The phase sweep admitted FE23–28 at 400, 800 and 1,500 µs with byte 8
+fixed at 32. Its device-free build verified 3,084 fake HID reports and
+all 18 combinations at the executable's settings guard. Compared at
+the same input and settings, changing FE changed byte 9 and the CRC.
+That generated executable became the FE25 arm above.
+
+The byte-8 sweep added 28, 33 and 34 as alternatives to 32. Its
+device-free build verified 12,336 fake reports across two codec modes
+and all 72 FE, byte-8 and phase combinations. Against the byte-32,
+FE23 reference, steady reports differed at bytes 8 and 9 and the CRC.
+The setup report and encoded audio matched. The later timed comparison
+used this executable at FE23 with byte 8 set to 32. Both archived
+snapshots have the common 512-to-480 conversion and compact report.
+The historical source transforms need their original pinned parent
+files. [Phase transform](../analysis/fe23-28-phase-screen/prepare.py) ·
+[Byte-8 transform](../analysis/fe23-28-byte8-screen/prepare.py)
+
+The timed runner temporarily substituted the exact FE23 or FE25
+executable, verified its settings and same-stream startup confirmation,
+and restored the existing service afterward. Selecting a similarly
+named saved FE value alone would have loaded the common catalog
+executable. The first FE24 endurance attempt stopped near 100 seconds
+because the former recorder cap was 10,000 packets. The table uses the
+later complete 480-second arm. [Original source pins](../../index.json)
+
+### A separate FE25 codec attempt
+
+An eight-second bracket tried to alternate Restricted Low Delay and
+Audio mode on one different FE25 executable. The low-delay arm measured
+7.62 ms p90 above wired across 6.5 scored seconds. The Audio arm stopped
+after 1.39 seconds because the inner collector still required the
+low-delay mode. The next two attempts stopped in the opening low-delay
+arm before recording a codec result. One later diagnostic identified
+the missing admission rule for an eight-second capture. The corrected
+loader passed a generated check. These receipts supply no paired
+physical result for Audio mode on that build. [Run provenance](../../index.json)
+
+## The historical Gaming Mode output
+
+The tested historical service kept the chosen executable and used
+PipeWire stream properties to name its Bluetooth output. This was
+exercised on the research Deck and in an isolated graph using 38 saved
+sender configurations. The migration guide documents which name and
+volume behavior were observed. [Gaming Mode naming evidence](../../../docs/MIGRATION.md#where-the-output-name-came-from)

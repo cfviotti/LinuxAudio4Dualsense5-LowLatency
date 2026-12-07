@@ -28,3 +28,21 @@ Keep the old build and its saved settings available while switching
 senders. Use its own stop command for a research install or follow the
 upstream unit handoff for an ordinary LinuxAudio installation.
 [Existing-install instructions](INSTALL.md#existing-bluetooth-audio-install)
+
+## Where the output name came from
+
+The historical service set PipeWire's node name, description, nickname
+and media name through its launch environment. The change retained the
+same sender executable. A private graph with fake HID checked 38
+registered sender configurations and their Pulse-visible output names
+without operating the controller.
+
+On the research Deck, Gaming Mode displayed **DualSense Edge headphones
+(BT-LL)** alongside Speakers and the separate native USB entry. The
+qualified FE24 profile reported its private 512-frame driver. A silent
+routing check linked both harness channels, changed the default sink's
+volume and restored the previous Edge volume and mute. These observations
+describe the historical installation. The release package carries the
+output name in its own launcher and needs its own Gaming Mode check.
+[Historical service override](../research/archive/product/local_winner_setup/50-output-name.conf) ·
+[Original records](../research/index.json)

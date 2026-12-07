@@ -5468,6 +5468,122 @@
         17,
         35
       ]
+    },
+    {
+      "id": "fe23-28-phase-screen-preflight",
+      "date": "2026-11-27",
+      "name": "FE23–28 phase sweep source and fake-HID admission controls",
+      "evidence_kind": "generated reports and executable settings preflight",
+      "archive": "archive/senders/README.md#how-the-timed-candidates-were-prepared",
+      "fake_reports": 3084,
+      "admitted_settings": 18,
+      "provenance": [
+        {
+          "path": "analysis/fe23-28-phase-screen/README.md",
+          "last_revision": "f7261924db3030b25ad05878b9c82c2a9773c728",
+          "blob": "8d6d8db3e79fe5432d3839b518ebf718fc4cc1c5"
+        },
+        {
+          "path": "analysis/fe23-28-phase-screen/prepare.py",
+          "last_revision": "f7261924db3030b25ad05878b9c82c2a9773c728",
+          "blob": "1a800366ad3ebe8f6f9a163065149f89e62bca91",
+          "exact_copy": "archive/analysis/fe23-28-phase-screen/prepare.py"
+        },
+        {
+          "path": "analysis/fe23-28-phase-screen/build.sh",
+          "last_revision": "f7261924db3030b25ad05878b9c82c2a9773c728",
+          "blob": "b006cbadaea06723af5fc4ed7d1b9a72468bac23"
+        }
+      ]
+    },
+    {
+      "id": "fe23-28-byte8-screen-preflight",
+      "date": "2026-11-27",
+      "name": "FE23–28 byte-8 sweep source and fake-HID admission controls",
+      "evidence_kind": "generated reports and executable settings preflight",
+      "archive": "archive/senders/README.md#how-the-timed-candidates-were-prepared",
+      "fake_reports": 12336,
+      "admitted_settings": 72,
+      "provenance": [
+        {
+          "path": "analysis/fe23-28-byte8-screen/README.md",
+          "last_revision": "01832120bc4a7d6e6ac30c89618f481840a4cd57",
+          "blob": "bc78175f362e181009292b0f01ff3052768b7d5b"
+        },
+        {
+          "path": "analysis/fe23-28-byte8-screen/prepare.py",
+          "last_revision": "01832120bc4a7d6e6ac30c89618f481840a4cd57",
+          "blob": "13124142b10c5783629a52d221a97914acce0145",
+          "exact_copy": "archive/analysis/fe23-28-byte8-screen/prepare.py"
+        },
+        {
+          "path": "analysis/fe23-28-byte8-screen/build.sh",
+          "last_revision": "01832120bc4a7d6e6ac30c89618f481840a4cd57",
+          "blob": "61b69683c39c3ae070f4952269a50a8069edae65"
+        },
+        {
+          "path": "analysis/fe23-25-timed-endurance/SENDER-CONTEXT.md",
+          "last_revision": "ecbd943d40d2efb914400746c42e8ed29cdcbb53",
+          "blob": "6000542fd3a0be0178c78b244dd2b138d7ab5c2a"
+        },
+        {
+          "path": "analysis/fe23-25-timed-endurance/sender_context.py",
+          "last_revision": "ecbd943d40d2efb914400746c42e8ed29cdcbb53",
+          "blob": "ecaaabd6bdea2b0a15bbf6f8e557bbb26a44e30b"
+        }
+      ]
+    },
+    {
+      "id": "fe25-codec-guard-rejections",
+      "date": "2026-11-27",
+      "name": "Same-executable FE25 codec bracket stopped by recorder and mode guards",
+      "evidence_kind": "physical opening arm, rejected comparison and generated loader controls",
+      "archive": "archive/senders/README.md#a-separate-fe25-codec-attempt",
+      "opening_arm_p90_ms": 7.62,
+      "opening_arm_scored_seconds": 6.5,
+      "provenance": [
+        {
+          "path": "analysis/fe25-codec-short/README.md",
+          "last_revision": "b81dcdf375a33c25c83428d5451a2b586be1a837",
+          "blob": "7843fb5ddd6107c552ca0784b49af4be0aae0616"
+        },
+        {
+          "path": "analysis/fe25-codec-short/live.py",
+          "last_revision": "b81dcdf375a33c25c83428d5451a2b586be1a837",
+          "blob": "c02914f8997b8bec2263a58a9b0b4ec6719af767"
+        },
+        {
+          "path": "analysis/fe25-codec-short/test_live.py",
+          "last_revision": "b81dcdf375a33c25c83428d5451a2b586be1a837",
+          "blob": "60e11e51387df2fae79cfba9f0d37ddc5480950c"
+        }
+      ]
+    },
+    {
+      "id": "fe24-historical-gaming-output-name",
+      "date": "2026-11-29",
+      "name": "Historical Gaming Mode output name, per-sink volume and private graph controls",
+      "evidence_kind": "physical routing observation and isolated sender fixtures",
+      "archive": "archive/senders/README.md#the-historical-gaming-mode-output",
+      "isolated_catalog_profiles": 38,
+      "provenance": [
+        {
+          "path": "product/local_winner_setup/output-name-check.md",
+          "last_revision": "eed97df920a87cfd4fc0a6c01f9b80a72708aea5",
+          "blob": "678261e072e8f6db94785d88f5a53c09db145927"
+        },
+        {
+          "path": "product/local_winner_setup/50-output-name.conf",
+          "last_revision": "eed97df920a87cfd4fc0a6c01f9b80a72708aea5",
+          "blob": "a5e7b1d238b45adea930e3bf2177314572757dca",
+          "exact_copy": "archive/product/local_winner_setup/50-output-name.conf"
+        },
+        {
+          "path": "product/local_winner_setup/README.md",
+          "last_revision": "e146b08de2cd243c77456aa39649a45f75686831",
+          "blob": "1d61ba84f0a6a5a12a251a41c2b013099d37d38d"
+        }
+      ]
     }
   ]
 }
