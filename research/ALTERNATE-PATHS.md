@@ -122,6 +122,63 @@ above noise. The bracket measured analog output and the recorder's
 packet timeline. The cause of the timing shifts remains unresolved.
 [Run provenance](index.json)
 
+## Early LinuxAudio FE28 and FE30 comparison
+
+On November 10, five paired captures used the same LinuxAudio sender
+executable and changed only the requested fifth audio-control byte. Each
+arm played 12 seconds of active signal. Windows Line In captured one
+channel from each jack at 44.1 kHz, with Edge on the left and Deck on
+the right. The sender requested `512/48000` in PipeWire. All five arms
+matched 23 of 23 half-second windows, and their host capture matched the
+active source exactly.
+
+| Arm | Edge minus Deck median | p05–p95 | Flagged 5 ms / 20 ms windows |
+|---|---:|---:|---:|
+| FE32, opening | 36.927 ms | 35.303–37.143 ms | 26 / 1 |
+| FE28 | 23.991 ms | 23.855–24.150 ms | 75 / 6 |
+| FE32, middle | 38.027 ms | 37.388–38.322 ms | 0 / 0 |
+| FE30 | 24.399 ms | 24.172–24.422 ms | 70 / 1 |
+| FE32, closing | 36.950 ms | 36.269–37.324 ms | 0 / 0 |
+
+FE28 and FE30 arrived about 12–14 ms sooner relative to the Deck jack
+than their adjacent FE32 controls. Both also raised more short-window
+energy flags. These windows overlap and can flag the same event. In a
+follow-up analysis of the 70 FE30 flags, 19 remained low-energy near
+their predicted arrival, 11 matched the expected audio at another lag,
+and 40 remained uncertain. Those counts cannot establish how many cuts a
+listener would hear or which part of the chain caused the difference.
+[Run provenance](index.json)
+
+### What changed in the sender
+
+The stock sender put `0x40` in all five audio-control slots of its
+extended `0x36` report. The research sender kept the first four at
+`0x40` and set `pkt[9]` to the selected FE value before calculating
+the CRC. The `0xFE` mask at `pkt[4]` stayed fixed. The controller's
+interpretation of `pkt[9]` remains unknown.
+
+The research build also moved resampling, Opus encoding and HID writes
+out of the PipeWire callback into a worker. It selected the Bluetooth
+Edge by device identity and used volume-only controller setup for these
+runs. Stock and research both used 512 input frames, 480 encoded stereo
+samples per channel and a requested 160 kb/s Opus CBR stream. The
+five-arm test held the research build constant, so it measures the
+effect of the byte setting within that build. It supplies no independent
+timing estimate for moving work off the PipeWire callback.
+[Pinned upstream source](../docs/UPSTREAM.md) · [Run provenance](index.json)
+
+### Resident Evil 4 on the same FE30 executable
+
+On November 12, the matching executable routed two Resident Evil 4
+streams to its temporary FE30 sink. The second observed game session
+ran for about 5 minutes 48 seconds. During it, Linux recorded Edge
+button and axis events. The player reported no perceived problem
+with FE30. The game trial had no simultaneous jack capture or independent
+check that the game acted on each input. The 24.399 ms median belongs to
+the bench run above. Later sessions could leave this FE30 build's jack
+near its quiet floor, as the following control shows.
+[Run provenance](index.json)
+
 ## Upstream with a single control-byte change
 
 ### A running sender with a quiet jack

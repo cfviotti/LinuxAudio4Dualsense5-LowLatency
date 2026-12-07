@@ -63,6 +63,58 @@
       ]
     },
     {
+      "id": "early-linuxaudio-fe28-fe30-bracket",
+      "date": "2026-11-10",
+      "name": "Same-build LinuxAudio FE32, FE28 and FE30 paired analog comparison",
+      "evidence_kind": "paired analog and offline waveform analysis",
+      "archive": "ALTERNATE-PATHS.md#early-linuxaudio-fe28-and-fe30-comparison",
+      "active_seconds_per_arm": 12,
+      "arm_order": ["FE32", "FE28", "FE32", "FE30", "FE32"],
+      "edge_minus_deck_medians_ms": [36.927, 23.991, 38.027, 24.399, 36.950],
+      "fe30_overlapping_5ms_candidates": {
+        "low_energy_near_bounded_arrival": 19,
+        "recovered_at_another_lag": 11,
+        "unresolved": 40
+      },
+      "provenance": [
+        {
+          "path": "notes/linuxaudio-fe28-30-boundary-physical-20261110.md",
+          "last_revision": "05ddb3da6b812529fbabba1699255baf8271930f",
+          "blob": "4752a376ccf301458dafca132d5d2dee91bbd703"
+        },
+        {
+          "path": "notes/windows-wasapi-fe30-offline-review-20261110.md",
+          "last_revision": "0eb22a6eae2df09e86181c7999834bcb623614f8",
+          "blob": "62259e600bc1c58c9f82c42ccdb46d2ef240f777"
+        },
+        {
+          "path": "notes/linuxaudio-fe30-stock-comparison-20261112.md",
+          "last_revision": "e58d1607f54cb51cce61330a5910e3c520fe2f60",
+          "blob": "b7a2990183d3828a47e9a2fe9a737464eb16cddd"
+        },
+        {
+          "path": "analysis/linuxaudio-fe-boundary-wasapi-candidate/generate.py",
+          "last_revision": "8927529b2178cbc6b6825dade611ef4f02f1ebaa",
+          "blob": "897a93aedcfb5f16ad7dd241c1446a9312f8e9bb"
+        }
+      ]
+    },
+    {
+      "id": "linuxaudio-fe30-re4-listening",
+      "date": "2026-11-12",
+      "name": "Temporary FE30 Resident Evil 4 listening trial",
+      "evidence_kind": "physical listening with host audio and input observations",
+      "archive": "ALTERNATE-PATHS.md#resident-evil-4-on-the-same-fe30-executable",
+      "observed_game_session_seconds": 348,
+      "provenance": [
+        {
+          "path": "notes/linuxaudio-fe30-re4-game-trial-20261112.md",
+          "last_revision": "e58d1607f54cb51cce61330a5910e3c520fe2f60",
+          "blob": "4d4cf9535a9f1483e273e27bea0f62b3aa1c32ab"
+        }
+      ]
+    },
+    {
       "id": "neo-experimental-linuxaudio-neo",
       "date": "2026-11-11",
       "name": "Neo FE48 and experimental LinuxAudio FE32 three-arm comparison",
