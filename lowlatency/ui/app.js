@@ -27,6 +27,7 @@ const startupResetLabels = {
   callback_mismatch: "Waiting for 512-frame callbacks",
   waiting_for_profile: "Waiting for the sender to report the requested settings",
   waiting_for_acknowledgment: "Waiting for the sender to resume",
+  acknowledgment_unconfirmed: "No reset confirmation yet",
   confirmed: "Confirmed by sender",
 };
 
@@ -407,6 +408,8 @@ function draw() {
     : stateAvailable ? "Waiting for playback data" : "Unavailable";
   const startupReset = startupResetLabels[playback.startup_prime_status];
   el("startup-reset").textContent = stateAvailable && !playback.running ? "Sender stopped" : startupReset ?? "Unavailable";
+  el("startup-reset-help").hidden = playback.startup_prime_status !== "acknowledgment_unconfirmed"
+    || !playback.restart_ready || snapshot.capture_active || snapshot.sweep_active || snapshot.external_capture;
   const build = playback.sender_build;
   const digest = build?.executable_sha256;
   const buildStatus = el("sender-build");

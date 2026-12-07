@@ -59,6 +59,11 @@ received playback, seen the expected 512-frame callbacks and confirmed
 that it resumed. This is sender feedback. Use Harness to measure the
 audio at the jack.
 
+If a sent reset stays unconfirmed, the panel shows **No reset confirmation
+yet** after about three seconds. The player keeps listening for that reset's
+acknowledgment. You can choose **Restart sender** in Diagnostics to try
+again when the recorder is idle.
+
 If the Edge is connected and Playback says **Waiting for jack report**,
 wake the controller and check that the headphone plug is fully seated.
 If the output is available and SteamOS uses another default, select

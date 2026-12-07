@@ -338,6 +338,7 @@ class Playback:
             if (not self.info["output_ready"] or not self.info["startup_primed"]
                     or self.pending_reprime or self.inflight_reprime
                     or not self.reprime_available(packet)
+                    or packet.get("stream") != self.info.get("sender_stream")
                     or type(packet.get("sample_ms")) is not int or not 0 <= now - packet["sample_ms"] <= 2500):
                 raise ValueError("Wait for the active sender to confirm playback and initial re-prime.")
             self.pending_reprime = (packet["stream"], packet["reprime_requested"])

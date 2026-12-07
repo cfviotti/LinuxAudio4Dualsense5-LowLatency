@@ -175,6 +175,11 @@ recovery and tuning behavior.
   report at 512 frames. Confirm the panel describes each wait and reports
   completion only after the current sender acknowledges the reset.
   Check that a report from a different stream gives no confirmed values.
+  Hold back a matching acknowledgment after the startup command was
+  written. Verify that the panel shows unconfirmed state, keeps the
+  output available and sends no duplicate request. Deliver a late matching
+  report, then repeat with a report from a different sender stream.
+  Verify that the manual re-prime route also requires the current stream.
 - After confirming a working profile in the isolated sender harness,
   apply a profile whose sender fails before readback. Exercise failures
   before and after the first state refresh. Confirm restoration links
