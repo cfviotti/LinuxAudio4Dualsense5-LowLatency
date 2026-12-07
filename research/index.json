@@ -1359,6 +1359,61 @@
       ]
     },
     {
+      "id": "vds-codec-application-mode-bracket",
+      "date": "2026-11-11",
+      "name": "Five vDS audio-component codec-mode captures and historical local Opus lookahead control",
+      "archive": "SHORT-FRAMES.md#opus-application-mode-and-physical-delay",
+      "evidence_kind": "paired analog with invalid arms retained and software-only encoder lookahead query",
+      "active_seconds_per_arm": 12,
+      "arms": ["Audio rejected", "Restricted Lowdelay", "Audio", "Restricted Lowdelay rejected", "Audio"],
+      "edge_minus_deck_medians_ms": [79.206, 70.703, 91.995, null, 76.712],
+      "accepted_analog_arms": [2, 3, 5],
+      "libopus_lookahead_samples": {"audio": 312, "restricted_lowdelay": 120, "sample_rate_hz": 48000},
+      "provenance": [
+        {
+          "path": "notes/vds-codec-five-arm-wasapi-20261111.md",
+          "last_revision": "42f74185fe5d7e8a569d2c4260331f9c995b07f7",
+          "blob": "b2471e186823758c42b4c0bead2f18ef6a5adfac"
+        },
+        {
+          "path": "notes/vds-component-latency-budget-lowdelay-candidate-20261110.md",
+          "last_revision": "95caf1cff1784928edaad6e3435e2a305b062262",
+          "blob": "b0f2e41904e79e3605be9ed3efd43941b11bb832"
+        },
+        {
+          "path": "analysis/vds-opus-lowdelay-component/lookahead.cpp",
+          "last_revision": "95caf1cff1784928edaad6e3435e2a305b062262",
+          "blob": "67afda6de1e17ff964d179653ef8b72d670b0739",
+          "exact_copy": "archive/analysis/vds-opus-lowdelay-component/lookahead.cpp"
+        }
+      ]
+    },
+    {
+      "id": "fe24-standard-opus-mode-screen",
+      "date": "2026-11-28",
+      "name": "FE24 fixed-512 Audio application mode screen",
+      "archive": "SHORT-FRAMES.md#opus-application-mode-and-physical-delay",
+      "evidence_kind": "paired analog in one native hardware capture",
+      "scored_seconds": 84,
+      "paired_windows": 335,
+      "edge_minus_deck_median_ms": 9.25,
+      "edge_minus_deck_p90_ms": 11.00,
+      "paired_drift_span_ms": 4.24,
+      "edge_only_cuts_detected": 0,
+      "provenance": [
+        {
+          "path": "analysis/fe24-frozen-ruler/codec-mode-20261128.json",
+          "last_revision": "88a6ca560301ab9fc5911dc6338544080216c901",
+          "blob": "b5c2eef91ddba0a1cd0e39f0054c5c68b1772dc9"
+        },
+        {
+          "path": "analysis/fe24-frozen-ruler/README.md",
+          "last_revision": "f8716c451af3b652e9257d1f69415777e5da43e2",
+          "blob": "8b3c2c4d69f247b0069324c65fc9b1652066290f"
+        }
+      ]
+    },
+    {
       "id": "short-frame-padded-host",
       "date": "2026-11-26",
       "name": "Closed 512-to-480 and 256-to-240 test sender probe",

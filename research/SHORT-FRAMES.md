@@ -21,6 +21,57 @@ compatibility check. The failed physical arms above have no usable
 latency estimate. These results apply to the tested formats and FE
 settings.
 
+## Opus application mode and physical delay
+
+With the same 10 ms frame size, the research libopus build reported
+312 samples of encoder lookahead in Audio mode and 120 in Restricted
+Lowdelay mode. At 48 kHz the difference is 4 ms. This is a property
+of the encoder configuration. The analog comparison also includes the
+sender queue, radio, controller, wired reference and recorder.
+
+The November 11 vDS comparison changed Opus application mode in the
+isolated audio component. Each arm used the same probe with 12 active
+seconds and omitted the feed-latency override. The table preserves both
+rejected controls as well as the accepted signal measurements.
+
+| Arm | Edge minus Deck median | Evidence status |
+|---|---:|---|
+| Audio, opening | 79.206 ms | Exploratory analog result. The host monitor differed from the source, and the sender reported an untimed pacing reanchor. |
+| Restricted Lowdelay | 70.703 ms | Passed source and host checks. |
+| Audio, middle | 91.995 ms | Passed source and host checks. |
+| Restricted Lowdelay, repeat | Unavailable | Neither analog channel matched the source. Both contained high-level broadband energy while the upstream host monitor matched exactly. |
+| Audio, closing | 76.712 ms | Passed source and host checks. |
+
+The three accepted arms each matched 23 of 23 source windows and had
+zero severe 5 ms or 20 ms energy flags. The accepted Audio controls
+were 15.283 ms apart. The first Restricted Lowdelay arm was 21.292 ms
+earlier than the middle control and 6.009 ms earlier than the closing
+control. A valid low-delay repeat was missing, so the test could not
+resolve a repeatable physical codec advantage in this component.
+[Earlier vDS component results](ALTERNATE-PATHS.md#vds-audio-component) · [Run provenance](index.json)
+
+On November 28, a separate FE24 diagnostic used Audio mode with compact
+byte 8 fixed at 32, a 400 µs send margin and 512-frame callbacks. It
+matched 335 windows over 84 seconds with zero detected Edge-only cuts.
+Its paired median and p90 were 9.25 and 11.00 ms, with a 4.24 ms swing.
+It missed the strict p90 target of less than 11 ms. This single run
+checks that mode against the target and leaves the size of any
+mode-related change in FE24 open. [Run provenance](index.json)
+
+### Check the codec lookahead locally
+
+The archived [lookahead probe](archive/analysis/vds-opus-lowdelay-component/lookahead.cpp)
+queries libopus with 48 kHz stereo, 160 kb/s CBR, complexity zero and
+10 ms framing. It needs a C++ compiler and the libopus development package.
+
+```sh
+opus_probe_dir=$(mktemp -d "$PWD/opus-lookahead.XXXXXX")
+c++ -O2 $(pkg-config --cflags opus) \
+  research/archive/analysis/vds-opus-lowdelay-component/lookahead.cpp \
+  -o "$opus_probe_dir/lookahead" $(pkg-config --libs opus)
+"$opus_probe_dir/lookahead"
+```
+
 ## How the quick screen filtered candidates
 
 The November 27 checkpoint counted 208 completed short arms across 121
