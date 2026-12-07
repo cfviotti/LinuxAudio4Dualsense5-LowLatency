@@ -23,14 +23,14 @@ from resample_stream import StereoResampler
 from score import continuity_screen
 from stimulus import ProbeSource
 from sender_state import packet_snapshot
-from wasapi_stream import WasapiStream
+from wasapi_stream import MAX_CAPTURE_SECONDS, WasapiStream
 from waveform import Matcher, normalize_options, probe, RATE, PERIOD, PRBS_ANALYSIS_FRAMES
 
 
 DEFAULT = {"probe": "program", "level_db": -30, "window_ms": 500, "duration_s": 60}
 CHOICES = {"probe": ("program", "soft", "reference", "pilot", "prbs"),
            "level_db": (-34, -30, -26, -22), "window_ms": (250, 500, 750),
-           "duration_s": (6, 30, 60, 180, 480)}
+           "duration_s": (6, 30, 60, 180, 480, 488)}
 OUTPUT = "DualSense Edge headphones (BT-LL)"
 CHART_LIMIT = 128 * 1024
 STANDALONE_ACTIVE = {"starting", "waiting", "measuring", "stopping"}
@@ -195,7 +195,8 @@ class Harness:
         self.lock = Lock()
         self.cancel = Event()
         self.worker = None
-        self.samples = deque(maxlen=3840)
+        # Keep up to the recorder's frame cap at the shortest (125 ms) hop.
+        self.samples = deque(maxlen=(MAX_CAPTURE_SECONDS + 1) * 8)
         self.continuity = None
         self.other_playback = None
         self.state = "idle"
@@ -566,5 +567,5 @@ class Harness:
                     with self.lock:
                         extend_sample(sample, start, matcher.window, qpc_at, source, current_echoes,
                                       matcher.linear_frames or PERIOD)
-        if expected_profile is not None and not self.cancel.is_set():
-            raise ValueError("The recorder ended before the confirmed sweep window completed.")
+        if not self.cancel.is_set():
+            raise ValueError("The recorder ended before the requested measurement completed.")

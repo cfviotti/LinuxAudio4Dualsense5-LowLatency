@@ -23,6 +23,11 @@ RECORD = struct.Struct('<IIQQQI')
 MAGIC = b'EWASAPI1'
 END = 0x80000000
 MAX_SOURCE = 128 * 1024
+MAX_CAPTURE_SECONDS = 500
+
+
+def valid_duration(seconds):
+    return type(seconds) is int and (seconds == 3 or 12 <= seconds <= MAX_CAPTURE_SECONDS)
 
 
 @dataclass(frozen=True)
@@ -53,14 +58,15 @@ def generated_source():
     if original.count(anchor) != 1:
         raise ValueError('Reviewed source entry point changed.')
     prefix = original[:original.index(anchor)]
-    return (prefix + STREAM_METHOD).encode('utf-8')
+    method = STREAM_METHOD.replace('@MAX_CAPTURE_SECONDS@', str(MAX_CAPTURE_SECONDS))
+    return (prefix + method).encode('utf-8')
 
 
 # Generated C# stays in the receiving PowerShell process only. A timer kills
 # that owned process on an unexpectedly blocked COM call or output pipe.
 STREAM_METHOD = r'''
     public static void StreamRecord(string endpointId, int seconds) {
-        if (String.IsNullOrWhiteSpace(endpointId) || (seconds != 3 && (seconds < 12 || seconds > 495)))
+        if (String.IsNullOrWhiteSpace(endpointId) || (seconds != 3 && (seconds < 12 || seconds > @MAX_CAPTURE_SECONDS@)))
             throw new ArgumentException("invalid bounded stream request");
         IEdgeMMDeviceEnumerator enumerator = null;
         IEdgeMMDevice device = null;
@@ -164,7 +170,7 @@ def encoded(script):
 def remote_script(friendly_name, seconds, token):
     if (not friendly_name or len(friendly_name) > 240 or
             any(ord(c) < 32 for c in friendly_name) or
-            not (seconds == 3 or 12 <= seconds <= 495) or not re.fullmatch('[0-9a-f]{24}', token)):
+            not valid_duration(seconds) or not re.fullmatch('[0-9a-f]{24}', token)):
         raise ValueError('Invalid bounded capture request.')
     name = base64.b64encode(friendly_name.encode('utf-8')).decode('ascii')
     return fr'''$ErrorActionPreference='Stop'
@@ -190,7 +196,7 @@ if (-not [EdgeWasapiCapture]::VerifyEndpoint($id)) {{ throw 'endpoint_identity_m
 
 def cleanup_script(script, seconds=20):
     """Stop only the exact unique encoded capture, confirming it is gone."""
-    if type(seconds) is not int or not (seconds == 3 or 12 <= seconds <= 495):
+    if not valid_duration(seconds):
         raise ValueError('Invalid recorder cleanup duration.')
     digest = hashlib.sha256(encoded(script).encode('ascii')).hexdigest()
     return fr'''$ErrorActionPreference='Stop'
@@ -257,8 +263,8 @@ def parse_record(raw, fmt, expected, max_frames):
 class WasapiStream:
     def __init__(self, ssh, friendly_name, seconds=20, cancel=None):
         self.ssh = ssh
-        if type(seconds) is not int or not (seconds == 3 or 12 <= seconds <= 495):
-            raise ValueError('Capture duration must be 3 seconds or 12–495 seconds.')
+        if not valid_duration(seconds):
+            raise ValueError(f'Capture duration must be 3 seconds or 12–{MAX_CAPTURE_SECONDS} seconds.')
         self.friendly_name = friendly_name
         self.seconds = seconds
         self.cancel = cancel if cancel is not None else threading.Event()

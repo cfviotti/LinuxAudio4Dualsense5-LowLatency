@@ -118,6 +118,15 @@ This scores only the windows labeled with observation 2. Coverage still
 uses the requested full capture duration, so a selected part of a longer
 run can have partial coverage. Without `--context`, replay includes all
 saved windows and reports the number of observed settings or scan states.
+For the 488-second qualification recording, set the score span explicitly.
+A settling allowance moves the start to the first fully timed window
+within that allowance. The result reports how many opening windows it excluded.
+
+```sh
+python3 -B research/methods/replay.py score exported-windows.json --duration 480 --settle 2
+```
+
+[Release qualification procedure](../docs/RELEASE-CHECKLIST.md#qualify-the-default-headphone-profile)
 
 **Sweeps → Save sweep data** exports all recorded arms, including those
 older than the 50 rows shown in the panel. Each arm records the requested

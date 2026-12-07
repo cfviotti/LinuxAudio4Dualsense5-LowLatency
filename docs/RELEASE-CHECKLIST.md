@@ -24,6 +24,10 @@ settings interface. The milestones below are part of the same release project.
 
 ## Verify when the hardware rig is available
 
+Follow the [candidate qualification procedure](#qualify-the-default-headphone-profile)
+for the playback result. The checks below also cover package integrity,
+recovery and tuning behavior.
+
 - Compare the package build to the archived exact reference and document
   differences in compiler, dependencies or binary. Confirm the default
   profile fully represents the measured sender settings.
@@ -175,11 +179,6 @@ settings interface. The milestones below are part of the same release project.
 - Run the portable byte-65 scalar replay from a fresh checkout and compare
   with the historical model result. Review the physical controls separately.
   [Replay and interpretation](../research/FEEDBACK.md#test-and-replay-the-rate-response)
-- Compare latency and continuity on a shared capture clock with the final
-  package's ordinary Bluetooth scan policy, using representative local and
-  streamed game transitions. Report both absolute readings and paired delay
-  with recorder and coverage details. Check upstream and optional modes
-  against the same reference before adding performance claims.
 - Verify optional page scan helper install and removal on the supported
   Deck account. Check physical readback when enabling, changing outputs,
   removing the jack, disconnecting, closing the service, and renewing a
@@ -196,22 +195,82 @@ settings interface. The milestones below are part of the same release project.
   startup and in a sweep. Confirm the microphone reports actual decoded
   frames when available and clears the level when fresh input stops.
 
+## Qualify the default headphone profile
+
+1. **Identify the running candidate.** Save the output of the archive
+   verifier and the extracted `BUILD.json` and `MANIFEST.json`. With
+   the headset plugged in and the regular player running, get the user
+   service's main PID and list its child processes. Identify the
+   `sender-bin` child and hash `/proc/<sender-pid>/exe` while it is
+   still running. Compare that digest with `bin/sender-bin` in the
+   verified manifest. Record the actual sender hash at the start and
+   end of each qualification run. A sender stream change starts a new
+   epoch. The following commands list child process IDs and names
+   without printing their device arguments. [Package verification](BUILD.md#verify-a-package-against-its-source)
+
+   ```sh
+   player_pid=$(systemctl --user show -p MainPID --value dualsense-edge-lowlatency.service)
+   ps -o pid=,comm= --ppid "$player_pid"
+   ```
+
+2. **Confirm the route and scan condition.** Use the built-in adapter,
+   the Edge headset jack and the sealed FE24 recipe. Check actual
+   sender readback for FE 24, report `0x34` and 512 callback frames.
+   Check Diagnostics and the saved capture context for ordinary page
+   scanning on, with the optional scan hold inactive. Record unknown
+   radio readback as unknown. The historical held-scan measurement
+   remains a separate result even if the sender hashes match.
+3. **Measure sustained playback.** Calibrate the stereo channel
+   map and keep the recorder, probe and gains fixed. In Harness choose
+   Program, −30 dBFS, 500 ms windows and 488 seconds. Save window data.
+   Score a fixed 480-second span with the command below. Allow
+   up to two seconds to reach the first fully timed
+   window. Report excluded startup windows and any startup clicks
+   separately. If the capture runs short, has a gap, switches sender
+   epoch or fails to confirm the scan state, report the actual evidence
+   and rerun the affected condition before claiming the endurance pass.
+   [Recorder and calibration](../research/RECORDER.md)
+4. **Check local and streamed gameplay separately.** With the same
+   probe and scoring settings, measure before, during and after one
+   representative local game and one Remote Play stream. Record the
+   game's frame request when observable, the Edge callback size, the
+   paired delay and coverage in each phase, and whether delay returned
+   after closing the game. Check controller input, normal UI and game
+   audio, and jack reconnect in actual use. Preserve the game's volume
+   and mute setting after the measurement. Record any audible issue
+   alongside the exact phase and route.
+
+From the source checkout or the extracted package:
+
+```sh
+python3 -B research/methods/replay.py score exported-windows.json --duration 480 --settle 2
+```
+
+Call the **sub-11 ms ordinary-scan endurance result** qualified only if
+this run has continuous verified waveform coverage for 480 seconds in
+one capture domain, Edge-minus-Deck p90 below 11 ms, and zero detected
+Edge-only clusters or unresolved event windows. Report waveform flags and
+listening observations in their own terms. Include absolute estimates
+when their clock basis is available, and report their uncertainty. The
+30-second historical ordinary-scan comparison established a timing
+estimate and detected an interruption. [Historical results](../research/HISTORY.md#4-qualification-and-its-limits)
+
 ## Publish
 
 Keep one verification record for the candidate you intend to publish.
 
 | Record | Evidence to retain |
 |---|---|
-| Source and package | Full Git commit, package SHA-256, extracted `MANIFEST.json` and `BUILD.json`, and the historical FE24 reference digest for comparison. |
+| Source and package | Full Git commit, package SHA-256, verifier receipt, extracted `MANIFEST.json` and `BUILD.json`, and the digest of the running sender matched to the manifest. Preserve the historical FE24 digest separately. |
 | Installation | Deck model and SteamOS version, regular user account, check/install/update/rollback/uninstall outcomes, and the visible SteamOS output before and after. Include the upstream handoff if exercised. |
-| Gameplay | Built-in Bluetooth, actual jack and profile state, game or stream and its observed PipeWire frames, and whether controller input and other Steam audio worked. |
+| Gameplay | Local game and streamed game separately, including their confirmed profiles, route, observed frames, recovery results, controller input and other Steam audio. |
 | Measurements | Recorder mode and period, probe and source hash, page scan state, precise interval, coverage, paired median and p90, and detected or unresolved events. Include individual jack estimates only when available, with their timing basis. |
 | Optional features | For each exercised feature, record the sender mode, observed output or input, restoration outcome and distinct limitations. Keep untested combinations identified. |
 
 Review the source and Git history for private data and third-party
 material. Stage the public branch against the upstream fork. Upload the
-verified archive and its checksum with the matching source tag. Compare
-the download checksum with the verification record and check the public
-README links. Link the verified download from the installation section
+verified archive and its checksum with the matching source tag. Verify
+that the final download matches the archive in the hardware receipt.
+Check the public README links. Link the verified download from the installation section
 once it is available. Keep historical results labeled with their original build
 and conditions when the release verification uses a different setup.

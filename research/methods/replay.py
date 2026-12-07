@@ -2,6 +2,7 @@
 
 from argparse import ArgumentParser
 import json
+from math import isfinite
 from pathlib import Path
 import wave
 
@@ -28,6 +29,10 @@ def main():
     score_command.add_argument("input", type=Path)
     score_command.add_argument("--context", type=int, metavar="ID",
                                help="select windows labeled with one observed capture context")
+    score_command.add_argument("--duration", type=int, metavar="SECONDS",
+                               help="score a fixed span of up to 480 seconds")
+    score_command.add_argument("--settle", type=float, default=0, metavar="SECONDS",
+                               help="allow this much time to reach the first fully timed window")
     match_command = actions.add_parser("match", help="match a 44.1 or 48 kHz stereo PCM WAV")
     match_command.add_argument("input", type=Path)
     match_command.add_argument("--start", type=int, default=0, metavar="SECONDS")
@@ -71,7 +76,12 @@ def main():
             rows = [row for row in rows if row.get("capture_context_id") == args.context]
             if not rows:
                 raise ValueError("No waveform windows were saved for that capture context.")
-        result = scored(rows, duration_s=data["duration_seconds"])
+        duration = data["duration_seconds"] if args.duration is None else args.duration
+        settle = args.settle if args.action == "score" else 0
+        if not isfinite(settle) or settle < 0:
+            raise ValueError("The settling allowance must be a finite, non-negative number.")
+        result = scored(rows, settle_s=settle, duration_s=duration)
+        result["export_duration_seconds"] = data["duration_seconds"]
         if context is not None:
             result["capture_context"] = context
         elif "capture_context" in data:

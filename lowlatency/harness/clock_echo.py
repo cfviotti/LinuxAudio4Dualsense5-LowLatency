@@ -9,6 +9,7 @@ import time
 
 
 from clock_alignment import Echo
+from wasapi_stream import MAX_CAPTURE_SECONDS
 
 
 SCRIPT = r"""
@@ -92,8 +93,8 @@ def script_for(count):
 
 def capture(ssh, seconds=None, *, on_echo=None, cancel=None, live=False):
     if live:
-        if type(seconds) is not int or not 3 <= seconds <= 495:
-            raise ValueError('Live clock series duration must be 3–495 seconds.')
+        if type(seconds) is not int or not 3 <= seconds <= MAX_CAPTURE_SECONDS:
+            raise ValueError(f'Live clock series duration must be 3–{MAX_CAPTURE_SECONDS} seconds.')
         count, interval, limit = seconds - 1, 1, seconds
         script = SCRIPT.replace('$i -lt 40', f'$i -lt {count}').replace('$number -ne $i', '$number -ne ($i % 256)')
     else:
