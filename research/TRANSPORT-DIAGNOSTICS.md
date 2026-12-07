@@ -125,3 +125,42 @@ live capture and diagnostic build also relied on the installed research
 harness and sender inputs and a pinned local compiler image. Replaying
 the physical measurements requires the original captures. The
 [index](index.json) pins the build and capture sources for provenance.
+
+## An alternate radio did not remove slow delay changes
+
+A November 26 comparison kept the installed FE29 sender recipe, Edge
+controller, dock and paired Line In rig. It used compact `0x34` reports,
+512-frame callbacks, low-delay Opus and a 400 µs send-phase margin.
+Classic page scan was active on the built-in radio with a 2,048-slot
+interval and 18-slot window. It was off on USB, even though that radio
+reported a 256-slot interval and 18-slot window.
+
+| Arm | Continuous verified audio | Edge minus Deck p90 | Continuity observation |
+|---|---:|---:|---|
+| Built-in Bluetooth, short control | 58.50 s | 12.38 ms | No detected cuts |
+| UGREEN USB, short comparison | 58.00 s | 12.12 ms | No detected interruptions or unresolved events |
+| UGREEN USB, fresh longer run | 178.00 s | 11.25 ms | No detected interruptions or unresolved events |
+
+The short-arm difference of 0.26 ms was smaller than prior variation
+between built-in starts. The scan policy and pairing slot differed, and
+the attempted return did not produce a matched built-in arm. The partial
+bracket and the longer USB run show playback on this adapter in the
+tested configuration. They do not show that the adapter is faster or
+more reliable under a matched policy.
+
+During 100 seconds of the longer USB run, the host observer accepted
+34,343 controller input reports and saw one receive gap of at least
+12 ms. An earlier built-in trace had receive gaps recurring at about
+1.28 seconds. These are host input observations, not counts of outgoing
+audio reports lost over the air. Slow analog delay changes remained
+visible on both radios. After subtracting a linear trend and smoothing
+with 12-window medians, the Edge p90–p10 span was 3.880 ms in a separate
+built-in FE29 recording and 3.863 ms in the longer USB recording. The
+wired spans were only 0.082 and 0.076 ms. This puts the slow change on the
+Edge branch in those captures without establishing which component
+caused it.
+
+These FE29 runs were not a Wi-Fi load test or an endurance qualification
+of the final FE24 sender on default SteamOS. Built-in Bluetooth remained
+the qualification target. [Historical aggregates](examples/fe29-alternate-radio.json)
+· [Separate FE24 Wi-Fi load check](FEEDBACK.md#negative-controls-that-narrowed-the-design)

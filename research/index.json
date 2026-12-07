@@ -892,6 +892,36 @@
       ]
     },
     {
+      "id": "fe29-alternate-radio-slow-delay",
+      "date": "2026-11-26",
+      "name": "FE29 alternate USB Bluetooth playback, receive gaps and slow paired delay",
+      "evidence_kind": "physical paired analog, passive host input observation and offline comparison",
+      "archive": "TRANSPORT-DIAGNOSTICS.md#an-alternate-radio-did-not-remove-slow-delay-changes",
+      "example": "examples/fe29-alternate-radio.json",
+      "provenance": [
+        {
+          "path": "notes/ugreen-edge-adapter-comparison-20261126.md",
+          "last_revision": "8ba1af89833bcda642f30308d391282bcd694e84",
+          "blob": "a76f1d6cb7eeab02565d82ad7d401eb328e26e84"
+        },
+        {
+          "path": "notes/fe29-scan-exposure-and-slow-delay-20261126.md",
+          "last_revision": "db42a319bc1c11bc62ecb5ee20e7a20ace21559f",
+          "blob": "a03eb1b381e8104dd31069db9d8c86b76807387f"
+        },
+        {
+          "path": "analysis/fe32-gameplay-profile/compare_radio_fe29.py",
+          "last_revision": "90290edca1c7346005245942a907fdba3a2c4835",
+          "blob": "6d2468761ca5cc74d060c69963c8c96e2f26769d"
+        },
+        {
+          "path": "analysis/fe32-gameplay-profile/compare_scan_and_delay.py",
+          "last_revision": "db42a319bc1c11bc62ecb5ee20e7a20ace21559f",
+          "blob": "0b3f8bab0e5826ea5897fbee07c9b4884b3882c3"
+        }
+      ]
+    },
+    {
       "id": "short-frame-padded-host",
       "date": "2026-11-26",
       "name": "Closed 512-to-480 and 256-to-240 test sender probe",

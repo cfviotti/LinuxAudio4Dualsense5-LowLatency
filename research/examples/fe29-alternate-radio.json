@@ -1,0 +1,45 @@
+{
+  "kind": "historical_aggregate",
+  "scope": "FE29 built-in and alternate USB Bluetooth observations. No matched scan-policy return, Wi-Fi load comparison, or final FE24 qualification.",
+  "date": "2026-11-26",
+  "fixed_settings": {
+    "fe": 29,
+    "compact_report": "0x34",
+    "callback_frames": 512,
+    "opus_low_delay": true,
+    "send_phase_margin_us": 400
+  },
+  "arms": [
+    {
+      "arm": "built_in_short",
+      "classic_page_scan_active": true,
+      "reported_scan_slots_interval_window": [2048, 18],
+      "continuous_verified_seconds": 58.50,
+      "edge_minus_deck_p90_ms": 12.38,
+      "detected_interruptions": 0
+    },
+    {
+      "arm": "usb_short",
+      "classic_page_scan_active": false,
+      "reported_scan_slots_interval_window": [256, 18],
+      "continuous_verified_seconds": 58.00,
+      "edge_minus_deck_p90_ms": 12.12,
+      "detected_interruptions": 0,
+      "unresolved_events": 0
+    },
+    {
+      "arm": "usb_longer_fresh_start",
+      "classic_page_scan_active": false,
+      "continuous_verified_seconds": 178.00,
+      "edge_minus_deck_p90_ms": 11.25,
+      "detected_interruptions": 0,
+      "unresolved_events": 0,
+      "input_observer": {"seconds": 100, "valid_reports": 34343, "gaps_at_least_12ms": 1}
+    }
+  ],
+  "slow_detrended_delay_span": {
+    "metric": "p90 minus p10 of 12-window medians after removing one linear trend per branch",
+    "separate_built_in_fe29_recording_ms": {"edge": 3.880, "wired": 0.082},
+    "longer_usb_recording_ms": {"edge": 3.863, "wired": 0.076}
+  }
+}
