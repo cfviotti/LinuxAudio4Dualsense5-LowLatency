@@ -63,6 +63,42 @@
       ]
     },
     {
+      "id": "neo-experimental-linuxaudio-neo",
+      "date": "2026-11-11",
+      "name": "Neo FE48 and experimental LinuxAudio FE32 three-arm comparison",
+      "evidence_kind": "paired analog and offline waveform analysis",
+      "archive": "ALTERNATE-PATHS.md#experimental-linuxaudio-between-two-neo-controls",
+      "active_seconds_per_arm": 12,
+      "edge_minus_deck_medians_ms": [46.508, 30.964, 45.510],
+      "linuxaudio_overlapping_5ms_candidates": {
+        "recovered_at_another_lag": 71,
+        "low_energy_near_bounded_arrival": 23,
+        "unresolved": 59
+      },
+      "provenance": [
+        {
+          "path": "notes/backend-matched-real-bracket-20261111.md",
+          "last_revision": "f8ff49f76fe2fbbc65e74684bbcd3329c2de188f",
+          "blob": "93e6cf622d976cfcadf99ff8e11ae91464b296c0"
+        },
+        {
+          "path": "notes/backend-matched-linuxaudio-targeted-20261111.md",
+          "last_revision": "12826abb2a56bd3d14bb2dbe01f6683343895c7b",
+          "blob": "7b20dae2d6421c0ef1726e4ffa4607178035368f"
+        },
+        {
+          "path": "analysis/backend-matched-b/review.py",
+          "last_revision": "59148a929300b84bdc104f05db26fb375b532f5a",
+          "blob": "5b5ed2c544a325887c7459b024f6f9b27be6c660"
+        },
+        {
+          "path": "analysis/backend-matched-targeted/review.py",
+          "last_revision": "12826abb2a56bd3d14bb2dbe01f6683343895c7b",
+          "blob": "1178e5b6327b894580564e10debad98e297c0a2e"
+        }
+      ]
+    },
+    {
       "id": "neo-stock-neo",
       "date": "2026-11-12",
       "name": "Neo and PID-only upstream LinuxAudio",

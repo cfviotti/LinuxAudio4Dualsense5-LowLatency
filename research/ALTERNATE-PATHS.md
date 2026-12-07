@@ -89,6 +89,30 @@ selected the fallback itself. This tested output recreation. Its lookup
 still relied on the sink name, and persistent listing errors could delay
 recovery indefinitely.
 
+## Experimental LinuxAudio between two Neo controls
+
+On November 11, three captures played the same known waveform through
+the Edge and Deck jacks, with 12 active seconds in each arm. The Neo
+controls used FE48 and requested a 10 ms host buffer. The middle arm
+used the experimental LinuxAudio FE32 service. The sender settings and
+requested headphone volumes differed.
+
+| Arm | Edge minus Deck median | 5th–95th percentile | Matched windows | Edge relative to Deck RMS |
+|---|---:|---:|---:|---:|
+| Neo, opening | 46.508 ms | 46.465–46.684 ms | 23/23 | +0.67 dB |
+| Experimental LinuxAudio | 30.964 ms | 24.132–38.776 ms | 22/23 | −4.34 dB |
+| Neo, closing | 45.510 ms | 45.059–46.227 ms | 23/23 | +0.67 dB |
+
+The FE32 recording had shifts of −6.76 ms and +14.54 ms between
+adjacent matches. The short energy screen flagged 153 overlapping 5 ms
+slices. A follow-up recovered 71 source fragments at a different lag,
+found 23 slices still low within their bounded arrival intervals, and
+left 59 unresolved. Timing shifts can move a fragment outside the
+detector's predicted arrival, and lower output reduces the margin
+above noise. The bracket measured analog output and the recorder's
+packet timeline. The cause of the timing shifts remains unresolved.
+[Run provenance](index.json)
+
 ## Upstream with a single control-byte change
 
 ### A running sender with a quiet jack
