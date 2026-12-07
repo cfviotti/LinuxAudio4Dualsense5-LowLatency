@@ -300,6 +300,26 @@
       ]
     },
     {
+      "id": "line-in-idle-noise-control-matrix",
+      "date": "2026-11-10",
+      "name": "Line In reference noise while idle, muted, at a different capture rate, and suspended",
+      "evidence_kind": "physical quiet electrical capture controls",
+      "archive": "RIG-CALIBRATION.md#interference-persisted-without-playback",
+      "example": "examples/line-in-quiet-control-matrix.json",
+      "provenance": [
+        {
+          "path": "notes/windows-b-deck-channel-noise-review-20261110.md",
+          "last_revision": "c7bfcced14b024fa6b5ec19d9d55a5d4c1915fdf",
+          "blob": "b01da6fd67d0465f11145b231fed0047962c6096"
+        },
+        {
+          "path": "notes/windows-raw-capture-chain-control-20261110.md",
+          "last_revision": "3e5454dc5ec3e8892266e812c66275dd211e2e40",
+          "blob": "37276f84d22ba0252a446fdca9e49a114f9f1dce"
+        }
+      ]
+    },
+    {
       "id": "line-in-charger-noise",
       "date": "2026-11-10",
       "name": "Charger noise and Deck branch noise device control",

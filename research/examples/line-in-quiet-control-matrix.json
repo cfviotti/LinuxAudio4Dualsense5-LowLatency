@@ -1,0 +1,12 @@
+{
+  "kind": "historical_aggregate",
+  "scope": "Four quiet electrical Line In controls before the physical charger comparison. Not a playback or waveform replay dataset.",
+  "date": "2026-11-10",
+  "windows_channel_map": {"left": "edge_jack", "right": "deck_reference_jack"},
+  "controls": [
+    {"condition": "idle_neo_stopped", "left_rms_dbfs": -65.59, "right_rms_dbfs": -43.03, "left_right_correlation": -0.970},
+    {"condition": "deck_sink_muted", "left_rms_dbfs": -67.95, "right_rms_dbfs": -45.48, "left_right_correlation": -0.948},
+    {"condition": "directshow_alternate_rate", "capture_rate_hz": 44100, "left_rms_dbfs": -67.21, "right_rms_dbfs": -44.68, "left_right_correlation": -0.961},
+    {"condition": "deck_sink_suspended", "capture_rate_hz": 48000, "left_rms_dbfs": -65.30, "right_rms_dbfs": -42.73, "left_right_correlation": -0.972}
+  ]
+}

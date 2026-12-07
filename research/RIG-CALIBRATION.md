@@ -20,6 +20,34 @@ accepted 50 correlated half-second windows. The spread belongs in the
 result. These were relative electrical measurements using one ADC clock.
 They do not split the Deck and Edge processing paths into individual delays.
 
+## Interference persisted without playback
+
+The noisy Deck reference was already present in the quiet guards of
+three rejected Neo captures. An electrical Line In control then checked
+the same wiring with no intended playback. Windows left carried the
+Edge branch and right carried the Deck reference.
+
+| Quiet control | Windows left RMS | Windows right RMS | Left/right correlation |
+|---|---:|---:|---:|
+| Idle, Neo stopped | −65.59 dBFS | −43.03 dBFS | −0.970 |
+| Deck headphone output digitally muted | −67.95 dBFS | −45.48 dBFS | −0.948 |
+| DirectShow capture requested at 44.1 kHz | −67.21 dBFS | −44.68 dBFS | −0.961 |
+| Deck headphone sink suspended, capture at 48 kHz | −65.30 dBFS | −42.73 dBFS | −0.972 |
+
+The reference was much louder than the other branch, and the two quiet
+waveforms rose and fell in opposite directions. The interference did
+not require an active Neo stream, and changing the requested capture rate
+did not remove it. Digital mute or suspension does not electrically isolate
+the jack. These results do not identify an electrical source or rule
+out Windows processing. They also explain why matching the total levels
+of the noisy recordings would have been misleading. The excess in the
+reference channel was already there before the probe played.
+
+The separate physical power controls below showed that removing the
+Deck charger could restore a quiet floor. Neither series establishes a
+specific ground-loop mechanism or a defect audible in the headset.
+[Quiet control aggregates](examples/line-in-quiet-control-matrix.json)
+
 ## Charger connection and inline device
 
 The November 10 silent captures kept the Edge powered and both audio
