@@ -423,6 +423,9 @@ const traceSeries = [
   ["deck_ms", "#88cbfa"], ["edge_ms", "#f4ac7e"], ["delay_ms", "#c4f477"],
 ];
 let captureSnapshot;
+let captureStateAvailable = false;
+let captureActionPending = false;
+let captureChange = 0;
 let sweepPreview;
 let latestSweep;
 let earlierSweep;
@@ -641,18 +644,33 @@ function continuityLabel(screen) {
     + (screen.unresolved_windows ? " · " + screen.unresolved_windows + " unresolved windows" : "");
 }
 
-function drawSweepCapture(state, reading) {
-  const active = state?.sweep_owned && isActive(state.state);
+function captureReading(state) {
+  const latest = state.samples.at(-1);
+  if (!latest) return "";
+  const time = " at " + latest.t_s.toFixed(2) + " s";
+  return Number.isFinite(latest.delay_ms) ? "Edge minus Deck " + latest.delay_ms.toFixed(2) + " ms" + time
+    : (windowReason(state.latest_window?.reason) || "No paired reading") + time;
+}
+
+function drawSweepCapture(state) {
+  const arm = state?.sweep_arm;
+  const matches = state?.sweep_owned && latestSweep?.active && arm?.run === latestSweep.run
+    && arm.number === latestSweep.index;
+  const active = matches && isActive(state.state);
   const status = el("sweep-capture-status");
   let message = "Could not read the sweep capture status.";
   if (state) {
-    if (!state.sweep_owned) message = "No sweep capture is running.";
-    else if (active || state.state === "error") message = state.message;
-    else message = "Waiting for the next sweep capture.";
+    if (latestSweep?.stopping) message = "Stopping the sweep and restoring the saved profile.";
+    else if (active || matches && state.state === "error") message = "Arm " + arm.number + " · " + state.message;
+    else if (latestSweep?.active || state.sweep_owned) message = "Waiting for the current sweep arm.";
+    else message = "No sweep capture is running.";
   }
   if (status.textContent !== message) status.textContent = message;
-  el("sweep-capture-readout").hidden = !active || !state.samples.length;
-  el("sweep-capture-reading").textContent = reading ?? "";
+  const readout = el("sweep-capture-readout");
+  const wasHidden = readout.hidden;
+  readout.hidden = !active || !state.samples.length;
+  el("sweep-capture-reading").textContent = readout.hidden ? "" : captureReading(state);
+  return wasHidden && !readout.hidden;
 }
 
 let recorderSaved;
@@ -733,6 +751,7 @@ function setupRecorderForm() {
 
 function drawCapture(state) {
   captureSnapshot = state;
+  captureStateAvailable = true;
   const running = isActive(state.state);
   drawRecorder(state.recorder, running || !!state.sweep_owned);
   el("capture-status").textContent = state.available || running || state.external || state.sweep_owned
@@ -742,11 +761,13 @@ function drawCapture(state) {
   }
   el("capture-sweep-link").hidden = !state.sweep_owned;
   el("capture-route").textContent = state.external ? "Standalone recorder · Read-only"
-    : state.route ? state.route + " headphone output" : "Waiting for a measurement";
-  el("start-capture").disabled = !state.available || running || !!state.sweep_owned || recorderSaving;
+    : state.route ? state.route + " headphone output" + (state.sweep_arm ? " · Sweep arm " + state.sweep_arm.number : "")
+      : "Waiting for a measurement";
+  el("start-capture").disabled = captureActionPending || !state.available || running || !!state.sweep_owned || recorderSaving;
   drawSweepStart(state);
-  el("stop-capture").disabled = !running || state.state === "stopping" || !!state.external || !!state.sweep_owned;
-  el("export-capture").disabled = state.summary.windows === 0 || running || !!state.external || !!state.sweep_owned;
+  el("stop-capture").disabled = captureActionPending || !running || state.state === "stopping" || !!state.external || !!state.sweep_owned;
+  el("export-capture").disabled = captureActionPending || !state.id || state.summary.windows === 0
+    || running || !!state.external || !!state.sweep_owned;
   for (const control of el("capture-fields").querySelectorAll("select")) control.disabled = running || !!state.sweep_owned;
   el("capture-duration_s").disabled ||= el("capture-probe").value === options.harness.one_pass.probe;
   const format = (stats) => stats
@@ -795,16 +816,13 @@ function drawCapture(state) {
         ? "±" + scalar(timed.uncertainty_ms, " ms") + " at " + scalar(timed.t_s, " s") : "Unavailable",
     });
   }
-  const time = latest ? " at " + latest.t_s.toFixed(2) + " s" : "";
-  const reading = !latest ? null : Number.isFinite(latest.delay_ms)
-    ? "Edge minus Deck " + latest.delay_ms.toFixed(2) + " ms" + time
-    : (windowReason(latestWindow?.reason) || "No paired reading") + time;
+  const reading = captureReading(state);
   const chartStatus = el("capture-status").textContent;
   el("tuning-capture-status").textContent = reading
     ? chartStatus + " · " + (running ? "Latest window · " : "Last window · ") + reading : chartStatus;
   el("tuning-latency-plot").hidden = !latest;
   el("tuning-latency-legend").hidden = !latest;
-  drawSweepCapture(state, reading);
+  drawSweepCapture(state);
   renderPlot();
 }
 
@@ -859,30 +877,39 @@ function setupCapture() {
   });
   syncProbe();
   const result = el("capture-action-result");
-  captureForm.addEventListener("submit", async (event) => {
+  async function changeCapture(action, payload, button) {
+    if (captureActionPending || button.disabled) return;
+    captureActionPending = true;
+    captureChange++;
+    button.disabled = true;
+    result.textContent = "";
+    let updated;
+    try {
+      updated = await post("/api/harness/" + action, payload);
+    } catch (error) {
+      result.textContent = error.message;
+    } finally {
+      captureActionPending = false;
+      if (updated) drawCapture(updated);
+      else if (captureStateAvailable && captureSnapshot) drawCapture(captureSnapshot);
+    }
+  }
+  captureForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    el("start-capture").disabled = true;
-    result.textContent = "";
-    try {
-      drawCapture(await post("/api/harness/start", captureOptions()));
-    } catch (error) {
-      result.textContent = error.message;
-      if (captureSnapshot) drawCapture(captureSnapshot);
-    }
+    changeCapture("start", captureOptions(), el("start-capture"));
   });
-  el("stop-capture").addEventListener("click", async () => {
-    result.textContent = "";
-    try {
-      drawCapture(await post("/api/harness/stop", {}));
-    } catch (error) {
-      result.textContent = error.message;
-    }
+  el("stop-capture").addEventListener("click", () => {
+    const recording = captureSnapshot?.id;
+    if (recording) changeCapture("stop", { recording }, el("stop-capture"));
   });
   el("export-capture").addEventListener("click", async () => {
     const result = el("capture-export-result");
+    const recording = captureSnapshot?.id;
+    if (!recording || el("export-capture").disabled) return;
     try {
-      const data = await request("/api/harness/windows");
-      saveJson("edge-capture-" + data.recording + ".json", data);
+      const data = await request("/api/harness/windows?recording=" + encodeURIComponent(recording));
+      if (data.recording !== recording) throw new Error("The measurement changed. Review the current chart.");
+      saveJson("edge-capture-" + recording + ".json", data);
       result.textContent = "Window data downloaded. The file contains measurement metadata.";
     } catch (error) {
       result.textContent = error.message;
@@ -892,13 +919,16 @@ function setupCapture() {
   window.addEventListener("resize", renderPlot);
   window.addEventListener("hashchange", renderPlot);
   async function pollCapture() {
+    const change = captureChange;
+    const revision = recorderChange;
     try {
-      if (!document.hidden && ["harness", "tuning", "sweeps"].some((id) => !el(id).hidden)) {
-        const revision = recorderChange;
+      if (!captureActionPending && !document.hidden && ["harness", "tuning", "sweeps"].some((id) => !el(id).hidden)) {
         const capture = await request("/api/harness");
-        if (revision === recorderChange) drawCapture(capture);
+        if (change === captureChange && revision === recorderChange) drawCapture(capture);
       }
     } catch {
+      if (change !== captureChange || revision !== recorderChange) return;
+      captureStateAvailable = false;
       const retained = !!captureSnapshot?.samples.length;
       const message = "Could not read the measurement status."
         + (retained ? " The chart retains earlier readings." : "");
@@ -937,6 +967,7 @@ function drawSweep(sweep) {
     sweepPageError = undefined;
   }
   latestSweep = sweep;
+  if (drawSweepCapture(captureStateAvailable ? captureSnapshot : undefined)) renderPlot();
   el("sweep-base").textContent = "Base for a new sweep · " + label(sweepBase());
   for (const control of el("sweep-axes").querySelectorAll("input, select, button")) control.disabled = sweep.active;
   el("add-sweep-axis").disabled = sweep.active;
@@ -945,7 +976,7 @@ function drawSweep(sweep) {
   el("sweep-switch").disabled = sweep.active;
   el("preview-sweep").disabled = sweep.active || sweepActionPending;
   drawSweepStart();
-  el("stop-sweep").disabled = !sweep.active || sweepActionPending;
+  el("stop-sweep").disabled = !sweep.active || sweep.stopping || sweepActionPending;
   el("sweep-recorder-busy").hidden = !snapshot.external_capture;
   if (sweep.run && (sweep.active || !sweepPreview)) el("sweep-status").textContent = sweep.message;
   drawSweepPage();
@@ -1384,7 +1415,8 @@ function setupSweeps() {
     await sweepAction("/api/sweep/start", sweepPreview);
   });
   el("stop-sweep").addEventListener("click", async () => {
-    await sweepAction("/api/sweep/stop", {});
+    const run = latestSweep?.run;
+    if (run && !el("stop-sweep").disabled) await sweepAction("/api/sweep/stop", { run });
   });
   el("sweep-earlier").addEventListener("click", () => {
     const page = sweepResultPage();

@@ -165,6 +165,11 @@ recovery and tuning behavior.
   older state response and edit a draft during Apply to check that newer
   state and newer draft edits survive. Check that old sender telemetry is
   cleared as the service hands over to the new stream.
+- In a second tab, replace a capture or sweep while the first tab still
+  displays it. Check that the first tab cannot stop or export the new
+  recording using the old ID. Delay an old Harness poll across Start and
+  Stop, and a live capture poll across two sweep arms. Verify the
+  Sweeps chart appears only for the reported run and arm.
 - Restart the service with two tabs open, one with a dirty draft and one
   with a clean editor. Verify that matching numeric revisions across service
   sessions still require a draft review, and that clean tabs update their

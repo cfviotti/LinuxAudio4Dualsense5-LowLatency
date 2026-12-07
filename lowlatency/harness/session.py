@@ -262,6 +262,7 @@ class Harness:
         self.settings = DEFAULT.copy()
         self.route = None
         self.recording_id = None
+        self.sweep_arm = None
         self.first_context = None
         self.last_observation = None
         self.context = deque(maxlen=128)
@@ -309,7 +310,7 @@ class Harness:
             os.close(reservation)
             self.sweep_fd = None
 
-    def start(self, options, *, scan_readback, expected_profile=None, reservation=None, endpoint=None):
+    def start(self, options, *, scan_readback, expected_profile=None, reservation=None, endpoint=None, sweep_arm=None):
         settings = capture_settings(options)
         if endpoint is None:
             endpoint = recorder()
@@ -326,6 +327,7 @@ class Harness:
             self.context.clear()
             self.route = None
             self.recording_id = secrets.token_hex(8)
+            self.sweep_arm = sweep_arm
             self.first_context = None
             self.last_observation = None
             self.input_rate = None
@@ -345,9 +347,11 @@ class Harness:
                 self.message = "Could not start the recorder worker."
                 raise
 
-    def stop(self):
+    def stop(self, *, recording=None):
         with self.lock:
-            if self.worker and self.worker.is_alive():
+            if recording is not None and recording != self.recording_id:
+                raise RecorderBusy("The measurement changed. Review the current chart before stopping it.")
+            if self.state in STANDALONE_ACTIVE and self.worker and self.worker.is_alive():
                 self.cancel.set()
                 self.state = "stopping"
                 self.message = "Stopping the probe and Windows recorder"
@@ -375,6 +379,7 @@ class Harness:
             snapshot = [row.copy() for row in self.samples]
             state, message, route, settings = self.state, self.message, self.route, self.settings
             recording_id = self.recording_id
+            sweep_arm = self.sweep_arm
             continuity = self.continuity
             other_playback = self.other_playback
             context = {"first": self.first_context, "latest": self.context[-1] if self.context else None}
@@ -396,6 +401,7 @@ class Harness:
         return {"state": state, "message": message, "available": setup["settings"] is not None,
                 "recorder": setup, "route": route,
                 "settings": settings, "summary": summary, "samples": chart_rows, "id": recording_id,
+                "sweep_arm": sweep_arm,
                 "other_playback": other_playback,
                 "latest_window": latest,
                 "sender_at_start": context["first"]["sender"] if context["first"] else None,
@@ -424,8 +430,12 @@ class Harness:
                 "available": local["available"], "recorder": local["recorder"], "external": True,
                 "summary": summary | {"windows": len(rows)}, "samples": rows, "context": {}}
 
-    def window_metadata(self):
+    def window_metadata(self, *, recording=None):
         with self.lock:
+            if self.sweep_fd is not None:
+                raise RecorderBusy("Use the Sweeps page to save the comparison data.")
+            if recording is not None and recording != self.recording_id:
+                raise RecorderBusy("The measurement changed. Review the current chart before saving window data.")
             if not self.samples:
                 return None
             context = list(self.context)
@@ -433,6 +443,7 @@ class Harness:
             if truncated:
                 context.insert(0, self.first_context)
             return {"recording": self.recording_id, "route": self.route, "state": self.state,
+                    "sweep_arm": self.sweep_arm,
                     "capture_settings": self.settings.copy(), **self._capture_format(),
                     "sender_at_start": self.first_context["sender"] if self.first_context else None,
                     "last_sender_observation": self.last_observation,
@@ -442,7 +453,8 @@ class Harness:
 
     def _set_state(self, state, message):
         with self.lock:
-            self.state, self.message = state, message
+            if self.state != "stopping" or state not in STANDALONE_ACTIVE:
+                self.state, self.message = state, message
 
     def _observe_context(self, sender, scan, elapsed_s, input_boundary):
         with self.lock:
@@ -635,8 +647,9 @@ class Harness:
                                           for row in sample.get("gap_comparison", {}).get("edge_events", ()))
                 with self.lock:
                     self.samples.append(sample)
-                    self.state = "measuring" if sample["delay_ms"] is not None else "waiting"
-                    self.message = message
+                    if self.state != "stopping":
+                        self.state = "measuring" if sample["delay_ms"] is not None else "waiting"
+                        self.message = message
                 if sample["delay_ms"] is not None:
                     pending.append((sample, first, now))
                 del waiting[:matcher.hop * 4]

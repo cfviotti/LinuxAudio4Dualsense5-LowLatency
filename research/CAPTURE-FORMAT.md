@@ -96,6 +96,13 @@ reports actual coverage. Window exports and examples contain derived
 measurements. Keep raw audio and native packet traces separately if
 you need to reanalyze the signal itself.
 
+The panel binds window downloads and Stop requests to the recording
+displayed on the chart. For API use, read `id` from `GET /api/harness`,
+then request `GET /api/harness/windows?recording=<id>` or send
+`{"recording":"<id>"}` to `POST /api/harness/stop`. If another capture has
+replaced it, the service responds with `409`. Omitting the ID targets
+the current panel capture. Standalone captures have their own controls.
+
 Bluetooth captures include `capture_context` observations with the sender's
 reported settings, frame size, stream and re-prime generation, plus the
 onboard adapter's observed Classic page scan state and the panel's scan
@@ -163,6 +170,11 @@ scan state, capture format or probe differs from the reference, the JSON
 retains observed timing under `observed_summary`. The comparison table
 leaves timing blank for that arm. When unavailable throughout, page scan
 remains explicitly unverified for the comparison.
+
+`sweep_arm` identifies the run and arm that produced a capture. Sweeps
+shows the live chart once its capture matches the current run and arm.
+Between arms, the panel can retain the previous data in Harness while
+the next recipe starts.
 
 For Program and Reference, a finished arm includes `continuity` in its
 summary. `assessed_seconds` is the union of windows with an accepted pair

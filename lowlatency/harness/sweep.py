@@ -15,7 +15,7 @@ import threading
 import time
 
 from sender_state import atomic_write
-from session import capture_settings, recorder
+from session import RecorderBusy, capture_settings, recorder
 from settings import FIELDS, SCHEMA, editable, validate
 
 
@@ -297,9 +297,13 @@ class Sweep:
                 self.run_status = "error"
                 raise
 
-    def stop(self):
-        self.cancel.set()
-        self.harness.stop()
+    def stop(self, *, run=None):
+        with self.lock:
+            if run is not None and run != self.run:
+                raise RecorderBusy("The sweep changed. Review the current run before stopping it.")
+            if self.worker and self.worker.is_alive():
+                self.cancel.set()
+                self.harness.stop()
 
     def close(self):
         if self.active():
@@ -311,8 +315,11 @@ class Sweep:
             return self._current_page()
 
     def _current_page(self, before=None):
-        return {"active": bool(self.worker and self.worker.is_alive()), "status": self.run_status,
-                "message": self.message, "index": self.index, "total": self.total, "design": self.design,
+        active = bool(self.worker and self.worker.is_alive())
+        stopping = active and self.cancel.is_set()
+        return {"active": active, "stopping": stopping, "status": self.run_status,
+                "message": "Stopping the sweep and restoring the saved profile." if stopping else self.message,
+                "index": self.index, "total": self.total, "design": self.design,
                 "capture_settings": self.capture_settings, "restart_each": self.restart_each,
                 "profile_schema": self.profile_schema,
                 **result_page(self.run, self.rows, before)}
@@ -348,19 +355,19 @@ class Sweep:
             self.cancel.wait(.2)
         return False
 
-    def _measure(self, profile, options, reservation, restart_each, endpoint):
+    def _measure(self, profile, options, reservation, restart_each, endpoint, arm):
         generation = self.settings.set_trial(profile, restart=restart_each)
         if not self._ready(profile, generation):
             return {"state": "not_ready", "message": "The sender did not expose this profile's headphone output."}
         if self.cancel.is_set():
             return {"state": "cancelled"}
         self.harness.start(options, scan_readback=self.radio.capture_readback, expected_profile=profile,
-                           reservation=reservation, endpoint=endpoint)
+                           reservation=reservation, endpoint=endpoint, sweep_arm=arm)
         while not self.harness.wait(.2):
             if self.cancel.is_set():
                 self.harness.stop()
         result = self.harness.status()
-        receipt = {key: result[key] for key in ("id", "state", "message", "route", "sender_at_start",
+        receipt = {key: result[key] for key in ("id", "sweep_arm", "state", "message", "route", "sender_at_start",
                                                 "last_sender_observation", "capture_format",
                                                 "context", "other_playback")}
         if self.cancel.is_set():
@@ -387,7 +394,8 @@ class Sweep:
                     self.index = index
                     self.message = f"Measuring profile {index} of {len(profiles)}"
                 try:
-                    result = self._measure(profile, options, reservation, restart_each, endpoint)
+                    result = self._measure(profile, options, reservation, restart_each, endpoint,
+                                           {"run": self.run, "number": index})
                 except (OSError, ValueError) as error:
                     result = {"state": "error", "message": str(error)}
                 if result.get("summary", {}).get("delay_ms"):

@@ -21,6 +21,17 @@ PORT = 43131
 HOST = f"127.0.0.1:{PORT}"
 ORIGIN = "http://" + HOST
 PACKETS = re.compile(r"/api/packets(?:\?after=([0-9]{1,12}))?\Z")
+RECORDING_ID = re.compile(r"[0-9a-f]{16}")
+WINDOWS = re.compile(rf"/api/harness/windows(?:\?recording=({RECORDING_ID.pattern}))?\Z")
+
+
+def stop_id(payload, key, pattern):
+    if payload == {}:
+        return None
+    if (not isinstance(payload, dict) or payload.keys() != {key}
+            or not isinstance(payload[key], str) or not pattern.fullmatch(payload[key])):
+        raise ValueError(f"Use an empty object or include the active {key} ID.")
+    return payload[key]
 
 
 def serve(config, playback, harness, sweep, radio, trace, ready):
@@ -83,18 +94,22 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                                      "token": token, "service_id": service_id})
             elif self.path == "/api/harness":
                 self.send_json(200, harness.panel_status())
-            elif self.path == "/api/harness/windows":
+            elif matches := WINDOWS.fullmatch(self.path):
                 chart = harness.panel_status()
                 if chart.get("external"):
                     self.send_json(409, {"error": "The standalone recorder retains its own window data."})
                 elif chart.get("sweep_owned"):
                     self.send_json(409, {"error": "Use the Sweeps page to save the comparison data."})
                 else:
-                    metadata = harness.window_metadata()
-                    if metadata is None:
-                        self.send_json(404, {"error": "No captured windows are available."})
+                    try:
+                        metadata = harness.window_metadata(recording=matches[1])
+                    except RecorderBusy as error:
+                        self.send_json(409, {"error": str(error)})
                     else:
-                        self.send_json(200, metadata)
+                        if metadata is None:
+                            self.send_json(404, {"error": "No captured windows are available."})
+                        else:
+                            self.send_json(200, metadata)
             elif self.path == "/api/sweep":
                 self.send_json(200, sweep.status())
             elif matches := sweep_history.fullmatch(self.path):
@@ -171,8 +186,6 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
             path = self.path
             if path in ("/api/presets/save", "/api/presets/remove"):
                 return 200, library.change(path.rsplit("/", 1)[-1], payload)
-            if path.endswith("/stop") and payload != {}:
-                raise ValueError("The stop action takes an empty object.")
             if path == "/api/packets/mark":
                 if payload != {}:
                     raise ValueError("The marker action takes an empty object.")
@@ -181,8 +194,7 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                 sweep.start(payload)
                 return 202, sweep.status()
             if path == "/api/sweep/stop":
-                if sweep.active():
-                    sweep.stop()
+                sweep.stop(run=stop_id(payload, "run", RUN_ID))
                 return 202, sweep.status()
             if path == "/api/radio/classic-scan":
                 if not isinstance(payload, dict) or payload.keys() != {"enabled"} or type(payload["enabled"]) is not bool:
@@ -230,7 +242,7 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
             if path == "/api/harness/stop":
                 if harness.external_capture_active():
                     raise RecorderBusy("The standalone recorder controls its own playback.")
-                harness.stop()
+                harness.stop(recording=stop_id(payload, "recording", RECORDING_ID))
                 return 202, harness.status()
             if not isinstance(payload, dict) or payload.keys() != {"settings", "revision"}:
                 raise ValueError("Include the settings and current revision.")
