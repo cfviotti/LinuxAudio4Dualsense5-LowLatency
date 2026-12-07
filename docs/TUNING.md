@@ -79,6 +79,14 @@ steps back through the selected run, and **Latest arms** returns to its
 newest 50 arms. Select **Follow current sweep** to return to the live results.
 **Save sweep data** exports the selected saved receipt, including retained
 arms from an interrupted run. **Older saved runs** pages through the list.
+
+The reference result stays visible while you page through the selected
+run. Select an arm number or **Inspect reference** to see its full
+requested recipe and capture details. **Copy to tuning draft** checks
+the recorded recipe against the installed controls before opening it in
+Tuning. Use **Apply changes** to activate it. Earlier receipts without a
+recorded profile version are available for inspection.
+
 For Program and Reference, the results show Edge-only interruption
 candidates alongside the delay and the number of seconds the waveform
 screen could assess. The detector merges adjacent observations of a

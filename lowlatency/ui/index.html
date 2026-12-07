@@ -266,7 +266,12 @@
           <p id="saved-sweep-list-status" class="muted" role="status"></p>
           <p id="sweep-run" class="muted">Waiting for a sweep</p>
           <p id="saved-sweep-status" class="muted" hidden></p>
-          <div class="actions">
+          <div id="sweep-reference" class="tuning-capture" hidden>
+            <h3>Reference · Arm 1</h3>
+            <dl id="sweep-reference-summary" class="readback compact-readback"></dl>
+            <button id="inspect-sweep-reference" type="button" class="secondary">Inspect reference</button>
+          </div>
+          <div class="actions profile-files">
             <button id="sweep-earlier" type="button" class="secondary" disabled>Earlier results</button>
             <button id="sweep-latest" type="button" class="secondary" disabled>Latest arms</button>
             <button id="export-sweep" type="button" class="secondary" disabled>Save sweep data</button>
@@ -274,10 +279,25 @@
           <p id="sweep-page-status" class="muted" role="status"></p>
           <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable sweep results">
             <table>
-              <caption>Newest arms first. Jack delays show median / p90. Edge-only candidates come from the waveform screen.</caption>
+              <caption>Newest arms first. Select an arm to inspect its recipe. Jack delays show median / p90. Edge-only candidates come from the waveform screen.</caption>
               <thead><tr><th scope="col">Arm</th><th scope="col">Settings changed</th><th scope="col">Deck jack</th><th scope="col">Edge jack</th><th scope="col">Edge − Deck</th><th scope="col">Matched</th><th scope="col">Edge-only candidates</th><th scope="col">Page scan</th><th scope="col">Status</th></tr></thead>
               <tbody id="sweep-results"></tbody>
             </table>
+          </div>
+          <div id="sweep-arm-inspector" class="tuning-capture" hidden>
+            <h3 id="sweep-arm-heading" tabindex="-1"></h3>
+            <div class="layout">
+              <div>
+                <h4>Requested recipe</h4>
+                <dl id="sweep-arm-recipe" class="readback compact-readback"></dl>
+              </div>
+              <div>
+                <h4>Capture and sender</h4>
+                <dl id="sweep-arm-capture" class="readback compact-readback"></dl>
+              </div>
+            </div>
+            <button id="copy-sweep-arm" type="button" class="secondary" hidden>Copy to tuning draft</button>
+            <p id="sweep-arm-result" class="action-result" role="status"></p>
           </div>
         </article>
       </div>

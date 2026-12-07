@@ -110,3 +110,4 @@ nav { overflow-x: auto; white-space: nowrap; scrollbar-width: thin; }
 .table-scroll th { position: sticky; top: 0; background: var(--surface); }
 .table-scroll th, .table-scroll td { padding: .45rem .6rem; border-bottom: 1px solid var(--line); }
 .table-scroll td { font-variant-numeric: tabular-nums; }
+#sweep-results th { position: static; }

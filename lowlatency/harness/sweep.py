@@ -16,7 +16,7 @@ import time
 
 from sender_state import atomic_write
 from session import capture_settings, recorder
-from settings import FIELDS, validate
+from settings import FIELDS, SCHEMA, validate
 
 
 MAX_ARMS = 256
@@ -86,13 +86,20 @@ def saved_details(receipt):
             status, message = "interrupted", INTERRUPTED_MESSAGE
     if status == "finished" and len(rows) != total:
         raise ValueError("Incomplete sweep marked as finished.")
-    return {"design": design, "total": total, "message": message, "status": status}
+    capture = receipt.get("capture_settings")
+    restart_each = receipt.get("restart_each")
+    profile_schema = receipt.get("profile_schema")
+    return {"design": design, "total": total, "message": message, "status": status,
+            "capture_settings": capture if isinstance(capture, dict) else None,
+            "restart_each": restart_each if type(restart_each) is bool else None,
+            "profile_schema": profile_schema if type(profile_schema) is int else None}
 
 
 def result_page(run, rows, before=None):
     end = len(rows) if before is None else min(before - 1, len(rows))
     start = max(0, end - VISIBLE_RESULTS)
     return {"run": run, "recent": rows[start:end][::-1], "completed": len(rows),
+            "reference": rows[0] if rows else None,
             "earlier_before": start + 1 if start else None}
 
 
@@ -158,6 +165,9 @@ class Sweep:
         self.index = 0
         self.run = None
         self.design = None
+        self.capture_settings = None
+        self.restart_each = None
+        self.profile_schema = None
         self.rows = []
         self.message = "Ready for a profile sweep"
         self.run_status = "idle"
@@ -232,6 +242,9 @@ class Sweep:
             receipt, details = saved
             self.run = run
             self.design = details["design"]
+            self.capture_settings = details["capture_settings"]
+            self.restart_each = details["restart_each"]
+            self.profile_schema = details["profile_schema"]
             self.rows = receipt["arms"]
             self.index = len(self.rows)
             self.total = details["total"]
@@ -260,6 +273,9 @@ class Sweep:
                 self.index = 0
                 self.run = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(4)
                 self.design = design
+                self.capture_settings = measure
+                self.restart_each = restart_each
+                self.profile_schema = SCHEMA
                 self.message = "Starting the sweep"
                 self.run_status = "running"
                 self.worker = threading.Thread(target=self._run, args=(profiles, measure, reservation, restart_each),
@@ -288,6 +304,8 @@ class Sweep:
     def _current_page(self, before=None):
         return {"active": bool(self.worker and self.worker.is_alive()), "status": self.run_status,
                 "message": self.message, "index": self.index, "total": self.total, "design": self.design,
+                "capture_settings": self.capture_settings, "restart_each": self.restart_each,
+                "profile_schema": self.profile_schema,
                 **result_page(self.run, self.rows, before)}
 
     def page(self, run, before=None):
@@ -347,7 +365,8 @@ class Sweep:
     def _run(self, profiles, options, reservation, restart_each):
         all_rows = []
         receipt = {"capture_settings": options, "total": len(profiles), "restart_each": restart_each,
-                   "design": self.design, "arms": all_rows, "status": "interrupted"}
+                   "design": self.design, "profile_schema": self.profile_schema,
+                   "arms": all_rows, "status": "interrupted"}
         status, message = "interrupted", INTERRUPTED_MESSAGE
         path = self.out / (self.run + ".json")
         reference = None

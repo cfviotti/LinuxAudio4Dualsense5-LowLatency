@@ -69,6 +69,12 @@ the same selected Harness settings.
 | `POST /api/sweep/stop` with `{}` | Requests cancellation. Wait for `active` to clear and check the playback state. |
 | `GET /api/sweep/receipt` | Returns the current run's saved receipt after it stops. Pass `?run=<id>` to download a specific saved run. Receipts are stored in `dualsense-edge-lowlatency/sweeps` under `XDG_STATE_HOME` or `~/.local/state`. |
 
+Sweep result pages include `reference`, the first recorded arm, even
+when it is outside the requested page. It is `null` until the reference
+arm has been recorded. `capture_settings`, `restart_each` and
+`profile_schema` describe the selected run. Older receipts may have
+`null` for fields they did not record.
+
 The run keeps recipes temporary. When it ends, the service requests the
 saved profile again. Poll `/api/state` to see the saved `settings`,
 `playback.running`, `playback.output_ready`, and `playback.confirmed_settings`.

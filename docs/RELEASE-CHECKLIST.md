@@ -179,6 +179,12 @@ recovery and tuning behavior.
   pinned receipt and compare the run ID and arms with its disk file.
   Check saved-run list pagination and interrupted checkpoints. Select
   **Follow current sweep** to return to the live table.
+- Keep the same run's reference visible while paging across more than 50
+  arms. Inspect a candidate and compare its full recipe, probe and sender
+  identity with the saved receipt. Copy a versioned arm into Tuning and
+  verify the saved profile is unchanged until Apply. Switch runs during
+  an outstanding copy and confirm the old response leaves the draft alone.
+  Check that older receipts still show the data they recorded.
 - Compare the sweep's Edge-only candidates and assessed time with saved
   Program or Reference windows for a clean arm and a flagged arm. Verify
   one interruption across overlapping windows produces one cluster, a

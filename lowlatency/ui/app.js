@@ -393,6 +393,9 @@ let loadedSweepBefore;
 let sweepPageRequest;
 let sweepPageError;
 let renderedSweepRange;
+let renderedSweepReference;
+let inspectedSweepArm;
+let sweepArmCopyPending = false;
 let sweepActionPending = false;
 let packetTrace;
 
@@ -822,6 +825,83 @@ function sweepResultPage() {
   return earlierSweep || (savedSweepId ? null : latestSweep);
 }
 
+function sweepSettingEntry(key, value) {
+  const field = Object.hasOwn(options.fields, key) ? options.fields[key] : undefined;
+  const choices = key === "mode" ? options.modes : field?.choices;
+  const name = key === "mode" ? "Playback mode" : field?.label ?? key;
+  let display = value;
+  if (typeof value === "string" && choices && Object.hasOwn(choices, value)) display = choices[value];
+  else if (typeof value === "boolean") display = value ? "On" : "Off";
+  else if (value === null || typeof value === "object") display = JSON.stringify(value);
+  return [name, display];
+}
+
+function sweepTiming(reading) {
+  return reading ? reading.median_ms + " / " + reading.p90_ms + " ms" : "Unavailable";
+}
+
+function sweepArmStatus(capture) {
+  if (capture.state !== "idle") return capture.message || capture.state;
+  return capture.summary?.delay_ms ? "Timing measured" : "No matched timing";
+}
+
+function drawSweepReference(page) {
+  const reference = page?.reference;
+  el("sweep-reference").hidden = !reference;
+  const run = reference ? page.run : undefined;
+  if (renderedSweepReference === run) return;
+  renderedSweepReference = run;
+  if (!reference) return;
+  const { capture, profile } = reference;
+  const timing = capture.summary?.delay_ms;
+  const mode = sweepSettingEntry("mode", profile.mode)[1] ?? "Mode unavailable";
+  list(el("sweep-reference-summary"), {
+    "Requested recipe": mode + (Number.isInteger(profile.fe) ? " · FE " + profile.fe : ""),
+    "Edge minus Deck (median / p90)": sweepTiming(timing),
+    "Matched windows": capture.summary ? (timing?.count ?? 0) + " of " + capture.summary.windows : "Unavailable",
+    "Edge-only candidates": continuityLabel((capture.summary || capture.observed_summary)?.continuity),
+    "Page scan": pageScanLabel(capture.context?.first?.page_scan),
+    "Result": sweepArmStatus(capture),
+  });
+}
+
+function inspectSweepArm(page, row) {
+  if (sweepResultPage()?.run !== page.run) return;
+  inspectedSweepArm = { run: page.run, schema: page.profile_schema, row };
+  const { capture, profile } = row;
+  const settings = page.capture_settings;
+  const format = capture.capture_format;
+  const sender = capture.sender_at_start || capture.context?.first?.sender;
+  const unit = (value, suffix) => Number.isFinite(value) ? value + suffix : "Unavailable";
+  const heading = el("sweep-arm-heading");
+  heading.textContent = row.number === 1 ? "Reference recipe · Arm 1" : "Arm " + row.number + " recipe";
+  list(el("sweep-arm-recipe"), Object.fromEntries(Object.entries(profile).map(([key, value]) => sweepSettingEntry(key, value))));
+  list(el("sweep-arm-capture"), {
+    "Probe": [...el("capture-probe").options].find((probe) => probe.value === settings?.probe)?.text
+      ?? settings?.probe ?? "Unavailable",
+    "Probe level": unit(settings?.level_db, " dBFS"),
+    "Match window": unit(settings?.window_ms, " ms"),
+    "Requested capture duration": unit(settings?.duration_s, " s"),
+    ...(Number.isFinite(format?.duration_seconds) && format.duration_seconds !== settings?.duration_s
+      ? { "Probe analysis duration": unit(format.duration_seconds, " s") } : {}),
+    "Recorder mode": format?.recorder_mode === "wasapi_shared" ? "WASAPI shared" : format?.recorder_mode ?? "Unavailable",
+    "Recorder input rate": unit(format?.input_sample_rate, " Hz"),
+    "Analysis rate": unit(format?.analysis_rate, " Hz"),
+    "Probe PCM SHA-256": format?.source_pcm_sha256 ?? "Unavailable",
+    "Restart policy": page.restart_each === true ? "Restart before every arm"
+      : page.restart_each === false ? "Restart when settings require it" : "Unavailable",
+    "Page scan": pageScanLabel(capture.context?.first?.page_scan),
+    "Sender executable SHA-256": sender?.build?.executable_sha256 ?? "Unavailable",
+    "Result": sweepArmStatus(capture),
+  });
+  const copy = el("copy-sweep-arm");
+  copy.hidden = !Number.isInteger(page.profile_schema);
+  copy.disabled = sweepArmCopyPending;
+  el("sweep-arm-result").textContent = "";
+  el("sweep-arm-inspector").hidden = false;
+  heading.focus();
+}
+
 function drawSweepPage() {
   const page = sweepResultPage();
   const resultRun = savedSweepId ? page : latestSweep;
@@ -829,6 +909,11 @@ function drawSweepPage() {
   const scope = savedSweepId ? "Saved sweep" : resultRun?.active ? "Current sweep" : "Latest sweep";
   const design = resultRun?.design === "ordered" ? "Custom sequence" : resultRun?.design === "grid" ? "Settings grid" : null;
   el("sweep-run").textContent = run ? [scope, design, run].filter(Boolean).join(" · ") : "Waiting for a sweep";
+  drawSweepReference(page);
+  if (inspectedSweepArm && inspectedSweepArm.run !== run) {
+    inspectedSweepArm = undefined;
+    el("sweep-arm-inspector").hidden = true;
+  }
   const savedStatus = el("saved-sweep-status");
   savedStatus.hidden = !savedSweepId || !page;
   savedStatus.textContent = savedSweepId ? page?.message ?? "" : "";
@@ -849,15 +934,24 @@ function drawSweepPage() {
     const result = row.capture;
     const stats = result.summary?.delay_ms;
     const continuity = (result.summary || result.observed_summary)?.continuity;
-    const changes = Object.entries(row.changes).map(([key, value]) => (options.fields[key]?.label || key) + " " + value);
-    const timing = (reading) => reading ? reading.median_ms + " / " + reading.p90_ms + " ms" : "Unavailable";
-    const cells = [row.number, changes.length ? changes.join(" · ") : row.number === 1 ? "Reference" : "Reference repeat",
-      timing(result.summary?.deck_ms), timing(result.summary?.edge_ms), timing(stats),
+    const changes = Object.entries(row.changes).map(([key, value]) => sweepSettingEntry(key, value).join(" "));
+    const cells = [changes.length ? changes.join(" · ") : row.number === 1 ? "Reference" : "Reference repeat",
+      sweepTiming(result.summary?.deck_ms), sweepTiming(result.summary?.edge_ms), sweepTiming(stats),
       result.summary ? (stats?.count ?? 0) + " of " + result.summary.windows : "—",
       continuityLabel(continuity),
       pageScanLabel(result.context?.first?.page_scan),
-      result.state === "idle" ? stats ? "Timing measured" : "No matched timing" : result.message || result.state];
+      sweepArmStatus(result)];
     const tr = document.createElement("tr");
+    const arm = document.createElement("th");
+    arm.scope = "row";
+    const inspect = document.createElement("button");
+    inspect.type = "button";
+    inspect.className = "secondary";
+    inspect.textContent = String(row.number);
+    inspect.setAttribute("aria-label", "Inspect arm " + row.number);
+    inspect.addEventListener("click", () => inspectSweepArm(page, row));
+    arm.append(inspect);
+    tr.append(arm);
     for (const value of cells) {
       const cell = document.createElement("td");
       cell.textContent = value;
@@ -953,6 +1047,41 @@ function setupSweeps() {
   let editedBase;
   let savedListRevision;
   const refreshSavedSweeps = setupSavedSweeps();
+
+  el("inspect-sweep-reference").addEventListener("click", () => {
+    const page = sweepResultPage();
+    if (page?.reference) inspectSweepArm(page, page.reference);
+  });
+  const copyArm = el("copy-sweep-arm");
+  copyArm.addEventListener("click", async () => {
+    const selected = inspectedSweepArm;
+    if (!selected || !Number.isInteger(selected.schema) || sweepArmCopyPending) return;
+    const originalDraft = JSON.stringify(formRecipe());
+    const result = el("sweep-arm-result");
+    const { row, schema } = selected;
+    const sender = row.capture.sender_at_start || row.capture.context?.first?.sender;
+    sweepArmCopyPending = true;
+    copyArm.disabled = true;
+    result.textContent = "Checking the recorded recipe…";
+    try {
+      const checked = await post("/api/preview", { schema, settings: row.profile, package: sender?.build });
+      if (selected !== inspectedSweepArm) return;
+      result.textContent = "";
+      if (el("sweeps").hidden) return;
+      if (JSON.stringify(formRecipe()) !== originalDraft) {
+        throw new Error("The tuning draft changed while the recipe was checked. Review it before copying this arm.");
+      }
+      location.hash = "#tuning";
+      showPage();
+      loadDraft(checked.settings);
+      el("tuning-profile-result").textContent = "Loaded sweep arm " + row.number + ". " + previewMessage(checked);
+    } catch (error) {
+      if (selected === inspectedSweepArm) result.textContent = error.message;
+    } finally {
+      sweepArmCopyPending = false;
+      copyArm.disabled = false;
+    }
+  });
 
   function available() {
     const base = sweepBase();
