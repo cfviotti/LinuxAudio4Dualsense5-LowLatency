@@ -1,0 +1,19 @@
+{
+  "kind": "historical_aggregate",
+  "scope": "Idle FE24 headphone playback with extended reports and silent haptic samples. This is not an audio or packet replay.",
+  "date": "2026-11-28",
+  "settings": {"fe": 24, "report": "0x36", "report_bytes_including_id": 398, "callback_frames": 512},
+  "paired_analog": [
+    {"phase": "separate_zero_run", "scored_seconds": 84, "matched_pairs": 335, "edge_minus_deck_median_ms": 6.25, "edge_minus_deck_p90_ms": 8.25, "paired_delay_span_ms": 5.06},
+    {"phase": "bracket_zero_before", "scored_seconds": 84, "matched_pairs": 335, "edge_minus_deck_median_ms": 6.75, "edge_minus_deck_p90_ms": 8.00, "paired_delay_span_ms": 2.24},
+    {"phase": "bracket_pcm_ready_timestamp", "scored_seconds": 84, "matched_pairs": 335, "edge_minus_deck_median_ms": 7.75, "edge_minus_deck_p90_ms": 8.50, "paired_delay_span_ms": 2.74},
+    {"phase": "bracket_zero_after", "scored_seconds": 84, "matched_pairs": 335, "edge_minus_deck_median_ms": 6.62, "edge_minus_deck_p90_ms": 8.75, "paired_delay_span_ms": 3.63}
+  ],
+  "bracket_continuity": {"continuous_scored_seconds": 272, "detected_edge_only_clusters": 0, "unresolved_event_windows": 0},
+  "timestamp_echo": {
+    "active_phase_sampled_state_reports": 940,
+    "distinct_matching_transmitted_stamps": 940,
+    "write_end_to_userspace_read_median_ms": 16.545,
+    "write_end_to_userspace_read_p90_ms": 21.391
+  }
+}

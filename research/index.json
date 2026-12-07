@@ -1848,6 +1848,36 @@
       ]
     },
     {
+      "id": "fe24-extended-report-state-clock",
+      "date": "2026-11-28",
+      "name": "Extended FE24 headphone reports and within-stream state timestamp bracket",
+      "evidence_kind": "physical paired analog and offline host write to input state echo matching",
+      "archive": "OPTIONAL-AUDIO.md#what-the-extended-report-established",
+      "example": "examples/fe24-extended-report-clock.json",
+      "provenance": [
+        {
+          "path": "analysis/fe24-frozen-ruler/report36-clock-off-20261128.json",
+          "last_revision": "518a89a720fbcd71d6123b3ce6fe9711996f110d",
+          "blob": "5d442d0e3ece30ce36fbeb97877e6a38b311a6c2"
+        },
+        {
+          "path": "analysis/fe24-frozen-ruler/report36-clock-bracket-20261128.json",
+          "last_revision": "ae64f4f317c3c71b6699f66a330f4261b5b93ccf",
+          "blob": "487144fd0235ca74e5f3529af1c326b938412ceb"
+        },
+        {
+          "path": "analysis/fe24-report36-clock/echo-replay-20261128.json",
+          "last_revision": "524d5fbf3e8b2868b0e2e0c57f5389a98598d157",
+          "blob": "cfbb8964146e96a63122333a44f70e7b60a6c5c4"
+        },
+        {
+          "path": "analysis/fe24-report36-clock/README.md",
+          "last_revision": "524d5fbf3e8b2868b0e2e0c57f5389a98598d157",
+          "blob": "3c8dcd41824e319103df941287a804a353f0a93b"
+        }
+      ]
+    },
+    {
       "id": "fe24-optional-right-pulse",
       "date": "2026-11-30",
       "name": "Paired headphone timing with separate right-channel bass pulses",

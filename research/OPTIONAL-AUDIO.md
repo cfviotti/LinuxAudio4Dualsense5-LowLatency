@@ -23,6 +23,37 @@ early quiet flag before one second, outside the mid-playback count. These
 short runs describe the observed build-to-build variation. The final FE24
 endurance result belongs to the reference build and its original scan policy.
 
+## What the extended report established
+
+A November 28 FE24 diagnostic used the 398-byte `0x36` report with
+silent haptic samples, the usual 512-frame callbacks and the paired
+headphone probe. An 84-second run with the four state-clock bytes set to
+zero matched all 335 windows with no detected cuts at the Edge jack. In a
+separate run, one continuous sender held the field at zero, filled it
+with a local PCM-ready timestamp, then returned it to zero. The sender
+recalculated the checksum as usual.
+
+| Capture | Scored audio | Edge minus Deck median / p90 | Paired delay span |
+|---|---:|---:|---:|
+| Separate zero-clock run | 84 s | 6.25 / 8.25 ms | 5.06 ms |
+| Bracket, zero before | 84 s | 6.75 / 8.00 ms | 2.24 ms |
+| Bracket, PCM-ready timestamp | 84 s | 7.75 / 8.50 ms | 2.74 ms |
+| Bracket, zero after | 84 s | 6.62 / 8.75 ms | 3.63 ms |
+
+All 335 pairs matched in each bracket phase. A separate continuity score
+covered 272 seconds across both switches with no detected cuts or
+unresolved windows. The timestamps did not remove the delay swing.
+All 940 sampled state reports in the active phase echoed a distinct
+transmitted stamp. From completed host write to userspace read, echo time
+was 16.545 ms median and 21.391 ms p90. That is a state echo, not an
+audio delivery acknowledgement or a playback clock. The interval includes
+host handoff, controller handling, return transport and read scheduling.
+
+This established extended-format headphone playback in one idle setup.
+It did not test audible bass vibration, the physical speaker, game input
+or a live microphone, and does not qualify those features for sustained
+use. [Historical aggregate](examples/fe24-extended-report-clock.json)
+
 ## Bass, LEDs, spectrum and speaker
 
 The ordinary latency probe sends sound into the left Edge channel.
