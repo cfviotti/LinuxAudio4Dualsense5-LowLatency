@@ -51,7 +51,11 @@ exactly one Edge is connected. Each choice uses the same SteamOS output
 name. Switching controllers briefly interrupts playback.
 If Bluetooth discovery briefly becomes unavailable, Playback shows
 **Incomplete · checking again**. An open headset stream can keep playing
-while SteamOS confirms the connection.
+while SteamOS confirms the connection. The service queries BlueZ only when
+Linux exposes a Bluetooth Edge. It verifies adapter ownership and connection
+state from the same device-property reply before opening a new sender.
+[BlueZ device properties](https://github.com/bluez/bluez/blob/master/doc/org.bluez.Device.rst) ·
+[D-Bus property replies](https://dbus.freedesktop.org/doc/dbus-specification.html#standard-interfaces-properties)
 
 **Startup reset** shows whether the sender has finished its automatic
 re-prime. The output can be visible in SteamOS before the sender has

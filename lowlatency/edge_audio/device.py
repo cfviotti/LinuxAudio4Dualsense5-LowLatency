@@ -32,12 +32,30 @@ def command(argv, timeout=4):
     return subprocess.run(argv, capture_output=True, text=True, timeout=timeout, check=True).stdout.strip()
 
 
+def bluez_connected(adapter, address):
+    """Read adapter ownership and connection state from the same reply."""
+    path = adapter + '/dev_' + address.upper().replace(':', '_')
+    args = ['busctl', '--system', '--json=short', 'call', 'org.bluez', path,
+            'org.freedesktop.DBus.Properties', 'GetAll', 's', 'org.bluez.Device1']
+    try:
+        reply = json.loads(command(args))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    if not isinstance(reply, dict) or reply.get('type') != 'a{sv}':
+        return None
+    values = reply.get('data')
+    if not isinstance(values, list) or len(values) != 1 or not isinstance(values[0], dict):
+        return None
+    owner = values[0].get('Adapter')
+    status = values[0].get('Connected')
+    if (owner != {'type': 'o', 'data': adapter} or not isinstance(status, dict)
+            or status.get('type') != 'b' or type(status.get('data')) is not bool):
+        return None
+    return status['data']
+
+
 def connected_devices(sysroot=Path('/sys/class/hidraw')):
     """Return verified connections and any devices whose status was unavailable."""
-    try:
-        tree = command(['busctl', '--system', 'tree', 'org.bluez'])
-    except (OSError, subprocess.SubprocessError):
-        return ControllerDiscovery()
     try:
         nodes = [node for node in sysroot.iterdir() if node.name.startswith('hidraw')]
     except FileNotFoundError:
@@ -45,13 +63,7 @@ def connected_devices(sysroot=Path('/sys/class/hidraw')):
     except OSError:
         return ControllerDiscovery()
 
-    adapters_by_address = {}
-    for adapter, device in BLUEZ_DEVICE.findall(tree):
-        address = device.lower().replace('_', ':')
-        adapters_by_address.setdefault(address, set()).add(adapter)
-    found = []
-    disconnected = set()
-    unverified = set()
+    edges = []
     enumerated = True
     for node in nodes:
         try:
@@ -63,25 +75,33 @@ def connected_devices(sysroot=Path('/sys/class/hidraw')):
             continue
         fields = dict(line.split('=', 1) for line in uevent.splitlines() if '=' in line)
         address = fields.get('HID_UNIQ', '').lower()
-        if fields.get('HID_ID', '').lower() != HID_ID or not MAC.fullmatch(address):
-            continue
+        if fields.get('HID_ID', '').lower() == HID_ID and MAC.fullmatch(address):
+            edges.append((node.name, address))
+    if not edges:
+        return ControllerDiscovery(enumerated=enumerated)
+    try:
+        tree = command(['busctl', '--system', 'tree', 'org.bluez'])
+    except (OSError, subprocess.SubprocessError):
+        return ControllerDiscovery(unverified=frozenset((node, address, None) for node, address in edges))
+    adapters_by_address = {}
+    for adapter, device in BLUEZ_DEVICE.findall(tree):
+        address = device.lower().replace('_', ':')
+        adapters_by_address.setdefault(address, set()).add(adapter)
+    found = []
+    disconnected = set()
+    unverified = set()
+    for node, address in edges:
         adapters = adapters_by_address.get(address)
         if not adapters:
             # The kernel still has this Edge, but BlueZ did not list its adapter.
-            unverified.add((node.name, address, None))
+            unverified.add((node, address, None))
             continue
         for adapter in adapters:
-            dev = adapter + '/dev_' + address.upper().replace(':', '_')
-            controller = (node.name, address, adapter)
-            args = ['busctl', '--system', 'get-property', 'org.bluez', dev, 'org.bluez.Device1']
-            try:
-                owner = command(args + ['Adapter'])
-                status = command(args + ['Connected']) if owner == 'o "' + adapter + '"' else None
-            except (OSError, subprocess.SubprocessError):
-                status = None
-            if status == 'b true':
+            controller = (node, address, adapter)
+            status = bluez_connected(adapter, address)
+            if status is True:
                 found.append(controller)
-            elif status == 'b false':
+            elif status is False:
                 disconnected.add(controller)
             else:
                 unverified.add(controller)

@@ -166,7 +166,10 @@ recovery and tuning behavior.
   the controller while its existing HID node is still present. A new
   sender must wait for a verified connection. Then verify that a reported
   disconnect, jack removal or a change in controller selection still
-  closes the sender.
+  closes the sender. In the isolated device harness, check a reply with
+  a mismatched adapter or missing or malformed connection property. Verify
+  that the service skips BlueZ queries when the kernel shows no Bluetooth
+  Edge and resumes discovery when the Edge's HID node appears.
 - In the isolated device harness, return a truncated HID descriptor on
   connection. Confirm the panel stays open, reports the unreadable audio
   capabilities, and starts playback after a valid descriptor and jack
