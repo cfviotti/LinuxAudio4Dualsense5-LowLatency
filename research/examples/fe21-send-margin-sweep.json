@@ -1,0 +1,22 @@
+{
+  "kind": "historical_aggregate",
+  "scope": "Selected aggregate values from a seven-arm physical short sweep. Not a current sweep export.",
+  "date": "2026-11-27",
+  "fixed_settings": {
+    "fe": 21,
+    "compact_byte_8": 28,
+    "classic_page_scan": "held_off",
+    "callback_frames": 512,
+    "opus_low_delay": true,
+    "worker_poll_us": 250
+  },
+  "arms": [
+    {"arm": 1, "send_margin_us": 400, "pcm_ready_to_write_p90_us": 497, "spacing_clamps": 0, "edge_minus_deck_p90_ms": -0.12, "detected_events": 0, "unresolved": 0, "startup_audit": "no_confirmed_gap"},
+    {"arm": 2, "send_margin_us": 200, "pcm_ready_to_write_p90_us": 411, "spacing_clamps": 6, "edge_minus_deck_p90_ms": -3.88, "detected_events": 0, "unresolved": 0, "startup_audit": "no_confirmed_gap", "scored_seconds": 6.5},
+    {"arm": 3, "send_margin_us": 400, "pcm_ready_to_write_p90_us": 509, "spacing_clamps": 2, "edge_minus_deck_p90_ms": -3.50, "detected_events": 0, "unresolved": 0, "startup_audit": "unverified"},
+    {"arm": 4, "send_margin_us": 700, "pcm_ready_to_write_p90_us": 811, "spacing_clamps": 10, "edge_minus_deck_p90_ms": -3.38, "detected_events": 3, "unresolved": 0, "startup_audit": "confirmed_early_gap"},
+    {"arm": 5, "send_margin_us": 400, "pcm_ready_to_write_p90_us": 511, "spacing_clamps": 2, "edge_minus_deck_p90_ms": -3.62, "detected_events": 2, "unresolved": 1, "startup_audit": "no_confirmed_gap"},
+    {"arm": 6, "send_margin_us": 1200, "pcm_ready_to_write_p90_us": 1307, "spacing_clamps": 0, "edge_minus_deck_p90_ms": -2.88, "detected_events": 3, "unresolved": 0, "startup_audit": "no_confirmed_gap"},
+    {"arm": 7, "send_margin_us": 400, "pcm_ready_to_write_p90_us": 506, "spacing_clamps": 0, "edge_minus_deck_p90_ms": -3.62, "detected_events": 4, "unresolved": 0, "startup_audit": "confirmed_early_gap"}
+  ]
+}

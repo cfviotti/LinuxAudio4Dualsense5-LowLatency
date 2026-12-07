@@ -1015,6 +1015,21 @@
       ]
     },
     {
+      "id": "fe21-short-send-margin-sweep",
+      "date": "2026-11-27",
+      "name": "Seven FE21 send-margin arms with repeated reference starts",
+      "evidence_kind": "physical short sweep with paired analog and host write timing",
+      "archive": "FAILED-CANDIDATES.md#seven-fresh-starts-with-repeated-send-margin-controls",
+      "example": "examples/fe21-send-margin-sweep.json",
+      "provenance": [
+        {
+          "path": "analysis/experimental-fe-capture/rapid-plan.md",
+          "last_revision": "0431c96019c1fd9b701e0ed747eb587722ab403e",
+          "blob": "010457bf212bc47d32d22e88519cda42a90ca898"
+        }
+      ]
+    },
+    {
       "id": "edge-update-container-leads",
       "date": "2026-11-10",
       "name": "Pinned Edge container and bounded public plaintext audit",

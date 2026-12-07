@@ -44,6 +44,37 @@ discovery exposures had too little matched analog coverage to report p90.
 All three passive controls had cuts. This comparison leaves the effect
 of those discovery exposures unresolved.
 
+### Seven fresh starts with repeated send-margin controls
+
+A separate short sweep interleaved three other send margins with four
+400 µs reference starts. All seven arms used the same instrumented
+sender with FE21, compact byte 8 set to 28, Classic page scan held off,
+512-frame callbacks, low-delay Opus and a 250 µs worker polling interval.
+The host timing runs from PCM ready to the local write. The analog
+timing compares the two jacks on the same ADC clock.
+
+| Arm | Send margin | PCM ready to write p90 | Spacing clamps | Edge minus Deck p90 | Detected / unresolved | Startup audit |
+|---:|---:|---:|---:|---:|---:|---|
+| 1 | 400 µs | 497 µs | 0 | −0.12 ms | 0 / 0 | No confirmed gap |
+| 2 | 200 µs | 411 µs | 6 | −3.88 ms | 0 / 0 | No confirmed gap |
+| 3 | 400 µs | 509 µs | 2 | −3.50 ms | 0 / 0 | Unverified |
+| 4 | 700 µs | 811 µs | 10 | −3.38 ms | 3 / 0 | Confirmed early gap |
+| 5 | 400 µs | 511 µs | 2 | −3.62 ms | 2 / 1 | No confirmed gap |
+| 6 | 1,200 µs | 1,307 µs | 0 | −2.88 ms | 3 / 0 | No confirmed gap |
+| 7 | 400 µs | 506 µs | 0 | −3.62 ms | 4 / 0 | Confirmed early gap |
+
+The 200 µs arm had no detected events in 6.5 scored seconds. But the
+unchanged 400 µs arms spanned 3.50 ms in analog p90 despite similar host
+timing, so the favorable short result cannot be attributed to the margin
+alone. Startup is assessed separately from scored events. No confirmed
+gap is not proof of uninterrupted startup, and an unverified startup
+must stay unverified. The sweep does not measure Bluetooth airtime or
+controller buffering and does not qualify an endurance setting.
+
+The [historical aggregate JSON](examples/fe21-send-margin-sweep.json)
+preserves the arm order and selected measurements. It is not an export
+in the current sweep schema.
+
 ## Startup drift can resemble a game-induced delay
 
 The 512-frame private driver removed one source of stale samples when a
