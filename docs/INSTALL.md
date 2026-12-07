@@ -63,10 +63,11 @@ If uninstall was interrupted, run uninstall again from the extracted package
 to finish removing the remaining verified files.
 Confirm playback after connecting an Edge and headset. [Build details](BUILD.md)
 
-The installer checks which service file systemd resolves under the
-LowLatency name. A different service, alias or mask using that name causes
-setup to stop. Use the status command above to identify the conflict.
-[Systemd user service lookup](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html#Unit%20File%20Load%20Path)
+The installer checks the service file, launch command and service type that
+systemd resolves for LowLatency. Setup stops if another service, alias,
+mask or launch override conflicts with the packaged service. To inspect
+active overrides, run `systemctl --user cat dualsense-edge-lowlatency.service`.
+[Systemd service files and overrides](https://www.freedesktop.org/software/systemd/man/257/systemd.unit.html#Description)
 
 If the panel reports that the old sender could not stop, it won't open
 a second stream. Restart the LowLatency user service from the Deck with

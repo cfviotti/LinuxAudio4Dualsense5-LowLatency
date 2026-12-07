@@ -66,8 +66,10 @@ def check_ownership():
         else:
             raise RuntimeError("The existing user unit does not match an installed LowLatency package.")
     state = resolved_unit()
-    if content is None and state is not None and state["ActiveState"] not in STOPPED:
-        raise RuntimeError("The LowLatency service is still running without its installed unit file.")
+    if content is None and state is not None and (state["ActiveState"] not in STOPPED or state["Job"]):
+        raise RuntimeError("The LowLatency service is running or has a scheduled job without its installed unit file.")
+    if content is not None and state is not None:
+        verify_launch(content)
 
 
 def set_link(name, target):
@@ -260,15 +262,15 @@ def stage(key):
 def resolved_unit(*, required=False):
     result = probe([
         "systemctl", "--user", "show", "--all",
-        "--property=Id,LoadState,FragmentPath,UnitFileState,ActiveState", UNIT,
+        "--property=Id,LoadState,FragmentPath,UnitFileState,ActiveState,Job", UNIT,
     ])
     fields = dict(line.split("=", 1) for line in (result or "").splitlines() if "=" in line)
-    if not {"Id", "LoadState", "FragmentPath", "UnitFileState", "ActiveState"} <= fields.keys():
+    if not {"Id", "LoadState", "FragmentPath", "UnitFileState", "ActiveState", "Job"} <= fields.keys():
         raise RuntimeError("The SteamOS user service manager could not report which LowLatency unit it uses.")
     load, fragment, active = fields["LoadState"], fields["FragmentPath"], fields["ActiveState"]
     # Systemd can retain a failed runtime record after its unit file is removed.
     if (fields["Id"] == UNIT and load == "not-found" and not fragment
-            and not fields["UnitFileState"] and active in STOPPED):
+            and not fields["UnitFileState"] and active in STOPPED and not fields["Job"]):
         if required:
             raise RuntimeError("Systemd did not load the installed LowLatency service.")
         return None
@@ -278,8 +280,41 @@ def resolved_unit(*, required=False):
     return fields
 
 
+def verify_launch(unit):
+    """Verify the effective launch command, including systemd drop-ins."""
+    bus = ["busctl", "--user", "--json=short"]
+    service = "org.freedesktop.systemd1"
+    args = ["/usr/bin/python3", "-B", str(ROOT / "current/edge_audio/service.py")]
+    # Early preview units had no Type directive and used systemd's simple default.
+    declared_types = [line for line in unit.splitlines() if line.startswith(b"Type=")]
+    if declared_types not in ([], [b"Type=notify"]):
+        raise RuntimeError("The installed LowLatency unit declares an unsupported service type.")
+    expected_type = "notify" if declared_types else "simple"
+    try:
+        reply = probe([*bus, "call", service, "/org/freedesktop/systemd1",
+                       service + ".Manager", "LoadUnit", "s", UNIT])
+        path = json.loads(reply or "null")
+        if path["type"] != "o" or not isinstance(path["data"], list) or len(path["data"]) != 1:
+            raise ValueError("Missing unit object path.")
+        object_path = path["data"][0]
+        if not isinstance(object_path, str) or not object_path.startswith("/org/freedesktop/systemd1/unit/"):
+            raise ValueError("Unexpected unit object path.")
+        properties = probe([*bus, "get-property", service, object_path, service + ".Service", "Type", "ExecStartEx"])
+        unit_type, start = [json.loads(line) for line in (properties or "").splitlines()]
+        if unit_type["type"] != "s" or start["type"] != "a(sasasttttuii)" or not isinstance(start["data"], list):
+            raise ValueError("Unexpected launch property types.")
+    except (ValueError, TypeError, KeyError, IndexError) as error:
+        raise RuntimeError("Systemd did not report the effective LowLatency launch settings.") from error
+    commands = start["data"]
+    if (unit_type.get("data") != expected_type or len(commands) != 1 or not isinstance(commands[0], list)
+            or len(commands[0]) != 10 or commands[0][:3] != [args[0], args, []]):
+        raise RuntimeError("A systemd override changes how LowLatency starts. Review its service configuration before retrying.")
+
+
 def unit_state():
     state = resolved_unit(required=True)
+    if state["Job"]:
+        raise RuntimeError("Systemd is still changing the LowLatency service. Retry after its current job finishes.")
     enabled, active = state["UnitFileState"], state["ActiveState"]
     running = {"active", "activating", "reloading"}
     if enabled not in ENABLEMENT or active not in STOPPED | running:
@@ -295,10 +330,13 @@ def restore_activation(before, current, rollback, enabled, active):
             systemctl("daemon-reload")
             state = resolved_unit()
         if state is not None:
-            systemctl("stop", UNIT)
-            systemctl("disable", UNIT)
-    elif state is not None and state["ActiveState"] not in STOPPED:
-        raise RuntimeError("The LowLatency service is still running without its installed unit file.")
+            if state["ActiveState"] not in STOPPED or state["Job"]:
+                verify_launch(UNIT_PATH.read_bytes())
+                systemctl("stop", UNIT)
+            if state["UnitFileState"] != "disabled":
+                systemctl("disable", UNIT)
+    elif state is not None and (state["ActiveState"] not in STOPPED or state["Job"]):
+        raise RuntimeError("The LowLatency service is running or has a scheduled job without its installed unit file.")
     set_link("current", current)
     set_link("previous", rollback)
     set_unit(before)
@@ -306,10 +344,13 @@ def restore_activation(before, current, rollback, enabled, active):
     restored = resolved_unit(required=before is not None)
     if before is None and restored is not None:
         raise RuntimeError("Systemd still resolves the service after first-install recovery.")
+    if before is not None and (enabled != "disabled" or active):
+        verify_launch(before)
     if enabled != "disabled":
         systemctl("enable", *(["--runtime"] if enabled == "enabled-runtime" else []), UNIT)
     if active:
         resolved_unit(required=True)
+        verify_launch(before)
         systemctl("start", UNIT)
     if before is not None and unit_state() != (enabled, active):
         raise RuntimeError("The prior service state did not return.")
@@ -394,12 +435,15 @@ def activate(target):
                 set_unit(desired)
             systemctl("daemon-reload")
         resolved_unit(required=True)
+        verify_launch(desired)
         systemctl("enable", UNIT)
         resolved_unit(required=True)
+        verify_launch(desired)
         systemctl("start", UNIT)
         state = resolved_unit(required=True)
         if state["UnitFileState"] != "enabled" or state["ActiveState"] != "active":
             raise RuntimeError("Systemd did not confirm the LowLatency service is enabled and running.")
+        verify_launch(desired)
     except (OSError, RuntimeError, subprocess.SubprocessError, KeyboardInterrupt):
         try:
             recover_activation()
@@ -417,8 +461,11 @@ def uninstall():
             systemctl("daemon-reload")
             state = resolved_unit()
         if state is not None:
-            systemctl("stop", UNIT)
-            systemctl("disable", UNIT)
+            verify_launch(UNIT_PATH.read_bytes())
+            if state["ActiveState"] not in STOPPED or state["Job"]:
+                systemctl("stop", UNIT)
+            if state["UnitFileState"] != "disabled":
+                systemctl("disable", UNIT)
         UNIT_PATH.unlink()
     if reload_needed:
         systemctl("daemon-reload")

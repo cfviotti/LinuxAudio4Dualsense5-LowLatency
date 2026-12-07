@@ -1177,12 +1177,29 @@ function setupSweeps() {
   pollSweep();
 }
 
-async function refresh() {
+async function waitForPanelData(path) {
+  for (;;) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    try {
+      return await request(path, { signal: controller.signal });
+    } catch {
+      const connection = el("connection");
+      const message = "Waiting for the audio service to respond";
+      if (connection.textContent !== message) connection.textContent = message;
+    } finally {
+      clearTimeout(timeout);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1250));
+  }
+}
+
+async function refresh(read = request) {
   const sequence = ++refreshIssued;
-  const latest = await request("/api/state");
+  const latest = await read("/api/state");
   if (sequence < refreshApplied) return;
   if (latest.service_id !== options.service_id) {
-    const nextOptions = await request("/api/options");
+    const nextOptions = await read("/api/options");
     if (sequence < refreshApplied || nextOptions.service_id !== latest.service_id) return;
     refreshApplied = sequence;
     const panelShape = (value) => JSON.stringify(Object.entries(value).filter(([key]) =>
@@ -1450,7 +1467,7 @@ async function senderAction(path, payload, message) {
 }
 
 async function init() {
-  options = await request("/api/options");
+  options = await waitForPanelData("/api/options");
   setupCapture();
   setupPacketTrace();
   const mode = el("mode");
@@ -1504,7 +1521,9 @@ async function init() {
     return bar;
   }));
   list(el("fixed"), options.fixed);
-  await refresh();
+  do {
+    await refresh(waitForPanelData);
+  } while (!snapshot);
   setupRecipeLibrary();
   setupHistoricalProfiles();
   setupSweeps();
@@ -1620,7 +1639,7 @@ async function init() {
 window.addEventListener("hashchange", showPage);
 showPage();
 init().catch((error) => {
-  el("connection").textContent = "Could not load settings";
+  if (!reloadRequired) el("connection").textContent = "Could not load settings";
   const result = el("panel-session");
   result.textContent = error.message;
   result.hidden = false;

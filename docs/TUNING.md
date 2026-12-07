@@ -8,8 +8,9 @@ temporary sweep recipes. Confirmed shows values available from fresh sender
 telemetry. It can lag a live change or remain unconfirmed while audio is
 idle. The editor keeps a separate draft while a sweep runs.
 
-An open tab reconnects when the audio service restarts with the same
-controls. Pending actions need a fresh check before retrying. If you were
+The panel retries its first connection while the audio service starts. An
+open tab reconnects when the service restarts with the same controls.
+Pending actions need a fresh check before retrying. If you were
 editing, compare the draft with the saved values and choose **Keep this
 draft** or **Reload saved profile**. Keeping a draft updates its reference
 point. **Apply changes** still controls activation. If an update changed

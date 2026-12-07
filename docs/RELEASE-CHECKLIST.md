@@ -79,6 +79,13 @@ recovery and tuning behavior.
   reload, recovery when the manager cannot find the installed directory,
   a failed first start with a stale runtime record, and a conflicting unit
   that appears during an interrupted update.
+- Add unit overrides in the isolated manager. Check that an unrelated
+  setting can coexist with the package and that an override of `Type` or
+  `ExecStart` stops activation, including changes to command prefixes.
+  Cover first install, same-version reactivation and recovery to an early
+  preview unit that used the default `simple` type. Include recovery from
+  a queued start while the unit still reports `inactive`. Preserve the
+  override files.
 - On a verification system, terminate the installer during first install and
   update after the links change and before startup completes. Confirm `status`
   reports the pending activation. Run `recover`, verify the old package links,
@@ -92,6 +99,10 @@ recovery and tuning behavior.
 - Check live readback in multiple browser windows, reconnects, mode changes,
   invalid imports, and an unsuccessful apply. Check keyboard, touch and
   controller navigation at Deck and desktop widths.
+- Interrupt the initial options request, then the initial state request.
+  Verify the existing tab loads once both respond and each action fires
+  once. Restart with an incompatible panel shape during the connection
+  and verify the reload message.
 - Save an optional profile with non-default bass level, cutoff and gain.
   Turn bass off and apply the result. Confirm that the hidden controls
   return to their defaults and the saved bass-enabled recipe can be loaded
