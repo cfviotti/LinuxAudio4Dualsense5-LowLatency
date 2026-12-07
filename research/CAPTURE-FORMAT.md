@@ -99,9 +99,11 @@ can be used while a game changes its audio request.
 The owned capture also records `probe_build` and `recorder_source_sha256`.
 The first hashes the running native probe and compares it with the
 installed manifest. The second hashes the generated C# bytes sent over
-SSH to Windows. The recorder digest is capture provenance. The release
-qualifier compares the Linux probe digest with the verified archive, and
-the sweep checks both recorded values when comparing arms.
+SSH to Windows. The release qualifier checks the Linux executable against
+the verified archive. It also checks the C# template and generator files,
+reconstructs the C# source and compares its digest to the capture. This
+records which source the Deck sent. The sweep compares both recorded
+digests across its arms.
 
 After a live capture, **Save window data** saves the selected probe,
 input sample rate, matched readings and ADC-relative event positions

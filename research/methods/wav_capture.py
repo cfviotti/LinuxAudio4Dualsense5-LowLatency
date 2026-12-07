@@ -9,6 +9,10 @@ import wave
 from waveform import LIMIT_SECONDS, Matcher, RATE, normalize_options, probe
 
 
+ROOT = Path(__file__).resolve().parents[2]
+HARNESS = ROOT / "harness" if (ROOT / "harness").is_dir() else ROOT / "lowlatency/harness"
+
+
 def wav_format(source):
     if (source.getnchannels() != 2 or source.getsampwidth() != 2
             or source.getcomptype() != "NONE" or sys.byteorder != "little"):
@@ -18,9 +22,7 @@ def wav_format(source):
 
 def converted_audio(source, frames, rate):
     """Decimate both channels together without inventing a host timestamp."""
-    root = Path(__file__).resolve().parents[2]
-    harness = root / "harness" if (root / "harness").is_dir() else root / "lowlatency/harness"
-    sys.path.insert(0, str(harness))
+    sys.path.insert(0, str(HARNESS))
     from resample_stream import StereoResampler
     from wasapi_stream import Packet
 

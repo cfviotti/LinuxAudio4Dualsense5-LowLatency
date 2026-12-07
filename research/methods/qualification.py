@@ -113,7 +113,7 @@ def complete_event_evidence(row):
     return True
 
 
-def qualify(capture, verification, expected_probe):
+def qualify(capture, verification, *, expected_probe, expected_recorder):
     identity = archive_identity(verification)
     rows = capture.get("windows") if isinstance(capture, dict) else None
     if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
@@ -148,8 +148,8 @@ def qualify(capture, verification, expected_probe):
     if not matches_binary(probe_build, identity, "continuous-probe", "probe_sha256"):
         issues.append("The running probe executable must match the verified release archive.")
     recorder_source = capture.get("recorder_source_sha256")
-    if not isinstance(recorder_source, str) or not re.fullmatch(r"[a-f0-9]{64}", recorder_source):
-        issues.append("The capture is missing the digest of the recorder source sent to Windows.")
+    if recorder_source != expected_recorder:
+        issues.append("The recorded Windows source digest must match the recorder generated from the verified release archive.")
 
     if summary.get("settling_window_found") is not True:
         issues.append("The first confirmed paired window must start within two seconds of the first anchor.")
@@ -177,4 +177,5 @@ def qualify(capture, verification, expected_probe):
             "page_scan_timing_before_probe": capture.get("page_scan_timing"),
             "probe_source_geometry": capture.get("source_geometry"),
             "probe_build": probe_build, "recorder_source_sha256": recorder_source,
+            "expected_recorder_source_sha256": expected_recorder,
             "capture_context_ids": [context["id"] for context in contexts], "score": summary}

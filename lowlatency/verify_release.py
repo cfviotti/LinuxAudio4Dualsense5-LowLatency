@@ -145,12 +145,13 @@ def verify(archive, checksum, ref):
             verify_dependencies(bundle, files, build.get("elf_dependencies"))
     method_hashes = {Path(name).name: hashes[name] for name in sorted(sources)
                      if Path(name).parent == Path("research/methods") and Path(name).suffix == ".py"}
+    recorder_inputs = {name: hashes[f"harness/{name}"] for name in ("EdgeWasapiCapture.cs", "wasapi_stream.py")}
     return identity | {"archive_sha256": digest, "manifest_sha256": manifest_digest,
                        "build_receipt_sha256": build_digest,
                        "sender_sha256": hashes["bin/sender-bin"], "probe_sha256": hashes["bin/continuous-probe"],
                        "source_files_verified": len(sources),
                        "payload_files_verified": len(files), "elf_dependencies_verified": len(BINARIES),
-                       "research_method_sha256": method_hashes}
+                       "research_method_sha256": method_hashes, "recorder_inputs_sha256": recorder_inputs}
 
 
 if __name__ == "__main__":

@@ -5,13 +5,14 @@ from hashlib import sha256
 import json
 from math import isfinite
 from pathlib import Path
+import sys
 import wave
 
 from channel_calibration import calibration_probe, channel_check
 import qualification
 import score
 import waveform
-from wav_capture import match_wav
+import wav_capture
 
 
 def qualification_sources(verification):
@@ -20,11 +21,26 @@ def qualification_sources(verification):
         raise ValueError("Generate an archive verification receipt that records the qualification source hashes.")
     # Check the modules actually imported by this process.
     paths = {"replay.py": __file__, "qualification.py": qualification.__file__,
-             "score.py": score.__file__, "waveform.py": waveform.__file__}
+             "score.py": score.__file__, "waveform.py": waveform.__file__, "wav_capture.py": wav_capture.__file__}
     actual = {name: sha256(Path(path).read_bytes()).hexdigest() for name, path in paths.items()}
     if any(expected.get(name) != digest for name, digest in actual.items()):
         raise ValueError("Qualification source differs from the verified package. Run its extracted copy.")
     return actual
+
+
+def expected_recorder_source(verification):
+    inputs = verification.get("recorder_inputs_sha256")
+    if not isinstance(inputs, dict):
+        raise ValueError("Generate a verification receipt that records the Windows recorder inputs.")
+    for name in ("EdgeWasapiCapture.cs", "wasapi_stream.py"):
+        if sha256((wav_capture.HARNESS / name).read_bytes()).hexdigest() != inputs.get(name):
+            raise ValueError("Windows recorder source differs from the verified package. Run its extracted copy.")
+    sys.path.insert(0, str(wav_capture.HARNESS))
+    try:
+        from wasapi_stream import generated_source
+        return sha256(generated_source()).hexdigest()
+    finally:
+        sys.path.pop(0)
 
 
 def write_wav(path, pcm):
@@ -81,16 +97,18 @@ def main():
             verification_raw = args.verification.read_bytes()
             verification = json.loads(verification_raw)
             methods = qualification_sources(verification)
+            recorder = expected_recorder_source(verification)
             _, _, pcm = waveform.probe(waveform.normalize_options({"probe": "program", "level_db": -30}))
-            result = qualification.qualify(json.loads(raw), verification, sha256(pcm).hexdigest())
+            result = qualification.qualify(json.loads(raw), verification, expected_probe=sha256(pcm).hexdigest(),
+                                           expected_recorder=recorder)
             print(json.dumps(result | {"window_export_sha256": sha256(raw).hexdigest(),
                                        "verification_receipt_sha256": sha256(verification_raw).hexdigest(),
                                        "qualification_method_sha256": methods}, indent=2))
             return 0 if result["checks_met"] else 1
         if args.action == "match":
-            data = match_wav(args.input, settings={"probe": args.probe, "level_db": args.level_db,
-                                                  "window_ms": args.window_ms},
-                             start_seconds=args.start, duration_seconds=args.duration)
+            data = wav_capture.match_wav(args.input, settings={"probe": args.probe, "level_db": args.level_db,
+                                                                "window_ms": args.window_ms},
+                                         start_seconds=args.start, duration_seconds=args.duration)
             if args.windows:
                 with args.windows.open("x") as output:
                     json.dump(data, output, indent=2, allow_nan=False)

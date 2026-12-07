@@ -428,16 +428,18 @@ python3 -B research/methods/replay.py qualify /path/to/exported-windows.json \
   --verification /path/to/verification.json
 ```
 
-The offline command checks the scored windows and the exact probe
-executable against the verified archive. It checks the sampled scan state
+The offline command checks the scored windows, the exact probe executable
+and the Windows recorder source against the verified archive. It checks the sampled scan state
 and whether the optional hold was off. It requires every expected 250 ms
 detector step and both branch event lists. Record the local digest of the
 source sent to Windows with the verdict. It identifies the bytes the
 Deck uploaded. Record gameplay and startup listening outcomes separately.
 
 Remove an interior window, remove a branch event list, or replace the
-probe digest in a disposable copy of a qualification export. Verify the
-qualifier reports the corresponding evidence gap.
+probe or recorder digest in a disposable copy of a qualification export.
+Verify the qualifier reports the corresponding evidence gap. Change one
+recorder input in a disposable checkout and confirm qualification stops
+before generating the recorder digest.
 
 Call the **sub-11 ms ordinary-scan endurance result** qualified only if
 this run has continuous verified waveform coverage for 480 seconds in
