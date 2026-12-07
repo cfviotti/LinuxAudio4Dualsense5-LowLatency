@@ -3,13 +3,13 @@
 The current branch stages the first usable headphone workflow and a new
 settings interface. The milestones below are part of the same release project.
 
-Use one package revision for the whole verification record. Start with the
+Tie the playback qualification to one package revision. Start with the
 archive receipt and the clean SteamOS install. Then qualify continuous
 headphone playback and check one local game and one Remote Play stream.
-Use the detailed checks for recovery, tuning and optional modes before
-publishing. Keep results tied to the exact build and feature exercised.
+Use a second verified package for the update and rollback checks.
+Keep results tied to the exact build and feature exercised.
 
-[Package and archive](#complete-the-package-and-archive) · [Detailed verification](#verify-when-the-hardware-rig-is-available) · [Headphone and gameplay qualification](#qualify-the-default-headphone-profile) · [Publication](#publish)
+[Package and archive](#complete-the-package-and-archive) · [Clean install and rollback](#first-install-and-two-version-rollback) · [Detailed verification](#verify-when-the-hardware-rig-is-available) · [Headphone and gameplay qualification](#qualify-the-default-headphone-profile) · [Publication](#publish)
 
 ## Complete the package and archive
 
@@ -33,6 +33,58 @@ publishing. Keep results tied to the exact build and feature exercised.
   the upstream C file included in the package.
 - Reconcile install paths, dependencies, versions, source, executable hashes,
   and attribution. Check compatibility with a pre-existing upstream service.
+
+## First install and two-version rollback
+
+Keep the two verified archives in separate directories. Record each
+package's source commit, archive SHA-256 and manifest SHA-256. The
+manifest digests must differ. The installer uses that digest as the
+version directory name. Applying the same archive twice cannot exercise
+a transition between versions. [Verify a package](BUILD.md#verify-a-package-against-its-source)
+
+1. On clean SteamOS, use your regular account. Record the starting
+   audio output, then run `python3 -B install.py check` and
+   `python3 -B install.py install` from the **candidate** package before
+   pairing. Confirm the service starts. Pair the Edge, plug the headset
+   into the controller and select **DualSense Edge headphones (BT-LL)**
+   in Gaming Mode. Check menu sound, controller input and volume before
+   starting the paired recorder. [Normal install](INSTALL.md)
+2. Complete the candidate's [headphone and gameplay qualification](#qualify-the-default-headphone-profile).
+   Save its evidence before changing packages. Keep that evidence with
+   the candidate's receipt.
+3. With playback idle and any capture closed, use the commands below.
+   Run each command from the named package directory. After each
+   transition, record the actual version IDs and run
+   `python3 -B install.py status` from the candidate directory.
+
+| From | Command | Expected active version | Expected rollback version |
+|---|---|---|---|
+| Candidate | `python3 -B install.py install` on the clean account | Candidate | Absent |
+| Predecessor | `python3 -B install.py update` | Predecessor | Candidate |
+| Candidate | `python3 -B install.py update` | Candidate | Predecessor |
+| Candidate | `python3 -B install.py rollback` | Predecessor | Candidate |
+| Candidate | `python3 -B install.py update` | Candidate | Predecessor |
+
+The version links are under `~/.local/share/dualsense-edge-lowlatency`.
+Read just their manifest IDs for the record.
+
+```sh
+root="$HOME/.local/share/dualsense-edge-lowlatency"
+for name in current previous; do
+  if [ -L "$root/$name" ]; then
+    printf '%s %s\n' "$name" "$(basename "$(readlink "$root/$name")")"
+  else
+    printf '%s absent\n' "$name"
+  fi
+done
+```
+
+Check playback and the panel after returning to the candidate. To finish
+the removal check, run `python3 -B install.py uninstall` from its
+directory, verify the service and launcher are gone, and check ordinary
+SteamOS audio. A two-version pass establishes the package-switch path.
+The changed-launcher and changed-unit cases below require packages with
+those differences and their own evidence.
 
 ## Verify when the hardware rig is available
 
