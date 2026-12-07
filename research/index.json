@@ -3508,6 +3508,43 @@
       ]
     },
     {
+      "id": "fe24-hci-link-mode-drift-control",
+      "date": "2026-11-28",
+      "name": "FE24 paired delay swing with bounded HCI Mode Change observations",
+      "archive": "HCI-METADATA-REPLAY.md#link-mode-observations-during-an-fe24-delay-swing",
+      "evidence_kind": "physical paired analog, bounded host event observations and synthetic reducer controls",
+      "paired_windows_per_burst": 71,
+      "paired_medians_ms": [5.50, 4.12, 7.00],
+      "paired_p90_ms": [6.62, 5.25, 7.12],
+      "observed_mode_change_events_by_burst": [0, 0, 0],
+      "monitor_records_by_burst": [17470, 17434, 17513],
+      "initial_mode": "unknown",
+      "provenance": [
+        {
+          "path": "analysis/fe24-frozen-ruler/link-mode-drift-20261128.json",
+          "last_revision": "f8716c451af3b652e9257d1f69415777e5da43e2",
+          "blob": "d03aabc71902384a22678a582d0f8dd2242c7ac4"
+        },
+        {
+          "path": "notes/deck-bluetooth-transport-controls-20261126.md",
+          "last_revision": "b95c613b1d2229d46ca87fd46b81a2403b2d18b9",
+          "blob": "a0402247ba36019d40eacddff306255d0af0ac1e"
+        },
+        {
+          "path": "analysis/hci-link-mode-helper/scrub_stream.py",
+          "last_revision": "6de36a9f3e6e261a330bd228b7ec6147a83ae853",
+          "blob": "305322333f5a35a18a563e114a2ad10c89133c56",
+          "exact_copy": "archive/analysis/hci-link-mode-helper/scrub_stream.py"
+        },
+        {
+          "path": "analysis/hci-link-mode-helper/test_reducer.py",
+          "last_revision": "6de36a9f3e6e261a330bd228b7ec6147a83ae853",
+          "blob": "d98a2ccd31f6acad794411b58b06d48bdfa526f6",
+          "exact_copy": "archive/analysis/hci-link-mode-helper/test_reducer.py"
+        }
+      ]
+    },
+    {
       "id": "hci-ephemeral-metadata-join-fixtures",
       "date": "2026-11-27",
       "name": "Generated HCI payload-reduction and bounded marker-alignment controls",

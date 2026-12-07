@@ -37,6 +37,41 @@ table comes from a separate burst-level comparison, and the standalone
 marker replay below does not regenerate it.
 [Transport context](TRANSPORT-DIAGNOSTICS.md) · [Run provenance](index.json)
 
+## Link-mode observations during an FE24 delay swing
+
+The Deck's Classic Bluetooth link policy permitted Sniff, a low-duty-cycle
+mode that can keep a connection established between scheduled radio
+windows. That policy readback did not identify the current mode. A
+separate November 28 experiment looked for HCI Mode Change events during
+three 20-second bursts in one 97-second FE24 paired recording.
+
+| Interval | Edge minus Deck median / p90 | Monitor records | Observed Mode Change events |
+|---|---:|---:|---:|
+| Early | 5.50 / 6.62 ms | 17,470 | 0 |
+| Middle | 4.12 / 5.25 ms | 17,434 | 0 |
+| Late | 7.00 / 7.12 ms | 17,513 | 0 |
+
+Each interval matched 71 paired analog windows and had zero detected
+Edge-only cuts. The reducer reported no monitor drops across its 52,417
+records. The initial mode, the complete coverage of mode events, and the
+identity of the single outgoing handle remained unknown. The measured
+delay moved without an observed mode transition in these bursts. A claim
+that the Edge stayed in Active mode would require a verified starting
+mode, a known event mask and continuous observation of that specific
+link. [Run provenance](index.json)
+
+The historical [Mode Change reducer](archive/analysis/hci-link-mode-helper/scrub_stream.py)
+reads a BlueZ monitor-format btsnoop stream from standard input. It
+discards packet payloads and emits up to 64 mode events for a single
+observed outgoing handle on adapter index 0, with event status and
+interval but without handle values. Its generated input covers Sniff,
+no-event and multiple-link cases, adapter filtering, reported drops
+and malformed frames. Run the fixture from the release source tree.
+
+```sh
+python3 -I -B research/archive/analysis/hci-link-mode-helper/test_reducer.py
+```
+
 ## Replay on synthetic input
 
 These archived tools use Python's standard library and can be run from
