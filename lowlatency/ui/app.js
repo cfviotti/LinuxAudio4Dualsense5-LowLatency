@@ -344,6 +344,8 @@ let captureSnapshot;
 let sweepPreview;
 let latestSweep;
 let earlierSweep;
+let savedSweepId = "";
+let loadedSweepBefore;
 let sweepPageRequest;
 let sweepPageError;
 let renderedSweepRange;
@@ -701,16 +703,15 @@ function sweepBase() {
 }
 
 function drawSweep(sweep) {
-  if (latestSweep?.run !== sweep.run) {
+  if (!savedSweepId && latestSweep?.run !== sweep.run) {
     sweepPageRequest?.abort();
     sweepPageRequest = undefined;
     earlierSweep = undefined;
+    loadedSweepBefore = undefined;
     sweepPageError = undefined;
   }
   latestSweep = sweep;
-  el("sweep-base").textContent = "Base profile " + label(sweepBase());
-  const design = sweep.design === "ordered" ? "Custom sequence" : "Settings grid";
-  el("sweep-run").textContent = sweep.run ? design + " · " + sweep.run : "Waiting for a sweep";
+  el("sweep-base").textContent = "Base for a new sweep · " + label(sweepBase());
   for (const control of el("sweep-axes").querySelectorAll("input, select, button")) control.disabled = sweep.active;
   el("add-sweep-axis").disabled = sweep.active;
   el("sweep-design").disabled = sweep.active;
@@ -719,20 +720,34 @@ function drawSweep(sweep) {
   el("preview-sweep").disabled = sweep.active || sweepActionPending;
   el("start-sweep").disabled = sweep.active || sweepActionPending || sweepPreview === undefined || snapshot.external_capture;
   el("stop-sweep").disabled = !sweep.active || sweepActionPending;
-  el("export-sweep").disabled = sweep.active || !sweep.recent.length;
   el("sweep-recorder-busy").hidden = !snapshot.external_capture;
   if (sweep.run && (sweep.active || !sweepPreview)) el("sweep-status").textContent = sweep.message;
   drawSweepPage();
 }
 
+function sweepResultPage() {
+  return earlierSweep || (savedSweepId ? null : latestSweep);
+}
+
 function drawSweepPage() {
-  const page = earlierSweep || latestSweep;
+  const page = sweepResultPage();
+  const resultRun = savedSweepId ? page : latestSweep;
+  const run = savedSweepId || page?.run;
+  const scope = savedSweepId ? "Saved sweep" : resultRun?.active ? "Current sweep" : "Latest sweep";
+  const design = resultRun?.design === "ordered" ? "Custom sequence" : resultRun?.design === "grid" ? "Settings grid" : null;
+  el("sweep-run").textContent = run ? [scope, design, run].filter(Boolean).join(" · ") : "Waiting for a sweep";
+  const savedStatus = el("saved-sweep-status");
+  savedStatus.hidden = !savedSweepId || !page;
+  savedStatus.textContent = savedSweepId ? page?.message ?? "" : "";
   el("sweep-earlier").disabled = !page?.earlier_before || !!sweepPageRequest;
-  el("sweep-latest").disabled = !earlierSweep && !sweepPageRequest;
+  el("sweep-latest").disabled = !loadedSweepBefore && !sweepPageRequest && !(savedSweepId && !page);
+  el("export-sweep").disabled = !page?.recent.length || !!sweepPageRequest || !!resultRun?.active;
   const rows = page?.recent || [];
   const range = rows.length ? "Arms " + rows.at(-1).number + "–" + rows[0].number
-    + " of " + latestSweep.completed + " recorded." : "No recorded arms yet.";
-  const message = sweepPageRequest ? "Loading earlier results…" : sweepPageError || range;
+    + " of " + resultRun.completed + " recorded"
+    + (resultRun.completed < resultRun.total ? " · " + resultRun.total + " planned." : ".")
+    : "No recorded arms yet.";
+  const message = sweepPageRequest ? "Loading sweep results…" : sweepPageError || range;
   if (el("sweep-page-status").textContent !== message) el("sweep-page-status").textContent = message;
   const pageKey = [page?.run, rows[0]?.number, rows.at(-1)?.number].join("/");
   if (pageKey === renderedSweepRange) return;
@@ -759,12 +774,92 @@ function drawSweepPage() {
   }));
 }
 
+async function readSweepPage(run, before) {
+  sweepPageRequest?.abort();
+  const controller = new AbortController();
+  sweepPageRequest = controller;
+  sweepPageError = undefined;
+  drawSweepPage();
+  const query = new URLSearchParams({ run });
+  if (before) query.set("before", before);
+  try {
+    const response = await request("/api/sweep?" + query, { signal: controller.signal });
+    if (sweepPageRequest === controller && run === (savedSweepId || latestSweep?.run)) {
+      if (response.run !== run) throw new Error("The service returned a different sweep.");
+      earlierSweep = response;
+      loadedSweepBefore = before;
+    }
+  } catch (error) {
+    if (sweepPageRequest === controller) sweepPageError = error.message;
+  } finally {
+    if (sweepPageRequest === controller) {
+      sweepPageRequest = undefined;
+      drawSweepPage();
+    }
+  }
+}
+
+function setupSavedSweeps() {
+  const select = el("saved-sweep");
+  const refresh = el("refresh-saved-sweeps");
+  const older = el("older-saved-sweeps");
+  const status = el("saved-sweep-list-status");
+  let cursor;
+  let pending = false;
+  const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" });
+
+  async function load(before) {
+    if (pending) return;
+    pending = true;
+    refresh.disabled = true;
+    older.disabled = true;
+    try {
+      const query = before ? "?" + new URLSearchParams({ before }) : "";
+      const page = await request("/api/sweeps" + query);
+      cursor = page.earlier_before;
+      const ids = [...new Set([...(savedSweepId ? [savedSweepId] : []), ...page.runs])];
+      const choices = ids.map((id) => {
+        const match = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z-([0-9a-f]{8})$/.exec(id);
+        const date = match && new Date(match[1] + "-" + match[2] + "-" + match[3] + "T"
+          + match[4] + ":" + match[5] + ":" + match[6] + "Z");
+        const name = date && Number.isFinite(date.valueOf()) ? dateFormat.format(date) + " · " + match[7] : id;
+        return new Option(name, id);
+      });
+      select.replaceChildren(new Option("Follow current sweep", ""), ...choices);
+      select.value = savedSweepId;
+      status.textContent = page.runs.length ? "" : before ? "No older saved sweeps." : "No saved sweeps yet.";
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      pending = false;
+      refresh.disabled = false;
+      older.disabled = !cursor;
+    }
+  }
+
+  select.addEventListener("change", () => {
+    sweepPageRequest?.abort();
+    sweepPageRequest = undefined;
+    earlierSweep = undefined;
+    loadedSweepBefore = undefined;
+    sweepPageError = undefined;
+    savedSweepId = select.value;
+    if (savedSweepId) readSweepPage(savedSweepId);
+    else drawSweepPage();
+  });
+  refresh.addEventListener("click", () => load());
+  older.addEventListener("click", () => load(cursor));
+  return load;
+}
+
 function setupSweeps() {
   let rowNumber = 0;
   let draftGeneration = 0;
   let actionGeneration = 0;
   const axes = el("sweep-axes");
   let editedBase;
+  let savedListRevision;
+  const refreshSavedSweeps = setupSavedSweeps();
 
   function available() {
     const base = sweepBase();
@@ -940,32 +1035,20 @@ function setupSweeps() {
   el("stop-sweep").addEventListener("click", async () => {
     await sweepAction("/api/sweep/stop", {});
   });
-  el("sweep-earlier").addEventListener("click", async () => {
-    const page = earlierSweep || latestSweep;
+  el("sweep-earlier").addEventListener("click", () => {
+    const page = sweepResultPage();
     if (!page?.earlier_before || sweepPageRequest) return;
-    const controller = new AbortController();
-    sweepPageRequest = controller;
-    sweepPageError = undefined;
-    drawSweepPage();
-    const query = new URLSearchParams({ run: page.run, before: page.earlier_before });
-    let errorMessage;
-    try {
-      const response = await request("/api/sweep?" + query, { signal: controller.signal });
-      if (sweepPageRequest === controller && response.run === latestSweep?.run) earlierSweep = response;
-    } catch (error) {
-      errorMessage = error.message;
-    } finally {
-      if (sweepPageRequest === controller) {
-        sweepPageRequest = undefined;
-        sweepPageError = errorMessage;
-        drawSweepPage();
-      }
-    }
+    readSweepPage(page.run, page.earlier_before);
   });
   el("sweep-latest").addEventListener("click", () => {
+    if (savedSweepId) {
+      readSweepPage(savedSweepId);
+      return;
+    }
     sweepPageRequest?.abort();
     sweepPageRequest = undefined;
     earlierSweep = undefined;
+    loadedSweepBefore = undefined;
     sweepPageError = undefined;
     drawSweepPage();
   });
@@ -985,6 +1068,12 @@ function setupSweeps() {
           invalidate();
         }
         drawSweep(value);
+        const revision = (value.run || "") + "/" + Number(value.active);
+        if ((savedListRevision === undefined || !value.active && revision !== savedListRevision)
+            && document.activeElement !== el("saved-sweep")) {
+          savedListRevision = revision;
+          refreshSavedSweeps();
+        }
       }
     } catch {
       if (actionGeneration === generation) el("sweep-status").textContent = "Could not read sweep status";
@@ -1327,11 +1416,18 @@ async function init() {
   setupHistoricalProfiles();
   setupSweeps();
   el("export-sweep").addEventListener("click", async () => {
+    const target = sweepResultPage()?.run;
+    if (!target) return;
     try {
-      const { run, receipt } = await request("/api/sweep/receipt");
+      const query = new URLSearchParams({ run: target });
+      const { run, receipt } = await request("/api/sweep/receipt?" + query);
+      if (run !== target) throw new Error("The service returned a different sweep.");
       saveJson("edge-sweep-" + run + ".json", receipt);
     } catch (error) {
-      el("sweep-status").textContent = error.message;
+      if (sweepResultPage()?.run === target) {
+        sweepPageError = error.message;
+        drawSweepPage();
+      }
     }
   });
   el("classic-scan-toggle").addEventListener("change", async (event) => {

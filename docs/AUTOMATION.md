@@ -58,10 +58,11 @@ candidates use the Bluetooth headphone route.
 |---|---|
 | `POST /api/sweep/start` with the previewed plan | Starts the run and returns its `run` ID. The panel follows it live. |
 | `GET /api/sweep` | Returns the current sweep ID, design, status, progress and up to 50 arm records, newest first. |
-| `GET /api/sweep?run=<id>&before=<earlier_before>` | Returns an earlier page for the same run. Use the cursor from the preceding response. |
+| `GET /api/sweeps` | Lists saved run IDs, newest first. Pass the returned `earlier_before` as `?before=<id>` for older saved runs. |
+| `GET /api/sweep?run=<id>` | Returns the newest arm page for a specific live or saved run. Add `&before=<earlier_before>` to get an earlier arm page for that same run. |
 | `GET /api/harness` | Returns recent live probe measurements and recorder ownership. A blank value indicates unavailable timing. |
 | `POST /api/sweep/stop` with `{}` | Requests cancellation. Wait for `active` to clear and check the playback state. |
-| `GET /api/sweep/receipt` | Returns the current run's complete saved result after it stops. Older receipts remain on disk in `dualsense-edge-lowlatency/sweeps` under `XDG_STATE_HOME` or `~/.local/state`. |
+| `GET /api/sweep/receipt` | Returns the current run's saved receipt after it stops. Pass `?run=<id>` to download a specific saved run. Receipts are stored in `dualsense-edge-lowlatency/sweeps` under `XDG_STATE_HOME` or `~/.local/state`. |
 
 The run keeps recipes temporary. When it ends, the service requests the
 saved profile again. Poll `/api/state` to see the saved `settings`,
@@ -69,7 +70,9 @@ saved profile again. Poll `/api/state` to see the saved `settings`,
 A sender change takes effect asynchronously. A configured value and a fresh
 sender readback may arrive in different polls. A completed short arm is a
 screening result. Compare matched coverage, interruption counts, window
-flags and reference conditions before promoting a candidate.
+flags and reference conditions before promoting a candidate. An
+`interrupted` status identifies a recovered checkpoint whose final
+outcome was never written.
 
 If a write returns `409`, refresh state and resolve the conflict before
 retrying. The panel and API share the same recorder and audio controls.

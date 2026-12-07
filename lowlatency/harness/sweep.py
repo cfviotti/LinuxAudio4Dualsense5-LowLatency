@@ -1,12 +1,16 @@
 """Measure temporary playback profiles through the same two-jack harness."""
 
+from contextlib import contextmanager
 from datetime import datetime, timezone
+from heapq import nlargest
 from itertools import product
 import json
+import math
 import os
 from pathlib import Path
 import re
 import secrets
+import stat
 import threading
 import time
 
@@ -17,7 +21,79 @@ from settings import FIELDS, validate
 
 MAX_ARMS = 256
 VISIBLE_RESULTS = 50
+VISIBLE_RUNS = 25
 MAX_RECEIPT = 2 * 1024 * 1024
+RUN_ID = re.compile(r"[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}")
+SAVED_STATUSES = {"finished", "cancelled", "error", "interrupted"}
+INTERRUPTED_MESSAGE = "The sweep was interrupted. Showing the saved measurements."
+
+
+def finite_number(value):
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError("Invalid sweep measurement.")
+    return number
+
+
+def valid_saved_arm(row, number):
+    if (not isinstance(row, dict) or type(row.get("number")) is not int or row["number"] != number
+            or not all(isinstance(row.get(key), dict) for key in ("profile", "changes", "capture"))
+            or any(type(value) not in (str, int, bool) for value in row["changes"].values())):
+        return False
+    capture = row["capture"]
+    if not isinstance(capture.get("state"), str):
+        return False
+    for key in ("summary", "observed_summary"):
+        summary = capture.get(key)
+        if summary is None:
+            continue
+        if not isinstance(summary, dict):
+            return False
+        continuity = summary.get("continuity")
+        if continuity is not None and (not isinstance(continuity, dict)
+                                       or type(continuity.get("assessed_seconds")) not in (int, float)):
+            return False
+    return True
+
+
+def saved_details(receipt):
+    if not isinstance(receipt, dict):
+        raise ValueError("Invalid sweep receipt.")
+    rows = receipt.get("arms")
+    if not isinstance(rows, list) or not 0 < len(rows) <= MAX_ARMS:
+        raise ValueError("Invalid sweep arms.")
+    if not all(valid_saved_arm(row, number) for number, row in enumerate(rows, 1)):
+        raise ValueError("Invalid sweep arm metadata.")
+    total = receipt.get("total", len(rows))
+    design = receipt.get("design", "grid")
+    message = receipt.get("message")
+    status = receipt.get("status")
+    if (type(total) is not int or not len(rows) <= total <= MAX_ARMS or design not in ("grid", "ordered")
+            or message is not None and (not isinstance(message, str) or len(message) > 4096)
+            or status is not None and (not isinstance(status, str) or status not in SAVED_STATUSES)):
+        raise ValueError("Invalid sweep receipt metadata.")
+    if not message:
+        status, message = "interrupted", INTERRUPTED_MESSAGE
+    elif status is None:
+        # Older receipts only recorded a final message, and earlier versions only wrote checkpoints.
+        if message.startswith("Sweep cancelled."):
+            status = "cancelled"
+        elif message.startswith(("Sweep stopped after", "Could not save")):
+            status = "error"
+        elif message.startswith("Sweep finished.") and len(rows) == total:
+            status = "finished"
+        else:
+            status, message = "interrupted", INTERRUPTED_MESSAGE
+    if status == "finished" and len(rows) != total:
+        raise ValueError("Incomplete sweep marked as finished.")
+    return {"design": design, "total": total, "message": message, "status": status}
+
+
+def result_page(run, rows, before=None):
+    end = len(rows) if before is None else min(before - 1, len(rows))
+    start = max(0, end - VISIBLE_RESULTS)
+    return {"run": run, "recent": rows[start:end][::-1], "completed": len(rows),
+            "earlier_before": start + 1 if start else None}
 
 
 def plan(request):
@@ -84,33 +160,83 @@ class Sweep:
         self.design = None
         self.rows = []
         self.message = "Ready for a profile sweep"
+        self.run_status = "idle"
         base = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
         self.out = base / "dualsense-edge-lowlatency" / "sweeps"
         self._restore_recent()
 
+    @contextmanager
+    def _directory(self):
+        directory = os.open(self.out, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            yield directory
+        finally:
+            os.close(directory)
+
+    def _saved_runs(self):
+        try:
+            with self._directory() as directory, os.scandir(directory) as entries:
+                for entry in entries:
+                    run, suffix = os.path.splitext(entry.name)
+                    if suffix != ".json" or not RUN_ID.fullmatch(run):
+                        continue
+                    try:
+                        info = entry.stat(follow_symlinks=False)
+                    except FileNotFoundError:
+                        continue
+                    if stat.S_ISREG(info.st_mode) and 0 < info.st_size <= MAX_RECEIPT:
+                        yield run
+        except FileNotFoundError:
+            return
+
+    def history(self, before=None):
+        # Keep room for the continuation cursor and a checkpoint for the live run.
+        runs = nlargest(VISIBLE_RUNS + 2, (run for run in self._saved_runs() if before is None or run < before))
+        with self.lock:
+            active_run = self.run if self.worker and self.worker.is_alive() else None
+        runs = [run for run in runs if run != active_run]
+        return {"runs": runs[:VISIBLE_RUNS],
+                "earlier_before": runs[VISIBLE_RUNS - 1] if len(runs) > VISIBLE_RUNS else None}
+
+    def _read_receipt(self, run):
+        if not isinstance(run, str) or not RUN_ID.fullmatch(run):
+            return None
+        try:
+            with self._directory() as directory:
+                flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+                descriptor = os.open(run + ".json", flags, dir_fd=directory)
+                try:
+                    info = os.fstat(descriptor)
+                    if not stat.S_ISREG(info.st_mode) or not 0 < info.st_size <= MAX_RECEIPT:
+                        return None
+                    with os.fdopen(descriptor, "rb", closefd=False) as file:
+                        raw = file.read(MAX_RECEIPT + 1)
+                finally:
+                    os.close(descriptor)
+            if len(raw) <= MAX_RECEIPT:
+                receipt = json.loads(raw, parse_float=finite_number, parse_constant=finite_number)
+                return receipt, saved_details(receipt)
+        except (OSError, ValueError, RecursionError):
+            pass
+        return None
+
     def _restore_recent(self):
-        candidates = sorted(self.out.glob("*.json"), reverse=True)
-        for path in candidates:
-            if not re.fullmatch(r"[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}\.json", path.name):
+        try:
+            candidates = sorted(self._saved_runs(), reverse=True)
+        except OSError:
+            return
+        for run in candidates:
+            saved = self._read_receipt(run)
+            if saved is None:
                 continue
-            try:
-                if path.stat().st_size > MAX_RECEIPT:
-                    continue
-                receipt = json.loads(path.read_text())
-                arms = receipt.get("arms", [])
-                if not isinstance(arms, list) or len(arms) > MAX_ARMS:
-                    continue
-            except (OSError, ValueError, AttributeError):
-                continue
-            if not all(isinstance(row, dict) and {"number", "profile", "changes", "capture"} <= row.keys()
-                       and row["number"] == number for number, row in enumerate(arms, 1)):
-                continue
-            self.run = path.stem
-            self.design = "ordered" if receipt.get("design") == "ordered" else "grid"
-            self.rows = arms
-            self.index = len(arms)
-            self.total = receipt.get("total", self.index)
-            self.message = receipt.get("message") or "Recovered measurements from the previous service session."
+            receipt, details = saved
+            self.run = run
+            self.design = details["design"]
+            self.rows = receipt["arms"]
+            self.index = len(self.rows)
+            self.total = details["total"]
+            self.message = details["message"]
+            self.run_status = details["status"]
             return
 
     def active(self):
@@ -135,6 +261,7 @@ class Sweep:
                 self.run = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(4)
                 self.design = design
                 self.message = "Starting the sweep"
+                self.run_status = "running"
                 self.worker = threading.Thread(target=self._run, args=(profiles, measure, reservation, restart_each),
                                                daemon=True)
                 self.worker.start()
@@ -142,6 +269,7 @@ class Sweep:
                 self.harness.release_sweep(reservation)
                 self.worker = None
                 self.message = "Could not start the sweep worker."
+                self.run_status = "error"
                 raise
 
     def stop(self):
@@ -155,35 +283,32 @@ class Sweep:
 
     def status(self):
         with self.lock:
-            return {"active": bool(self.worker and self.worker.is_alive()),
-                    "message": self.message, "index": self.index, "total": self.total, "design": self.design,
-                    **self._page()}
+            return self._current_page()
 
-    def _page(self, before=None):
-        end = len(self.rows) if before is None else min(before - 1, len(self.rows))
-        start = max(0, end - VISIBLE_RESULTS)
-        return {"run": self.run, "recent": self.rows[start:end][::-1], "completed": len(self.rows),
-                "earlier_before": start + 1 if start else None}
+    def _current_page(self, before=None):
+        return {"active": bool(self.worker and self.worker.is_alive()), "status": self.run_status,
+                "message": self.message, "index": self.index, "total": self.total, "design": self.design,
+                **result_page(self.run, self.rows, before)}
 
-    def page(self, run, before):
+    def page(self, run, before=None):
         with self.lock:
-            if run != self.run:
-                return None
-            return self._page(before)
+            if run == self.run and self.worker and self.worker.is_alive():
+                return self._current_page(before)
+        saved = self._read_receipt(run)
+        if saved is None:
+            return None
+        receipt, details = saved
+        rows = receipt["arms"]
+        return {"active": False, "index": len(rows), **details, **result_page(run, rows, before)}
 
-    def receipt(self):
+    def receipt(self, run=None):
         with self.lock:
-            run = self.run
-            if not run or not self.rows or self.worker and self.worker.is_alive():
+            if run is None:
+                run = self.run
+            if run == self.run and self.worker and self.worker.is_alive():
                 return None
-        try:
-            with (self.out / (run + ".json")).open("rb") as file:
-                raw = file.read(MAX_RECEIPT + 1)
-            if len(raw) <= MAX_RECEIPT:
-                return {"run": run, "receipt": json.loads(raw)}
-        except (OSError, ValueError):
-            pass
-        return None
+        saved = self._read_receipt(run)
+        return None if saved is None else {"run": run, "receipt": saved[0]}
 
     def _ready(self, profile, generation):
         deadline = time.monotonic() + 15
@@ -221,8 +346,8 @@ class Sweep:
     def _run(self, profiles, options, reservation, restart_each):
         all_rows = []
         receipt = {"capture_settings": options, "total": len(profiles), "restart_each": restart_each,
-                   "design": self.design, "arms": all_rows}
-        message = "Sweep finished. Returning to the saved profile."
+                   "design": self.design, "arms": all_rows, "status": "interrupted"}
+        status, message = "interrupted", INTERRUPTED_MESSAGE
         path = self.out / (self.run + ".json")
         reference = None
         try:
@@ -252,21 +377,29 @@ class Sweep:
                 with self.lock:
                     self.rows = all_rows.copy()
                 if result["state"] == "error":
+                    status = "error"
                     message = "Sweep stopped after a capture error. Returning to the saved profile."
                     break
             if self.cancel.is_set():
+                status = "cancelled"
                 message = "Sweep cancelled. Returning to the saved profile."
+            elif status != "error" and len(all_rows) == len(profiles):
+                status = "finished"
+                message = "Sweep finished. Returning to the saved profile."
         except OSError:
+            status = "error"
             message = "Could not save the sweep results. Returning to the saved profile."
         finally:
             try:
                 self.settings.set_trial()
                 if all_rows:
                     try:
-                        atomic_write(path, json.dumps(receipt | {"message": message}, indent=2) + "\n")
+                        atomic_write(path, json.dumps(receipt | {"status": status, "message": message}, indent=2) + "\n")
                     except OSError:
+                        status = "error"
                         message = "Could not save the final sweep receipt. Returning to the saved profile."
                 with self.lock:
+                    self.run_status = status
                     self.message = message
             finally:
                 self.harness.release_sweep(reservation)

@@ -21,12 +21,15 @@ PORT = 43131
 HOST = f"127.0.0.1:{PORT}"
 ORIGIN = "http://" + HOST
 PACKETS = re.compile(r"/api/packets(?:\?after=([0-9]{1,12}))?\Z")
-SWEEP_PAGE = re.compile(r"/api/sweep\?run=([0-9]{8}T[0-9]{6}Z-[0-9a-f]{8})&before=([1-9][0-9]{0,2})\Z")
 
 
 def serve(config, playback, harness, sweep, radio, trace, ready):
     from session import CHOICES, DEFAULT as HARNESS_DEFAULT, RecorderBusy
-    from sweep import MAX_ARMS, plan
+    from sweep import MAX_ARMS, RUN_ID, plan
+
+    sweep_history = re.compile(rf"/api/sweeps(?:\?before=({RUN_ID.pattern}))?")
+    sweep_page = re.compile(rf"/api/sweep\?run=({RUN_ID.pattern})(?:&before=([1-9][0-9]{{0,2}}))?")
+    sweep_receipt = re.compile(rf"/api/sweep/receipt(?:\?run=({RUN_ID.pattern}))?")
 
     token = secrets.token_urlsafe(24)
     service_id = secrets.token_hex(12)
@@ -93,16 +96,23 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                         self.send_json(200, metadata)
             elif self.path == "/api/sweep":
                 self.send_json(200, sweep.status())
-            elif matches := SWEEP_PAGE.fullmatch(self.path):
-                result = sweep.page(matches[1], int(matches[2]))
+            elif matches := sweep_history.fullmatch(self.path):
+                try:
+                    history = sweep.history(matches[1])
+                except OSError:
+                    self.send_json(503, {"error": "Saved sweep history is unavailable."})
+                else:
+                    self.send_json(200, history)
+            elif matches := sweep_page.fullmatch(self.path):
+                result = sweep.page(matches[1], int(matches[2]) if matches[2] is not None else None)
                 if result is None:
-                    self.send_json(409, {"error": "The sweep changed. Follow the latest results to continue."})
+                    self.send_json(404, {"error": "The requested sweep results are unavailable."})
                 else:
                     self.send_json(200, result)
-            elif self.path == "/api/sweep/receipt":
-                receipt = sweep.receipt()
+            elif matches := sweep_receipt.fullmatch(self.path):
+                receipt = sweep.receipt(matches[1])
                 if receipt is None:
-                    self.send_json(404, {"error": "No completed sweep data is available."})
+                    self.send_json(404, {"error": "No saved sweep receipt is available."})
                 else:
                     self.send_json(200, receipt)
             elif self.path in FILES:

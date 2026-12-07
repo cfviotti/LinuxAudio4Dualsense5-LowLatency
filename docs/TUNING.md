@@ -72,9 +72,12 @@ applies each entry independently to that base. The empty object repeats
 it. This keeps deliberate repeats and skips unscheduled combinations.
 [Local automation guide](AUTOMATION.md)
 
-The results table starts with the latest 50 recorded arms. **Earlier
-results** steps back through the current run. **Follow latest** resumes
-the live view. **Save sweep data** exports the complete finished run.
+The results table follows the current sweep by default. Use **Run to view**
+to open a saved run while another sweep is active. **Earlier results**
+steps back through the selected run, and **Latest arms** returns to its
+newest 50 arms. Select **Follow current sweep** to return to the live results.
+**Save sweep data** exports the selected saved receipt, including retained
+arms from an interrupted run. **Older saved runs** pages through the list.
 For Program and Reference, the results show Edge-only interruption
 candidates alongside the delay and the number of seconds the waveform
 screen could assess. The detector merges adjacent observations of a

@@ -150,9 +150,13 @@ recovery and tuning behavior.
   for the current arm. Check the starting state, the gap between arms, a
   recorder error, and a standalone or manual capture following the sweep.
 - In a sweep with more than 50 arms, verify numeric ranges, earlier arm
-  pages, and returning to Follow latest while an earlier request is
-  pending. Check restored pages after the service restarts and that a new
-  sweep replaces the previous run in the live view.
+  pages, and returning to **Latest arms** while an earlier request is
+  pending. Check restored pages after the service restarts. Pin an older
+  saved run, start a new sweep, and verify that its live chart and controls
+  follow the current run while the results table stays pinned. Export the
+  pinned receipt and compare the run ID and arms with its disk file.
+  Check saved-run list pagination and interrupted checkpoints. Select
+  **Follow current sweep** to return to the live table.
 - Compare the sweep's Edge-only candidates and assessed time with saved
   Program or Reference windows for a clean arm and a flagged arm. Verify
   one interruption across overlapping windows produces one cluster, a

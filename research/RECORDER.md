@@ -101,8 +101,9 @@ without comparing its timing. The Harness page displays the current arm.
 
 The sweep retains complete per-arm recipes and aggregate measurements
 under `~/.local/state/dualsense-edge-lowlatency/sweeps/`, or the
-equivalent under `XDG_STATE_HOME`. Its recent table shows up to 50 arms
-from the latest run and reloads them when the service restarts.
+equivalent under `XDG_STATE_HOME`. The results table follows the current
+run and shows up to 50 arms at a time. Choose a saved run to review its
+measurements and export its receipt after a restart or during a new sweep.
 An unavailable or partly matched arm should be interpreted with its
 measurement coverage. Use the short-screen counts and p90 to select
 candidates for endurance runs. Sender readback verifies the requested

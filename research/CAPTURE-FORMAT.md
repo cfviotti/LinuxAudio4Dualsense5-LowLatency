@@ -128,8 +128,10 @@ python3 -B research/methods/replay.py score exported-windows.json --duration 480
 
 [Release qualification procedure](../docs/RELEASE-CHECKLIST.md#qualify-the-default-headphone-profile)
 
-**Sweeps → Save sweep data** exports all recorded arms, including those
-older than the 50 rows shown in the panel. Each arm records the requested
+**Sweeps → Save sweep data** exports the selected run's recorded arms,
+including those older than the 50 rows shown in the panel. A saved
+checkpoint may have an interrupted status even if every planned arm
+was written. Each arm records the requested
 profile and its first and latest observations. If page scan changes during
 an arm, the panel marks that arm unconfirmed. If the scan state differs from
 the reference arm, the JSON retains observed timing under `observed_summary`
