@@ -67,10 +67,11 @@ function label(recipe) {
   return recipe ? options.modes[recipe.mode] + " · FE " + recipe.fe : "No sender active";
 }
 
-function settingApplies(field, recipe) {
-  return (!field.route || field.route === recipe.route)
-    && (!field.requires || recipe[field.requires])
-    && Object.entries(field.when || {}).every(([key, value]) => recipe[key] === value);
+function settingApplies(field, values, { allowUnknown = false } = {}) {
+  const matches = (key, expected) => values[key] === expected || (allowUnknown && values[key] === undefined);
+  return (!field.route || matches("route", field.route))
+    && (!field.requires || matches(field.requires, true))
+    && Object.entries(field.when || {}).every(([key, value]) => matches(key, value));
 }
 
 function editable(field, recipe) {
@@ -206,7 +207,8 @@ function drawMicrophone(playback, settings) {
   let message = "Waiting for the optional microphone sender.";
   if (available === true) {
     message = mic.default === true ? mic.description + " is the SteamOS default input."
-      : "Choose " + mic.description + " in SteamOS or in your app.";
+      : mic.default === false ? "Choose " + mic.description + " in SteamOS or in your app."
+        : mic.description + " is available. Check the selected input in SteamOS or your app.";
   } else if (available === false) {
     message = "The Edge microphone is not available in SteamOS yet.";
   } else if (mic) {
@@ -262,18 +264,23 @@ function drawSettings(saved, playback) {
     title.scope = "row";
     title.textContent = field.label;
     row.append(title);
-    const senderUsesSetting = requested && settingApplies(field, requested);
+    const requestedActive = requested && settingApplies(field, requested);
+    const reportedActive = requested && settingApplies(field, reported, { allowUnknown: true });
+    const differs = requested && (reportedActive
+      ? reported[id] !== undefined && (!requestedActive || reported[id] !== requested[id])
+      : requestedActive);
+    const confirmed = requested ? formatSetting(field, reported[id], reportedActive) : "—";
     const columns = [
       formatSetting(field, saved[id], settingApplies(field, saved)),
-      requested ? formatSetting(field, requested[id], senderUsesSetting) : "—",
-      requested ? formatSetting(field, reported[id], senderUsesSetting) : "—",
+      requested ? formatSetting(field, requested[id], requestedActive) : "—",
+      differs ? confirmed + " · Differs from request" : confirmed,
     ];
     for (const value of columns) {
       const cell = document.createElement("td");
       cell.textContent = value;
       row.append(cell);
     }
-    if (senderUsesSetting && reported[id] !== undefined && reported[id] !== requested[id]) row.classList.add("setting-diff");
+    if (differs) row.classList.add("setting-diff");
     return row;
   }));
 }

@@ -192,6 +192,12 @@ recovery and tuning behavior.
   older state response and edit a draft during Apply to check that newer
   state and newer draft edits survive. Check that old sender telemetry is
   cleared as the service hands over to the new stream.
+- In the isolated panel, supply sender feedback with a different pacing
+  policy or bass setting from the requested profile. Check that Confirmed
+  shows the sender's dependent settings and describes the disagreement in
+  text. Then omit the feedback fields and check that unavailable values
+  read as unconfirmed. With a visible microphone and an unreadable default
+  input, check that the panel asks the reader to verify the input selection.
 - In a second tab, replace a capture or sweep while the first tab still
   displays it. Check that the first tab cannot stop or export the new
   recording using the old ID. Delay an old Harness poll across Start and

@@ -5,9 +5,10 @@ start from the named FE24 recipe. **Settings readback** is available in
 both Playback and Tuning. The Saved column shows the recipe persisted on
 disk. Requested shows the values supplied to the current sender, including
 temporary sweep recipes. Confirmed shows values available from fresh sender
-telemetry. **Inactive** means the recipe leaves a conditional setting unused,
-such as fixed trim with adaptive feedback. **Unconfirmed** means an active
-setting lacks sender readback. Fixed values such as the FE byte in the
+telemetry. Each column uses its own settings to determine when a control is
+**Inactive**, such as fixed trim with adaptive feedback. **Unconfirmed**
+means the sender has supplied no current value. The Confirmed cell flags
+any observed difference from the request. Fixed values such as the FE byte in the
 reference recipe stay visible. Confirmation can lag a live change or remain
 unavailable while audio is idle. The editor keeps a separate draft while a
 sweep runs.
