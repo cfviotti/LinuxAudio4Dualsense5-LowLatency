@@ -10,7 +10,8 @@ import subprocess
 import tarfile
 from tempfile import TemporaryDirectory
 
-from package import BINARIES, BUNDLED_METHODS, NAME, ROOT, elf_dependencies, snapshot, source_members
+from package import (BINARIES, BUNDLED_METHODS, NAME, ROOT, elf_dependencies,
+                     snapshot, source_members, verify_executable)
 
 
 def git_identity(ref):
@@ -117,10 +118,9 @@ def verify(archive, checksum, ref):
             for name, item in files.items():
                 with bundle.extractfile(item) as member:
                     if name in binaries:
-                        header = member.read(20)
-                        if (item.mode != 0o755 or not header.startswith(b"\x7fELF\x02\x01\x01")
-                                or header[18:20] != b"\x3e\x00"):
-                            raise ValueError(f"Expected an executable x86-64 ELF: {name}.")
+                        if item.mode != 0o755:
+                            raise ValueError(f"{name} is missing its executable mode.")
+                        verify_executable(member, item.size, name)
                         member.seek(0)
                     actual = file_digest(member, "sha256").hexdigest()
                 if actual != hashes[name]:

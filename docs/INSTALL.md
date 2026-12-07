@@ -30,7 +30,11 @@ audio output. Pairing may happen before or after installation. The
 service waits for one connected Edge with headphones and publishes a
 selectable PipeWire output. SteamOS manages the default audio route.
 
-Open the control panel at <http://127.0.0.1:43131/> from the Deck.
+Open **DualSense Edge Audio** from the Desktop Mode application menu.
+It opens the Deck’s browser at <http://127.0.0.1:43131/>. You can also enter
+that address directly. The launcher is added to your user applications
+directory and is removed on uninstall if it still matches the package.
+[Desktop entry specification](https://specifications.freedesktop.org/desktop-entry/latest/recognized-keys.html)
 **Playback** shows the saved profile, the running sender, the controller's
 headset-jack report and the default output that SteamOS reports. When the
 selected profile creates an output, Playback shows its name as it appears
@@ -141,6 +145,8 @@ systemctl --user enable --now ds5-membrane-sink.service
 ```
 
 If you launched a research sender by hand or use a differently named
-service, stop it using its own controls. When the player detects another
-writer at runtime, Playback shows the conflict. Keep its existing
-configuration for switching back. [Research picker migration](MIGRATION.md)
+service, stop it using its own controls. If Playback is waiting for the
+controller lock, it checks again after you stop the research sender. When
+Playback reports that a previous sender requires cleanup, use the
+research install's recovery procedure. Keep its existing configuration
+for switching back. [Research picker migration](MIGRATION.md)

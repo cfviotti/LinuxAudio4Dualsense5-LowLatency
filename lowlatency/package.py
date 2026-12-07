@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import struct
 import subprocess
 import tarfile
 from tempfile import TemporaryDirectory
@@ -30,8 +31,12 @@ ROOT_FILES = {
     "lowlatency/install.py": "install.py",
     "lowlatency/release.Dockerfile": "lowlatency/release.Dockerfile",
     f"lowlatency/{NAME}.service": f"{NAME}.service",
+    f"lowlatency/{NAME}.desktop": f"{NAME}.desktop",
 }
 BUNDLED_METHODS = ("waveform.py", "score.py")
+ELF_HEADER = struct.Struct("<16sHHIQQQIHHHHHH")
+PROGRAM_HEADER = struct.Struct("<IIQQQQQQ")
+GLIBC_INTERPRETER = b"/lib64/ld-linux-x86-64.so.2\0"
 
 
 def snapshot(revision, destination, *, env=None):
@@ -78,6 +83,41 @@ def elf_dependencies(binary):
         "libraries": sorted(set(re.findall(r"Shared library: \[([^\]]+)\]", dynamic))),
         "glibc_versions": sorted(set(re.findall(r"\bGLIBC_\d+(?:\.\d+)+\b", versions))),
     }
+
+
+def verify_executable(stream, size, name):
+    """Check the executable layout before trusting dependency metadata."""
+    invalid = f"{name} needs a loadable x86-64 glibc executable."
+    header = stream.read(ELF_HEADER.size)
+    if len(header) != ELF_HEADER.size:
+        raise ValueError(invalid)
+    (ident, kind, machine, version, entry, table, _, _, header_size,
+     segment_size, count, _, _, _) = ELF_HEADER.unpack(header)
+    if (not ident.startswith(b"\x7fELF\x02\x01\x01") or kind not in (2, 3) or machine != 62 or version != 1
+            or header_size != ELF_HEADER.size or segment_size != PROGRAM_HEADER.size or not 0 < count <= 256
+            or not header_size <= table <= size - segment_size * count):
+        raise ValueError(invalid)
+    stream.seek(table)
+    raw = stream.read(segment_size * count)
+    if len(raw) != segment_size * count:
+        raise ValueError(invalid)
+    entry_mapped = False
+    interpreters = []
+    for segment, flags, offset, address, _, stored, memory, _ in PROGRAM_HEADER.iter_unpack(raw):
+        if segment in (1, 3) and offset + stored > size:
+            raise ValueError(invalid)
+        if segment == 1:
+            if stored > memory:
+                raise ValueError(invalid)
+            if flags & 1 and address <= entry < address + stored:
+                entry_mapped = True
+        elif segment == 3:
+            interpreters.append((offset, stored))
+    if not entry_mapped or len(interpreters) != 1 or interpreters[0][1] != len(GLIBC_INTERPRETER):
+        raise ValueError(invalid)
+    stream.seek(interpreters[0][0])
+    if stream.read(len(GLIBC_INTERPRETER)) != GLIBC_INTERPRETER:
+        raise ValueError(invalid)
 
 
 def source_members(source):
@@ -130,11 +170,11 @@ def package(build, staging, revision, *, source_archive, epoch, build_receipt):
         raise ValueError("Choose a new output directory for this package.")
     for name in BINARIES:
         file = build / name
+        info = file.stat()
+        if not info.st_mode & 0o111:
+            raise ValueError(f"{name} is missing its executable mode.")
         with file.open("rb") as binary:
-            header = binary.read(20)
-        if (not file.stat().st_mode & 0o111 or not header.startswith(b"\x7fELF\x02\x01\x01")
-                or header[18:20] != b"\x3e\x00"):
-            raise ValueError(f"{name} needs to be an executable x86-64 ELF.")
+            verify_executable(binary, info.st_size, name)
     staging.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".package-staging-", dir=staging.parent) as directory:
         pending = Path(directory) / "release"

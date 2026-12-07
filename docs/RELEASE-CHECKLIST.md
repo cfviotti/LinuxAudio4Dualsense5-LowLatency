@@ -53,9 +53,15 @@ recovery and tuning behavior.
   binary and update the manifest and archive checksums to match. Verify
   that the release verifier still rejects the dependency mismatch. Check
   the extracted native probe source and Makefile against the same Git tag.
+  Substitute a relocatable object or a binary without the glibc
+  interpreter and verify assembly and verification reject it.
 - On clean SteamOS, exercise installation before pairing, volume, normal
   audio outputs, controller input, jack changes, sleep/reconnect, updates,
   rollback, reboot and uninstall. Use the regular logged-in account.
+- Launch the panel from the Desktop Mode application menu with the
+  installed service running. Check default and custom `XDG_DATA_HOME`
+  settings. Verify uninstall removes the packaged launcher and keeps a
+  user-edited entry or existing link with the same name.
 - Interrupt uninstall after the unit file is removed and again after some
   package files are deleted. Retry from the extracted package. Check for
   a clean service removal, a completed cleanup and retained user recipes.
@@ -71,6 +77,11 @@ recovery and tuning behavior.
   saved configuration before and after switching both ways. Cover explicit
   `not-found` on a clean Deck and an unreadable or incomplete manager reply.
   Only the former should pass the absence check.
+- Start LowLatency while the old research sender holds the controller lock.
+  Stop the research sender normally and confirm LowLatency connects without
+  a service restart. In a disposable runtime directory, retain its cleanup
+  marker after releasing the lock and verify LowLatency waits for the
+  previous install's recovery.
 - During an update on the verification system, occupy the panel's port
   temporarily. Verify the installer reports the launch error and returns
   the previous install. Release the port and verify a normal update.
@@ -347,12 +358,16 @@ Keep one verification record for the candidate you intend to publish.
    runs if a tag points to a commit carrying its tag-triggered workflow.
    [Candidate workflow handoff](BUILD.md#transfer-a-candidate-from-github-actions)
 2. Use a source tag that resolves to the exact commit in the archive
-   verification receipt. Upload the qualified archive and checksum to
-   the matching release. With GitHub CLI, `--verify-tag` makes release
-   creation require an existing tag. Verify its target separately.
+   verification receipt. Verify the tag's target separately. Upload
+   the qualified archive and checksum to a draft for that tag. With
+   GitHub CLI, `gh release create --draft --verify-tag` requires an
+   existing tag and leaves the release unpublished.
    [GitHub CLI release options](https://cli.github.com/manual/gh_release_create)
-3. Download the published files and run the verifier against the tag.
-   Compare the archive digest with the hardware receipt. Add the
-   verified download link to the installation section and check the
-   public README links. Keep historical results labeled with their
-   original build and conditions.
+3. Download the draft assets into a fresh directory and verify them
+   against the tag. Compare the archive digest with the hardware
+   qualification receipt. Review the release notes and asset list
+   before publishing the draft. [GitHub CLI download](https://cli.github.com/manual/gh_release_download)
+4. Download the public assets and repeat the verification and digest
+   comparison. Add the verified download link to the installation
+   section and check the public README links. Keep historical results
+   labeled with their original build and conditions.

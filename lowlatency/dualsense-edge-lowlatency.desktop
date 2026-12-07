@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=DualSense Edge Audio
+Comment=Open the LowLatency control panel
+Icon=audio-headphones
+TryExec=xdg-open
+Exec=xdg-open http://127.0.0.1:43131/
+Terminal=false
+Categories=AudioVideo;Audio;

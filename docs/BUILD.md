@@ -63,7 +63,8 @@ python3 -B lowlatency/verify_release.py \
 ```
 
 The verifier checks the adjacent checksum, internal file list and hashes,
-binary file headers, and both receipts. It compares archived source to the
+the binaries' executable segments and glibc interpreter, and both receipts.
+It compares archived source to the
 expected Git snapshot and uses `readelf` on temporary copies of the binaries
 to check their linked libraries and glibc requirements. The JSON output
 records the source commit, source tree, archive hash, manifest hash,
@@ -86,15 +87,20 @@ that will be uploaded. [Release checklist](RELEASE-CHECKLIST.md)
 ## Transfer a candidate from GitHub Actions
 
 A local build and an Actions build are both usable as review candidates.
-For Actions, select the ref that contains **Steam Deck package** and check
-the completed run's head commit against the intended source commit. The
-fork was created with the upstream tag-triggered publisher on `main`.
-Check the workflow at the candidate ref before selecting it. GitHub uses
-the workflow version at the event ref, and manual dispatch depends on the
-workflow file being available to the default branch.
+GitHub starts with Actions disabled on a new fork. Once Actions is enabled
+and the reviewed branch is present on the fork, dispatch by workflow file
+and explicit branch. On the fork's `main` branch the same filename was
+originally the upstream tag publisher. Review the file on the candidate
+branch first, then compare the completed run's head commit with the commit
+you intend to package.
+
+```sh
+gh workflow run release.yml --repo cfviotti/LinuxAudio4Dualsense5-LowLatency --ref low-latency
+```
+
 [Fork workflow on main](https://github.com/cfviotti/LinuxAudio4Dualsense5-LowLatency/blob/main/.github/workflows/release.yml)
-· [GitHub workflow ref behavior](https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows#workflow-triggers)
-· [Manual dispatch](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch)
+· [GitHub CLI workflow dispatch](https://cli.github.com/manual/gh_workflow_run)
+· [Workflows on forks](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflows-in-forked-repositories)
 
 Keep the extracted review artifact's player archive, checksum and
 `verification.json` together. Run the archive verification against the

@@ -546,14 +546,28 @@ class Playback:
                                "DualSense BT Speaker"}) or known_competing_writer()
 
     def run(self):
-        lock = Path(os.environ["XDG_RUNTIME_DIR"]) / "dualsense-edge-audio-v0.lock"
+        runtime = Path(os.environ["XDG_RUNTIME_DIR"])
+        lock = runtime / "dualsense-edge-audio-v0.lock"
+        recovery = runtime / "dualsense-edge-audio-v0-recovery-required"
         with lock.open("a") as owned:
-            try:
-                fcntl.flock(owned, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                self.report("Another DualSense audio service holds the controller lock")
-                self.stop.wait()
-                return
+            while not self.stop.is_set():
+                try:
+                    fcntl.flock(owned, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    self.report("Another DualSense audio service holds the controller lock. Stop it to continue.")
+                else:
+                    # The research runners leave this marker if a sender could
+                    # not be reaped. Check it with the shared lock held.
+                    try:
+                        recovery.lstat()
+                    except FileNotFoundError:
+                        break
+                    except OSError:
+                        self.report("Could not check the research sender recovery marker. Retrying.")
+                    else:
+                        self.report("A previous research sender requires cleanup checks before playback can start.")
+                    fcntl.flock(owned, fcntl.LOCK_UN)
+                self.stop.wait(2)
             while not self.stop.is_set():
                 try:
                     selected, count, preferred, unknown = self.wanted_controller()

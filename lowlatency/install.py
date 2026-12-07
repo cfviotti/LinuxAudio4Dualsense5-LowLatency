@@ -18,6 +18,8 @@ import tempfile
 
 NAME = "dualsense-edge-lowlatency"
 UNIT = NAME + ".service"
+LAUNCHER = NAME + ".desktop"
+PANEL_URL = "http://127.0.0.1:43131/"
 UPSTREAM_UNIT = "ds5-membrane-sink.service"
 ROOT = Path.home() / ".local/share" / NAME
 ACTIVATION = ROOT / "pending-activation.json"
@@ -204,7 +206,8 @@ def preflight(directory, *, report=False):
     with sender.open("rb") as binary:
         header = binary.read(20)
     if (platform.system() != "Linux" or platform.machine() != "x86_64" or not os.access(sender, os.X_OK)
-            or not header.startswith(b"\x7fELF\x02\x01\x01") or header[18:20] != b"\x3e\x00"):
+            or not header.startswith(b"\x7fELF\x02\x01\x01") or header[18:20] != b"\x3e\x00"
+            or header[16:18] not in (b"\x02\x00", b"\x03\x00")):
         raise ValueError("This package needs the executable x86-64 sender and an x86-64 system.")
     minimum = required_glibc(directory)
     runtime = os.confstr("CS_GNU_LIBC_VERSION") or ""
@@ -463,6 +466,35 @@ def activate(target):
     ACTIVATION.unlink()
 
 
+def desktop_launcher(*, remove=False):
+    base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+    if not base.is_absolute():
+        base = Path.home() / ".local/share"
+    destination = base / "applications" / LAUNCHER
+    try:
+        source = (HERE / LAUNCHER).read_bytes()
+        if os.path.lexists(destination):
+            owned = (not destination.is_symlink() and destination.is_file()
+                     and destination.stat().st_size == len(source) and destination.read_bytes() == source)
+            if remove and owned:
+                destination.unlink()
+            elif not owned:
+                print("Kept the existing Desktop Mode launcher with that name.")
+            return
+        if not remove:
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=destination.parent) as folder:
+                pending = Path(folder) / LAUNCHER
+                pending.write_bytes(source)
+                pending.chmod(0o644)
+                os.link(pending, destination)
+    except OSError:
+        if remove:
+            print("Could not remove the Desktop Mode launcher.")
+        else:
+            print(f"Could not add the Desktop Mode launcher. Open {PANEL_URL} on the Deck.")
+
+
 def uninstall():
     reload_needed = UNIT_PATH.exists() or installed("current") is not None or installed("previous") is not None
     if UNIT_PATH.exists():
@@ -551,8 +583,11 @@ def main():
             activate(target)
         elif args.action == "uninstall":
             uninstall()
+            desktop_launcher(remove=True)
         else:
             activate(stage(package_id))
+            desktop_launcher()
+            print(f"Open DualSense Edge Audio in Desktop Mode or visit {PANEL_URL} on the Deck.")
         return 0
 
 

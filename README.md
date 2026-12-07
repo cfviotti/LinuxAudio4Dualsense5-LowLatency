@@ -28,8 +28,9 @@ To prepare a local candidate, start by building the package from this branch.
    menu. The service detects the headset jack and makes the output available.
    SteamOS owns the output selection.
 
-The installer adds a user service and stores the program and recipes in
-your home directory. Install, update, rollback and uninstall run from the
+The installer adds a user service and a **DualSense Edge Audio** launcher
+in Desktop Mode. It stores the program and recipes in your home
+directory. Install, update, rollback and uninstall run from the
 regular account. SteamOS keeps its normal Bluetooth scanning policy by
 default. The optional scan experiment uses a separate administrator step
 and can delay new Classic Bluetooth connections during a pause.
