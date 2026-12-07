@@ -96,6 +96,67 @@ the missing admission rule for an eight-second capture. The corrected
 loader passed a generated check. These receipts supply no paired
 physical result for Audio mode on that build. [Run provenance](../../index.json)
 
+## Reconstruct the label-only FE24 candidate
+
+The first named FE24 profile changed the **display name** to
+**Edge Headphones (BT)** while keeping the PipeWire routing name
+`ds5_edge_research_only`. The label transformer replaced one 20-byte
+literal in the ELF's read-only data and kept the surrounding bytes,
+including the GNU build ID. Use SHA-256 to identify the two executables.
+
+| Artifact | SHA-256 |
+|---|---|
+| Original compact catalog ELF | `0cf398eff1239162a00308c41c99a7f668d22dee89ccf353111ba197e9e6d6d3` |
+| Label-only candidate ELF | `e8787cf1d7802d9e47019139be10273ff5988c6c057ddec143b315249ff43c65` |
+
+Supply the original catalog ELF under the name `original-compact-elf`.
+The archive includes its [generated C source](compact-fe0-28.c).
+A clean rebuild that matches the original ELF hash remains unverified.
+The transformer accepts only the pinned binary and creates a separate
+output file. This is a way to reproduce historical bytes for analysis.
+
+```sh
+mkdir -p dist/research
+python3 -I -B research/archive/analysis/edge-label-elf-lab/elf_label.py \
+  --input original-compact-elf \
+  --expect-sha 0cf398eff1239162a00308c41c99a7f668d22dee89ccf353111ba197e9e6d6d3 \
+  --output dist/research/fe24-label-candidate
+sha256sum dist/research/fe24-label-candidate
+```
+
+The independent historical check ran both executables in a private
+PipeWire graph with a socket-backed fake HID endpoint. It observed the
+same `node.name` and `Audio/Sink` class. Both `node.description` and
+`media.name` changed from **DualSense BT Speaker** to **Edge Headphones
+(BT)**. The fake endpoint received 78-byte setup reports. That fixture
+exercised naming and setup. A later physical check kept the named
+output through a service restart and recorded twelve matched timing
+samples at 512 frames. Use the original eight-minute arm to discuss
+endurance. [Indexed fixture](../../index.json) ·
+[Physical naming and qualification](../../../docs/MIGRATION.md#where-the-output-name-came-from)
+
+The [graph driver](../analysis/edge-label-elf-lab/fake_graph.py),
+[shim](../analysis/edge-label-elf-lab/shim.c) and its
+[fake HID dependency](../analysis/linuxaudio-edge-lab/fakehid.c)
+preserve the method. The dependency was committed later at its original
+path. Its byte identity at the time of the historical check is unverified.
+Run the following from the package directory inside a disposable Linux
+container with GCC, Python, PipeWire, WirePlumber and a private D-Bus
+session. Keep host audio sockets and controller devices out of the
+container. The original local container image was outside Git.
+
+```sh
+export XDG_RUNTIME_DIR=$(mktemp -d)
+export PIPEWIRE_RUNTIME_DIR="$XDG_RUNTIME_DIR"
+export XDG_STATE_HOME="$XDG_RUNTIME_DIR/state" XDG_CONFIG_HOME="$XDG_RUNTIME_DIR/config"
+mkdir -p "$XDG_STATE_HOME" "$XDG_CONFIG_HOME"
+lab=research/archive/analysis/edge-label-elf-lab
+install -m 700 original-compact-elf "$XDG_RUNTIME_DIR/original"
+install -m 700 dist/research/fe24-label-candidate "$XDG_RUNTIME_DIR/candidate"
+gcc -O2 -shared -fPIC "$lab/shim.c" -o "$XDG_RUNTIME_DIR/shim.so" -ldl
+dbus-run-session -- python3 -I -B "$lab/fake_graph.py"
+```
+
 ## The historical Gaming Mode output
 
 The tested historical service kept the chosen executable and used

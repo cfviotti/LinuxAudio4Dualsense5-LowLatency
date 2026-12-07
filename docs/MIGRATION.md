@@ -31,6 +31,12 @@ upstream unit handoff for an ordinary LinuxAudio installation.
 
 ## Where the output name came from
 
+The earlier **Edge Headphones (BT)** preset changed the executable's
+display string and kept its internal routing name. It had a short
+physical check after a service restart. The later **DualSense Edge
+headphones (BT-LL)** name below came from the sender's launch
+environment. [Earlier executable and checks](../research/archive/senders/README.md#reconstruct-the-label-only-fe24-candidate)
+
 The historical service set PipeWire's node name, description, nickname
 and media name through its launch environment. The change retained the
 same sender executable. A private graph with fake HID checked 38

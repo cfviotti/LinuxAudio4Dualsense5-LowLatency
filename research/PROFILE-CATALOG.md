@@ -33,7 +33,7 @@ one-off executables outside this menu. [Timed recipes and source hashes](archive
 | FE33 compact | `45946318` | Historical upper-range 0x34 sender. [Recover its source and read the paired measurements](#reconstruct-the-fe33-compact-source) |
 | FE31 and FE29 compact | `021d0f35` | Two recipes for the same historical 0x34 sender. Use the saved FE to distinguish them. |
 | Experimental FE0 through FE28, plus FE26 opt-in hold | `0cf398ef` | Exact [common generated C](archive/senders/compact-fe0-28.c). The FE26 hold was a separate policy. A draft leaves radio controls to the current system. |
-| FE24 label candidate | `e8787cf1` | Historical label-only change on the common experimental lineage. Its exact generated file remains open. |
+| FE24 label candidate | `e8787cf1` | Fixed-width display-name change to the original compact ELF. [Exact transformation and evidence](archive/senders/README.md#reconstruct-the-label-only-fe24-candidate) |
 | FE24 fixed 512 | `e9743e85` | Exact [earlier private-driver C](archive/senders/fe24-private-512.c). This predates byte-65 feedback. |
 | FE24 feedback 512 | `7a2f3fa6` | Exact [qualified source](../lowlatency/sender/final_fe24.c). Select **Restore tested FE24** for the corresponding release recipe. |
 | Final FE24 Lab | `0e91b066` | Exact [historical FE-adjustable C](archive/senders/fe24-adjustable.c). The current compact lab adds settings beyond the earlier FE control. |

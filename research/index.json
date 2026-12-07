@@ -5560,6 +5560,73 @@
       ]
     },
     {
+      "id": "fe24-label-elf-private-graph",
+      "date": "2026-11-28",
+      "name": "Fixed-width FE24 display-name change in a fake HID PipeWire graph",
+      "evidence_kind": "verified executable digests, static comparison and historical synthetic device fixture",
+      "archive": "archive/senders/README.md#reconstruct-the-label-only-fe24-candidate",
+      "original_elf_sha256": "0cf398eff1239162a00308c41c99a7f668d22dee89ccf353111ba197e9e6d6d3",
+      "candidate_elf_sha256": "e8787cf1d7802d9e47019139be10273ff5988c6c057ddec143b315249ff43c65",
+      "label_offset_bytes": 50145,
+      "provenance": [
+        {
+          "path": "analysis/edge-label-elf-lab/elf_label.py",
+          "last_revision": "33b417d00395e467dfb32cd1ebefd2b7a51a9711",
+          "blob": "aca2f9c90b57e32f9b108a7b9979d66b2c78e8f2",
+          "exact_copy": "archive/analysis/edge-label-elf-lab/elf_label.py"
+        },
+        {
+          "path": "analysis/edge-label-elf-lab/fake_graph.py",
+          "last_revision": "33b417d00395e467dfb32cd1ebefd2b7a51a9711",
+          "blob": "bec68ccb48e3c793849d9503396fbc4bf7703422",
+          "exact_copy": "archive/analysis/edge-label-elf-lab/fake_graph.py"
+        },
+        {
+          "path": "analysis/edge-label-elf-lab/shim.c",
+          "last_revision": "33b417d00395e467dfb32cd1ebefd2b7a51a9711",
+          "blob": "23ed5afa94be49624f3b4f3d5347cd3b2ae559ac",
+          "exact_copy": "archive/analysis/edge-label-elf-lab/shim.c"
+        },
+        {
+          "path": "analysis/linuxaudio-edge-lab/fakehid.c",
+          "last_revision": "798dbc95656fe11c0c3349f31d814d23a62f7a1a",
+          "blob": "4299d37034e5e3de552b0ca1bf9e873350277eab",
+          "exact_copy": "archive/analysis/linuxaudio-edge-lab/fakehid.c"
+        },
+        {
+          "path": "analysis/edge-label-elf-lab/run_fake_graph.sh",
+          "last_revision": "33b417d00395e467dfb32cd1ebefd2b7a51a9711",
+          "blob": "c7026b7e93f284750b10d6b385b0d8c4eb7db7f0"
+        },
+        {
+          "path": "analysis/edge-label-independent-review/elf-candidate-review.md",
+          "last_revision": "9d2c5fd81496c09f0126ea7754b351a65927e430",
+          "blob": "28e947605f0634ef263f3b6a82d86b40cdb438d7"
+        }
+      ]
+    },
+    {
+      "id": "fe24-label-elf-local-deployment",
+      "date": "2026-11-28",
+      "name": "Early named FE24 output on the research Steam Deck",
+      "evidence_kind": "physical route and short paired jack capture",
+      "archive": "archive/senders/README.md#reconstruct-the-label-only-fe24-candidate",
+      "matched_samples_after_restart": 12,
+      "observed_callback_frames": 512,
+      "provenance": [
+        {
+          "path": "analysis/fe23-25-timed-endurance/README.md",
+          "last_revision": "85c9d4599a3f22836b6bb8d71c779f2fcfa53bf6",
+          "blob": "6edd438baa1d475821e970d467aeb10ac7e81f5c"
+        },
+        {
+          "path": "product/local_winner_setup/install_fe24.py",
+          "last_revision": "85c9d4599a3f22836b6bb8d71c779f2fcfa53bf6",
+          "blob": "b783425f29416e828dd8c650f1ff9935e4f7a72a"
+        }
+      ]
+    },
+    {
       "id": "fe24-historical-gaming-output-name",
       "date": "2026-11-29",
       "name": "Historical Gaming Mode output name, per-sink volume and private graph controls",
