@@ -38,6 +38,12 @@ recovery and tuning behavior.
   a build from the frozen snapshot. Confirm a failed package assembly
   leaves its requested output path available for a retry.
   [Build procedure](BUILD.md)
+- Compare the pinned-container build from independent clones, including a
+  checkout whose directory name contains spaces. Add a disposable local
+  Git export exclusion and an inherited `MAKEFILES` value. Confirm the
+  resulting package still contains the committed source and that an output
+  directory symlink is rejected. Record the observed archive and sender
+  digests separately from the historical installation.
 - Run the source-based archive verifier against each candidate and the
   final downloaded artifact. Record its JSON receipt. Use disposable
   copies to verify that a different source revision, broken checksum,

@@ -20,22 +20,27 @@ def command(args, env):
 
 def build_release(staging):
     env = dict(os.environ)
-    for argument in ("CFLAGS", "CPPFLAGS", "LDFLAGS", "MAKEFLAGS", "GNUMAKEFLAGS",
+    for argument in ("CFLAGS", "CPPFLAGS", "LDFLAGS", "MAKEFILES", "MAKEFLAGS", "GNUMAKEFLAGS",
                      "MAKEOVERRIDES", "MFLAGS", "LD_PRELOAD"):
         env.pop(argument, None)
     env["LC_ALL"] = "C"
 
+    if staging.is_symlink():
+        raise ValueError("Choose a new output directory for this package.")
     staging = staging.resolve()
     if staging.exists():
         raise ValueError("Choose a new output directory for this package.")
     if command(["git", "status", "--porcelain", "--untracked-files=normal"], env):
         raise ValueError("Use a clean Git checkout so the recorded revision identifies the build inputs.")
-    revision, source_tree, epoch_text = command(["git", "show", "-s", "--format=%H%n%T%n%ct", "HEAD"], env).splitlines()
+    revision, source_tree, epoch_text = command(
+        ["git", "--no-replace-objects", "show", "-s", "--format=%H%n%T%n%ct", "HEAD"], env).splitlines()
     epoch = int(epoch_text)
     env["SOURCE_DATE_EPOCH"] = epoch_text
     target = command(["gcc", "-dumpmachine"], env)
     compiler = command(["gcc", "--version"], env).splitlines()[0]
     dependencies = {module: command(["pkg-config", "--modversion", module], env) for module in MODULES}
+    tooling = {name: command([name, "--version"], env).splitlines()[0]
+               for name in ("python3", "git", "make", "readelf", "pkg-config")}
 
     scratch = ROOT / "dist"
     scratch.mkdir(exist_ok=True)
@@ -48,11 +53,12 @@ def build_release(staging):
         with tarfile.open(archive_path, mode="r:") as archive:
             archive.extractall(source, filter="data")
         for path, *targets in BUILD_STEPS:
-            subprocess.run(["make", "-C", path, "CC=gcc", f"OUTPUT={build}", *targets],
+            output = os.path.relpath(build, source / path)
+            subprocess.run(["make", "-C", path, "CC=gcc", f"OUTPUT={output}", *targets],
                            cwd=source, env=env, check=True)
         abi = {name: elf_dependencies(build / name) for name in BINARIES}
         receipt = {"source_revision": revision, "source_tree": source_tree, "source_date_epoch": epoch, "compiler": compiler,
-                   "compiler_target": target, "pkg_config_versions": dependencies,
+                   "compiler_target": target, "pkg_config_versions": dependencies, "build_tools": tooling,
                    "make_targets": [list(step) for step in BUILD_STEPS], "elf_dependencies": abi}
         package(build, staging, revision, source_archive=archive_path, epoch=epoch, build_receipt=receipt)
 

@@ -1,9 +1,27 @@
 # Build the Steam Deck release
 
 Use a clean x86-64 Linux checkout of the commit you intend to package.
-The build uses Python 3.12 or later, Git, GCC, Make, pkg-config, binutils, and the
-PipeWire, Opus, and zlib development headers. The GitHub workflow
-installs these on Ubuntu 24.04 and runs the same command as a local build.
+To use the same build inputs as GitHub Actions, build and run the
+[container recipe](../lowlatency/release.Dockerfile) from that checkout.
+It fixes the Ubuntu base image by digest and uses Ubuntu's signed
+November 12, 2026 package snapshot for the compiler and dependencies.
+[Ubuntu Snapshot Service](https://snapshot.ubuntu.com/)
+
+```sh
+docker build --platform linux/amd64 -f lowlatency/release.Dockerfile -t edge-lowlatency-builder lowlatency
+docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD:/work" -w /work \
+  edge-lowlatency-builder python3 -B lowlatency/build_release.py dist/package
+```
+
+The container command assumes an ordinary clone with its Git objects in
+the mounted directory. Compiler and Python versions from the container
+are recorded in `BUILD.json`. The package snapshot and image are needed
+when building the container. The source build itself works offline once
+the container is available.
+
+To use native build tools, install Python 3.12 or later, Git, GCC, Make,
+pkg-config, binutils, and the PipeWire, Opus and zlib development headers.
+From the checkout, run the same builder directly.
 
 ```sh
 python3 -B lowlatency/build_release.py dist/package
@@ -11,8 +29,8 @@ python3 -B lowlatency/build_release.py dist/package
 
 The command compiles the reference FE24 sender, the two lab senders,
 and the native probe. It writes an archive and its SHA-256 checksum.
-Run it with a fresh destination for each build. The command snapshots
-the Git commit once, compiles from that snapshot and puts source and
+Run it with a fresh destination for each build. The command reads the
+committed Git files and their modes, compiles from that snapshot and puts source and
 research files from the same snapshot in the download. The native probe's
 C source and Makefile are in the extracted `harness/` directory. The
 requested output directory appears when the archive and checksum are ready.
@@ -20,7 +38,7 @@ requested output directory appears when the archive and checksum are ready.
 | Release file | What it records |
 |---|---|
 | `MANIFEST.json` | Source commit, commit timestamp, and SHA-256 for every payload file. |
-| `BUILD.json` | Git source tree ID, compiler version and target, pkg-config dependency versions, Make targets, and the libraries and GLIBC symbol versions recorded in each ELF. |
+| `BUILD.json` | Git source tree ID, compiler version and target, build tool and pkg-config module versions, Make targets, and the libraries and GLIBC symbol versions recorded in each ELF. |
 | `dualsense-edge-lowlatency.service` | The exact systemd unit that belongs to this package. The installer preserves the earlier unit when it rolls back. |
 | `dualsense-edge-lowlatency-x86_64.tar.gz.sha256` | Checksum of the entire downloadable archive. |
 

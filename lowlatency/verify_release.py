@@ -15,9 +15,10 @@ from package import BINARIES, BUNDLED_METHODS, NAME, ROOT, elf_dependencies, sna
 
 def git_identity(ref):
     revision = subprocess.check_output(
-        ["git", "rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}"], cwd=ROOT, text=True).strip()
+        ["git", "--no-replace-objects", "rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}"],
+        cwd=ROOT, text=True).strip()
     tree, epoch = subprocess.check_output(
-        ["git", "show", "-s", "--format=%T%n%ct", revision], cwd=ROOT, text=True).splitlines()
+        ["git", "--no-replace-objects", "show", "-s", "--format=%T%n%ct", revision], cwd=ROOT, text=True).splitlines()
     return {"source_revision": revision, "source_tree": tree, "source_date_epoch": int(epoch)}
 
 

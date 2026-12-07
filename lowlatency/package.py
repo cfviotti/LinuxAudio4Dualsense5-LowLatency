@@ -28,6 +28,7 @@ ROOT_FILES = {
     "LICENSE": "LICENSE",
     "README.md": "README.md",
     "lowlatency/install.py": "install.py",
+    "lowlatency/release.Dockerfile": "lowlatency/release.Dockerfile",
     f"lowlatency/{NAME}.service": f"{NAME}.service",
 }
 BUNDLED_METHODS = ("waveform.py", "score.py")
@@ -36,8 +37,34 @@ BUNDLED_METHODS = ("waveform.py", "score.py")
 def snapshot(revision, destination, *, env=None):
     if not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError("The source revision must be a full Git commit ID.")
-    subprocess.run(["git", "archive", "--format=tar", "-o", str(destination), revision],
-                   cwd=ROOT, env=env, check=True)
+    git = ["git", "--no-replace-objects"]
+    listing = subprocess.check_output([*git, "ls-tree", "-rlz", revision], cwd=ROOT, env=env)
+    # Read committed blobs directly. Git archive can filter and rewrite
+    # files according to repository-local attributes.
+    with tarfile.open(destination, "x:") as archive, subprocess.Popen(
+            [*git, "cat-file", "--batch"], cwd=ROOT, env=env,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE) as reader:
+        for entry in listing.split(b"\0"):
+            if not entry:
+                continue
+            meta, name = entry.split(b"\t", 1)
+            mode, kind, oid, size = meta.split()
+            path = os.fsdecode(name)
+            if kind != b"blob" or mode not in (b"100644", b"100755"):
+                raise ValueError(f"The release source needs an ordinary Git file: {path}.")
+            item = tarfile.TarInfo(path)
+            item.size = int(size)
+            item.mode = int(mode[-3:], 8)
+            reader.stdin.write(oid + b"\n")
+            reader.stdin.flush()
+            if reader.stdout.readline().split() != [oid, kind, size]:
+                raise ValueError(f"Git did not return the pinned blob for {path}.")
+            archive.addfile(item, reader.stdout)
+            if reader.stdout.read(1) != b"\n":
+                raise ValueError(f"Git truncated the pinned blob for {path}.")
+        reader.stdin.close()
+        if reader.wait() != 0:
+            raise ValueError("Git could not read the complete source tree.")
 
 
 def elf_dependencies(binary):
