@@ -451,6 +451,11 @@ detector step and both branch event lists. Record the local digest of the
 source sent to Windows with the verdict. It identifies the bytes the
 Deck uploaded. Record gameplay and startup listening outcomes separately.
 
+For direct stereo calibration, retain the left and right peaks and digital
+limit counts. In a disposable calibration WAV, put one channel at full
+scale. Check that the analyzer identifies the affected channel and leaves
+zero skew unconfirmed.
+
 Remove an interior window, remove a branch event list, or replace the
 probe or recorder digest in a disposable copy of a qualification export.
 Verify the qualifier reports the corresponding evidence gap. Change one

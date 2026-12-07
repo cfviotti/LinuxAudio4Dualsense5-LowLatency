@@ -52,8 +52,11 @@ python3 -B research/methods/replay.py calibrate channel-capture.wav
 The probe plays left only, then right only, then the same broadband
 signal on both channels. It ends with two seconds of silence. The
 analysis uses the recording's final second to estimate each channel's
-noise floor. Positive `right_minus_left_samples` means the right
-channel arrived later. A result of zero across the qualified windows
+noise floor. `channel_levels` reports peak dBFS and the number of samples
+at the digital limits in each channel. Reduce the level and record again
+if either channel reaches full scale. The zero-skew check requires both
+channels to stay below those limits. Positive `right_minus_left_samples`
+means the right channel arrived later. A result of zero across the qualified windows
 bounds the measured difference at the 48 kHz sample resolution, about
 20.8 µs. The check covers the Deck DAC, cable or inline device, and
 Windows ADC together. Restore the two separate branches and check the

@@ -1,7 +1,7 @@
 """Generate and analyze the direct stereo common-signal channel check."""
 
 from array import array
-from math import sqrt
+from math import log10, sqrt
 from random import Random
 import wave
 
@@ -48,6 +48,11 @@ def channel_check(path):
     samples.frombytes(pcm)
     left, right = (array("f", (sample / 32768 for sample in samples[channel::2]))
                    for channel in (0, 1))
+    channel_levels = {}
+    for name, branch in (("left", left), ("right", right)):
+        peak = max(max(branch), -min(branch))
+        channel_levels[name] = {"peak_dbfs": round(20 * log10(peak), 2) if peak else None,
+                                "full_scale_samples": branch.count(-1) + branch.count(32767 / 32768)}
     floors = [sum(value * value for value in branch[-RATE:]) / RATE for branch in (left, right)]
     minimum = [max(1e-9, 16 * floor) for floor in floors]
     left_only, right_only, matches = [], [], []
@@ -72,8 +77,10 @@ def channel_check(path):
 
     stereo = (len(left_only) >= 3 and len(right_only) >= 3 and bool(matches)
               and max(left_only) < min(right_only) < max(right_only) < matches[0]["adc_frame"])
-    aligned = stereo and len(matches) >= 5 and all(row["right_minus_left_samples"] == 0 for row in matches)
-    return {"sample_rate": RATE, "quiet_channel_power": floors,
+    at_full_scale = any(levels["full_scale_samples"] for levels in channel_levels.values())
+    aligned = (stereo and not at_full_scale and len(matches) >= 5
+               and all(row["right_minus_left_samples"] == 0 for row in matches))
+    return {"sample_rate": RATE, "quiet_channel_power": floors, "channel_levels": channel_levels,
             "left_only_windows": left_only, "right_only_windows": right_only,
             "stereo_verified": stereo, "zero_skew_at_sample_resolution": aligned,
             "matched_windows": matches,

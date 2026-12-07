@@ -13,6 +13,7 @@ that exposes separate signal conductors. Verify the map by sending a
 quiet signal from each device alone. A stereo cable into a single
 controller jack is useful for testing stereo fidelity, while the two
 branches described here compare the timing of two separate devices.
+[Breakout contacts and solo playback](RIG.md#wire-the-three-plugs)
 
 Keep the same input gain, output volumes and recording mode when
 comparing runs. Windows monitoring should be off. Charger and ground

@@ -33,17 +33,38 @@ flowchart LR
     ADC --> Match["Match both recorded waveforms"]
 ```
 
-These channel assignments reflect the verified capture map. Verify your
-own cable with one probe branch at a time before applying that map.
-Use a stereo Line In, a breakout with dedicated conductors for the two
-signals, and leave Windows **Listen to this device** off. Calibrate any
-inline attenuator, adapter or isolation device on both branches. A
-reversed map appears as an apparent sign change.
+### Wire the three plugs
 
-A single Edge channel can reveal a cut in that channel. Use the direct
-stereo route to check left/right identity. The original wiring handoff
-had the paired-capture channels reversed. The solo Deck and Edge runs
-established the Windows orientation shown here.
+This is a reconstruction for the channel map verified in the recorded
+checks. Each 3.5 mm stereo TRS plug carries left on the tip, right on the
+ring, and a common return on the sleeve. [Texas Instruments connector diagram](https://www.ti.com/lit/ug/tidub66/tidub66.pdf#page=18)
+
+| Source contact | Windows Line In contact | What the recorder gets |
+|---|---|---|
+| Edge tip | Tip | Windows left carries the Edge's left headphone channel |
+| Deck tip | Ring | Windows right carries the Deck's left headphone channel |
+| Edge sleeve and Deck sleeve | Sleeve | Common return for both inputs |
+| Edge ring and Deck ring | Insulate each separately | The right-side outputs stay separate and unused |
+
+Check contact continuity with the cable unplugged at all three ends.
+Confirm that the two signal conductors remain separate from each other
+and from the return. Use Windows stereo Line In with **Listen to this
+device** off. Leave any inline noise device in place for verification and
+measurement. A common headphone splitter joins corresponding contacts,
+which would combine the two source outputs in this setup.
+
+### Verify the recording channel map
+
+Play the [calibration probe](CAPTURE-FORMAT.md#calibrate-the-two-input-channels)
+through the Deck jack only, then through the Edge only, and inspect the
+two Windows input tracks. Expect the Deck to dominate Windows right and
+the Edge to dominate Windows left. Keep the Windows input gain fixed
+between the checks. The original handoff described the channels in the
+opposite order. Use your own solo recordings to confirm the measured
+orientation before interpreting the sign of the latency. [Recorded solo checks](RIG-CALIBRATION.md#first-paired-channel-check)
+
+The paired rig measures one Edge headphone channel. Use the direct
+stereo route to check both sides for playback or cuts.
 
 ## Listen while capturing the Edge
 
