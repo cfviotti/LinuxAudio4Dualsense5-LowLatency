@@ -154,16 +154,21 @@ def probe(args):
 
 
 def upstream_conflict():
-    output = probe(["systemctl", "--user", "show", UPSTREAM_UNIT, "--property=ActiveState,UnitFileState"])
-    if output is None:
-        # systemd can return a nonzero status when the unit is absent.
-        return None
-    state = dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
-    if state.get("ActiveState") in {"active", "activating", "reloading", "deactivating"}:
+    output = probe(["systemctl", "--user", "show", "--all",
+                    "--property=LoadState,ActiveState,UnitFileState", UPSTREAM_UNIT])
+    state = dict(line.split("=", 1) for line in (output or "").splitlines() if "=" in line)
+    load, active, enabled = (state.get(key) for key in ("LoadState", "ActiveState", "UnitFileState"))
+    if active in {"active", "activating", "reloading", "deactivating", "refreshing"}:
         return "is running or changing state"
-    if state.get("UnitFileState") in {"enabled", "enabled-runtime"}:
+    if enabled in {"enabled", "enabled-runtime"}:
         return "is still enabled for automatic start"
-    return None
+    known_stopped = ((load == "not-found" and enabled == "")
+                     or (load == "masked" and enabled in {"masked", "masked-runtime"})
+                     or (load == "loaded" and enabled in {"disabled", "static", "indirect", "linked", "linked-runtime"}))
+    if active in STOPPED and known_stopped:
+        return None
+    raise RuntimeError(f"The SteamOS user service manager could not confirm that {UPSTREAM_UNIT} is absent or stopped "
+                       "and disabled. Check the user service state, then retry.")
 
 
 def library_missing(names):

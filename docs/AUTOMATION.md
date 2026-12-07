@@ -52,6 +52,11 @@ tries all combinations and deduplicates equivalent recipes. The API allows
 `/api/options` for allowed types and dependencies. The reference and all
 candidates use the Bluetooth headphone route.
 
+`harness.one_pass` gives the probe value, required capture duration and
+maximum scored duration for PRBS. Its 30-second capture scores up to
+16 seconds of probe audio. Both the manual form and the Sweep preview use
+the same selected Harness settings.
+
 ## Start, follow and save a run
 
 | Request | What it returns or changes |

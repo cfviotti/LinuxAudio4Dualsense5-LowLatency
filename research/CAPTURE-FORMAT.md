@@ -203,6 +203,7 @@ same directory. Publish a regular file owned by the Deck user, with mode
 | Row `time` | Unix time in milliseconds, used for positioning points on the chart. |
 | Row `delay_ms` or `delta_ms` | Paired Edge minus Deck delay in milliseconds. Negative values are valid. |
 | Row `deck_ms`, `edge_ms`, `uncertainty_ms` | Optional estimates from the recorder. Omit unavailable values. |
+| Row `epoch` | Optional nonnegative integer. Change it after a capture break so the chart doesn't draw a line across the gap. |
 
 An active recorder that has published no fresh chart for 3.5 seconds appears
 as waiting. After release, a final `idle` or `error` chart can remain visible

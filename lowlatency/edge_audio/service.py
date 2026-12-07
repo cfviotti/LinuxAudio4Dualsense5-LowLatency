@@ -16,7 +16,7 @@ import time
 import zlib
 
 from descriptor import report_shapes
-from device import (SENDER_INSTANCE, connected_devices, known_competing_writer, microphone_status,
+from device import (SENDER_INSTANCE, CleanupUnconfirmed, connected_devices, known_competing_writer, microphone_status,
                     sink_status, sinks, stop_child)
 from provenance import read_manifest, running_sender
 from sender_state import StartupPrime, atomic_write, packet_snapshot
@@ -544,6 +544,11 @@ class Playback:
                         self.report("Waiting for a Bluetooth DualSense Edge")
                 except PermissionError:
                     self.report("SteamOS did not grant this account access to the Edge")
+                except CleanupUnconfirmed:
+                    # Retain the sender lock. We cannot safely open a second writer.
+                    self.report("The old sender could not be stopped. Restart the LowLatency user service.")
+                    self.stop.wait()
+                    return
                 except (OSError, subprocess.SubprocessError, ValueError):
                     with self.lock:
                         self.connected = []
@@ -570,7 +575,18 @@ def main():
     radio = ClassicScan(playback, harness, SINK)
     sweep = Sweep(config, playback, harness, radio)
     trace = PacketTrace(playback)
-    worker = threading.Thread(target=playback.run, daemon=True)
+    worker_failure = []
+
+    def run_playback():
+        try:
+            playback.run()
+            if not playback.stop.is_set():
+                raise RuntimeError("The playback worker exited unexpectedly.")
+        except Exception as error:
+            worker_failure.append(error)
+            playback.stop.set()
+
+    worker = threading.Thread(target=run_playback, name="playback", daemon=True)
     radio_worker = threading.Thread(target=radio.run, name="classic-scan", daemon=True)
     packet_worker = threading.Thread(target=trace.run, name="packet-trace", daemon=True)
     for sig in (signal.SIGTERM, signal.SIGINT):
@@ -583,7 +599,7 @@ def main():
         radio_worker.start()
         packet_worker.start()
         endpoint = os.environ.get("NOTIFY_SOCKET")
-        if endpoint:
+        if endpoint and not playback.stop.is_set():
             if endpoint.startswith("@"):
                 endpoint = "\0" + endpoint[1:]
             with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as notifier:
@@ -602,6 +618,8 @@ def main():
             worker.join(timeout=25)
         if radio_worker.ident is not None:
             radio_worker.join(timeout=max(0, radio_deadline - time.monotonic()))
+    if worker_failure:
+        raise RuntimeError("The LowLatency playback worker stopped.") from worker_failure[0]
 
 
 if __name__ == "__main__":

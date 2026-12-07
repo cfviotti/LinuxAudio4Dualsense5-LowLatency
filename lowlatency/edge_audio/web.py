@@ -24,7 +24,7 @@ PACKETS = re.compile(r"/api/packets(?:\?after=([0-9]{1,12}))?\Z")
 
 
 def serve(config, playback, harness, sweep, radio, trace, ready):
-    from session import CHOICES, DEFAULT as HARNESS_DEFAULT, RecorderBusy
+    from session import CHOICES, DEFAULT as HARNESS_DEFAULT, ONE_PASS, RecorderBusy
     from sweep import MAX_ARMS, RUN_ID, plan
 
     sweep_history = re.compile(rf"/api/sweeps(?:\?before=({RUN_ID.pattern}))?")
@@ -77,7 +77,8 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
             elif self.path == "/api/options":
                 self.send_json(200, {"default": DEFAULT, "fields": FIELDS, "fixed": FIXED,
                                      "modes": {key: value["name"] for key, value in MODES.items()},
-                                     "harness": {"choices": CHOICES, "defaults": HARNESS_DEFAULT},
+                                     "harness": {"choices": CHOICES, "defaults": HARNESS_DEFAULT,
+                                                 "one_pass": ONE_PASS},
                                      "sweep_max_arms": MAX_ARMS,
                                      "token": token, "service_id": service_id})
             elif self.path == "/api/harness":

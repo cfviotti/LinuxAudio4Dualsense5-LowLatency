@@ -173,6 +173,7 @@
           <p class="muted">Select the Edge headphone output in SteamOS. Connect both jacks to the configured Windows Line In.</p>
           <form id="capture-form">
             <div class="capture-fields" id="capture-fields"></div>
+            <p id="capture-probe-note" class="muted" hidden></p>
             <div class="actions">
               <button id="start-capture" type="submit" disabled>Start probe</button>
               <button id="stop-capture" type="button" class="secondary" disabled>Stop probe</button>
@@ -216,6 +217,7 @@
               <option value="ordered">Run a custom sequence</option>
             </select>
             <p id="sweep-help">Each sweep measures the base recipe first and uses the same Harness probe settings for every arm.</p>
+            <p id="sweep-probe-summary" class="muted"></p>
             <div id="sweep-grid">
               <div id="sweep-axes" aria-label="Settings to vary"></div>
               <button id="add-sweep-axis" type="button" class="secondary">Add setting</button>

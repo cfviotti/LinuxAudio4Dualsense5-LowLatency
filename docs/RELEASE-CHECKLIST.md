@@ -61,7 +61,9 @@ recovery and tuning behavior.
 - Verify the conflict check with upstream's Bluetooth unit active and
   with it enabled but stopped. Confirm LowLatency activation works once
   the upstream unit is stopped and disabled. Compare upstream's unit and
-  saved configuration before and after switching both ways.
+  saved configuration before and after switching both ways. Cover explicit
+  `not-found` on a clean Deck and an unreadable or incomplete manager reply.
+  Only the former should pass the absence check.
 - During an update on the verification system, occupy the panel's port
   temporarily. Verify the installer reports the launch error and returns
   the previous install. Release the port and verify a normal update.
@@ -132,7 +134,10 @@ recovery and tuning behavior.
   a confirmed sink while the child stays alive. Confirm recovery reaps the
   old child before starting a new one, preserves the saved profile, and
   refuses a different sink with the same name. Check that it does not move
-  an app or override the selected output during recovery.
+  an app or override the selected output during recovery. Verify a child
+  that can't be reaped produces an actionable error and the service owns
+  the sender lock until stopped. An unexpected playback worker failure
+  should take down the panel with the service rather than leave it healthy.
 - Run a short sweep with a live Opus or telemetry change and a sender
   restart. Verify that only arms with stable matching readback produce
   comparison values and that the saved profile returns afterward.
@@ -181,7 +186,13 @@ recovery and tuning behavior.
 - Verify the latest-window readout during a local matched window and
   a quiet or clipped branch. Confirm the timestamp of the latest absolute
   timing uncertainty and that a scalar-only feed keeps unavailable details
-  out of its readout.
+  out of its readout. Include an isolated valid point and a capture epoch
+  change with less than one second between points. No line should connect
+  across either gap. Interrupt the chart poll while in Tuning and check
+  that retained readings are clearly identified in every view.
+- Pick the one-pass PRBS probe and check the 30-second capture and 16-second
+  scored-duration explanation in Harness and Sweeps. Switch back and verify
+  the earlier duration returns. The API still rejects an invalid combination.
 - During a probe with a game open, verify that the panel counts other
   linked playback streams per jack. Check stereo links count once, a
   muted but linked stream can still appear, and stopping the probe leaves

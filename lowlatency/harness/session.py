@@ -30,6 +30,7 @@ DEFAULT = {"probe": "program", "level_db": -30, "window_ms": 500, "duration_s": 
 CHOICES = {"probe": ("program", "soft", "reference", "pilot", "prbs"),
            "level_db": (-34, -30, -26, -22), "window_ms": (250, 500, 750),
            "duration_s": (6, 30, 60, 180, 480, 488)}
+ONE_PASS = {"probe": "prbs", "duration_s": 30, "scored_seconds": PRBS_ANALYSIS_FRAMES // RATE}
 OUTPUT = "DualSense Edge headphones (BT-LL)"
 CHART_LIMIT = 128 * 1024
 STANDALONE_ACTIVE = {"starting", "waiting", "measuring", "stopping"}
@@ -104,6 +105,9 @@ def standalone_chart(active, local_at):
             if type(value) in (int, float) and -500 <= value <= 500:
                 if key == "delay_ms" or value >= 0:
                     reading[key] = value
+        epoch = row.get("epoch")
+        if type(epoch) is int and 0 <= epoch <= 2**31 - 1:
+            reading["epoch"] = epoch
         readings.append((stamp, reading))
     rows = [{"t_s": (stamp - readings[0][0]) / 1000, **row} for stamp, row in readings]
     return state, rows
@@ -142,8 +146,8 @@ def capture_settings(value):
     if any(type(settings[key]) is not type(DEFAULT[key]) or settings[key] not in choices
            for key, choices in CHOICES.items()):
         raise ValueError("Choose a supported probe, volume, window and duration.")
-    if settings["probe"] == "prbs" and settings["duration_s"] != 30:
-        raise ValueError("Use the 30-second capture for the one-pass probe.")
+    if settings["probe"] == ONE_PASS["probe"] and settings["duration_s"] != ONE_PASS["duration_s"]:
+        raise ValueError(f"Use the {ONE_PASS['duration_s']}-second capture for the one-pass probe.")
     return settings
 
 
@@ -308,7 +312,7 @@ class Harness:
                 "source_pcm_sha256": self.probe_hash,
                 "recorder_mode": "wasapi_shared" if self.input_rate is not None else None,
                 "timing_basis": TIMING_BASIS,
-                "duration_seconds": (PRBS_ANALYSIS_FRAMES // RATE if self.settings["probe"] == "prbs"
+                "duration_seconds": (ONE_PASS["scored_seconds"] if self.settings["probe"] == ONE_PASS["probe"]
                                      else self.settings["duration_s"])}
 
     def status(self):
@@ -333,7 +337,7 @@ class Harness:
         if continuity is not None:
             summary["continuity"] = continuity
         # Keep only chartable scalar measurements in the real-time API.
-        chart_rows = [{field: row[field] for field in ("t_s", "deck_ms", "edge_ms", "delay_ms", "uncertainty_ms", "edge_only")
+        chart_rows = [{field: row[field] for field in ("t_s", "deck_ms", "edge_ms", "delay_ms", "uncertainty_ms", "edge_only", "epoch")
                        if field in row} for row in snapshot[-480:]]
         latest = ({key: snapshot[-1].get(key) for key in ("t_s", "reason", "edge_db", "deck_db",
                                                          "edge_match", "deck_match", "edge_only")}

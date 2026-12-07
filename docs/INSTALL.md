@@ -68,6 +68,11 @@ LowLatency name. A different service, alias or mask using that name causes
 setup to stop. Use the status command above to identify the conflict.
 [Systemd user service lookup](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html#Unit%20File%20Load%20Path)
 
+If the panel reports that the old sender could not stop, it won't open
+a second stream. Restart the LowLatency user service from the Deck with
+`systemctl --user restart dualsense-edge-lowlatency.service`. This won't
+change the saved profile.
+
 The installer targets the normal SteamOS user account. It uses stock
 HID access, PipeWire, BlueZ and the user's systemd session. The default
 leaves Bluetooth scanning under normal system control.
@@ -111,7 +116,11 @@ both be measured. [Recorder guide](../research/RECORDER.md)
 Use one Bluetooth audio sender at a time. The package check, install,
 update and rollback stop before activation if the upstream Bluetooth
 unit is running or enabled for automatic start. The installer leaves the
-upstream files and settings in your home directory.
+upstream files and settings in your home directory. If the user service
+manager can't confirm whether that unit is absent or stopped and disabled,
+setup stops before it changes anything. Inspect its `LoadState`,
+`ActiveState` and `UnitFileState` using `systemctl --user show ds5-membrane-sink.service`.
+[Systemd unit states](https://www.freedesktop.org/software/systemd/man/257/systemctl.html)
 
 To switch from the upstream Bluetooth service, run this as your
 SteamOS user before installing LowLatency.

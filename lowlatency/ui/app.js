@@ -447,18 +447,34 @@ function drawChart(canvas, rows, series, { from, until, min, max, guide, markers
     context.lineWidth = 2;
     context.beginPath();
     let previous = null;
+    const isolated = [];
+    let single = null;
     for (const row of rows) {
       if (!Number.isFinite(row[key])) {
+        if (single) isolated.push(single);
         previous = null;
+        single = null;
         continue;
       }
-      if (previous === null || row.stream !== previous.stream || row.t_s - previous.t_s > (row.maxStep ?? 1)) {
+      if (previous === null || row.stream !== previous.stream || row.epoch !== previous.epoch
+          || row.t_s - previous.t_s > (row.maxStep ?? 1)) {
+        if (single) isolated.push(single);
         context.moveTo(x(row.t_s), y(row[key]));
+        single = row;
+      } else {
+        context.lineTo(x(row.t_s), y(row[key]));
+        single = null;
       }
-      else context.lineTo(x(row.t_s), y(row[key]));
       previous = row;
     }
     context.stroke();
+    if (single) isolated.push(single);
+    context.fillStyle = color;
+    for (const point of isolated) {
+      context.beginPath();
+      context.arc(x(point.t_s), y(point[key]), 2.5, 0, Math.PI * 2);
+      context.fill();
+    }
   }
 }
 
@@ -612,6 +628,7 @@ function drawCapture(state) {
   el("stop-capture").disabled = !running || state.state === "stopping" || !!state.external || !!state.sweep_owned;
   el("export-capture").disabled = state.summary.windows === 0 || running || !!state.external || !!state.sweep_owned;
   for (const control of el("capture-fields").querySelectorAll("select")) control.disabled = running || !!state.sweep_owned;
+  el("capture-duration_s").disabled ||= el("capture-probe").value === options.harness.one_pass.probe;
   const format = (stats) => stats
     ? stats.median_ms.toFixed(2) + " ms median · " + stats.p90_ms.toFixed(2) + " ms p90"
     : "No matched readings";
@@ -658,11 +675,13 @@ function drawCapture(state) {
         ? "±" + scalar(timed.uncertainty_ms, " ms") + " at " + scalar(timed.t_s, " s") : "Unavailable",
     });
   }
-  const reading = !latest ? el("capture-status").textContent : Number.isFinite(latest.delay_ms)
-    ? "Edge minus Deck " + latest.delay_ms.toFixed(2) + " ms" + (running ? "" : " · Last reading")
-    : windowReason(latestWindow?.reason) || "Latest window has no paired reading";
-  el("tuning-capture-status").textContent = state.external ? "Standalone · " + reading
-    : state.sweep_owned ? "Sweep owns the recorder · " + reading : reading;
+  const time = latest ? " at " + latest.t_s.toFixed(2) + " s" : "";
+  const reading = !latest ? null : Number.isFinite(latest.delay_ms)
+    ? "Edge minus Deck " + latest.delay_ms.toFixed(2) + " ms" + time
+    : (windowReason(latestWindow?.reason) || "No paired reading") + time;
+  const chartStatus = el("capture-status").textContent;
+  el("tuning-capture-status").textContent = reading
+    ? chartStatus + " · " + (running ? "Latest window · " : "Last window · ") + reading : chartStatus;
   el("tuning-latency-plot").hidden = !latest;
   el("tuning-latency-legend").hidden = !latest;
   drawSweepCapture(state, reading);
@@ -679,6 +698,8 @@ function captureOptions() {
 function setupCapture() {
   const labels = { probe: "Probe sound", level_db: "Probe level (dBFS)",
     window_ms: "Match window (ms)", duration_s: "Capture duration (s)" };
+  const probes = { program: "Program (music-like)", soft: "Soft noise", reference: "Reference",
+    pilot: "Pilot tones", prbs: "One-pass noise (PRBS)" };
   for (const [field, values] of Object.entries(options.harness.choices)) {
     const group = document.createElement("div");
     const label = document.createElement("label");
@@ -687,12 +708,34 @@ function setupCapture() {
     const input = document.createElement("select");
     input.id = label.htmlFor;
     input.name = field;
-    for (const value of values) input.add(new Option(String(value), value));
+    for (const value of values) input.add(new Option(field === "probe" ? probes[value] || value : String(value), value));
     input.value = options.harness.defaults[field];
     group.append(label, input);
     el("capture-fields").append(group);
   }
   const captureForm = el("capture-form");
+  const probe = el("capture-probe");
+  const duration = el("capture-duration_s");
+  let continuousDuration = duration.value;
+  probe.setAttribute("aria-describedby", "capture-probe-note");
+  duration.setAttribute("aria-describedby", "capture-probe-note");
+  function syncProbe() {
+    const rule = options.harness.one_pass;
+    const onePass = probe.value === rule.probe;
+    duration.value = onePass ? String(rule.duration_s) : continuousDuration;
+    duration.disabled = onePass || probe.disabled;
+    const note = el("capture-probe-note");
+    note.hidden = !onePass;
+    note.textContent = onePass ? "This probe plays once. The " + rule.duration_s + " s capture scores up to "
+      + rule.scored_seconds + " s of probe audio." : "";
+    el("sweep-probe-summary").textContent = probe.selectedOptions[0].textContent + " · " + duration.value
+      + " s capture per arm" + (onePass ? " · up to " + rule.scored_seconds + " s scored" : "") + ".";
+  }
+  captureForm.addEventListener("change", (event) => {
+    if (event.target === duration) continuousDuration = duration.value;
+    if (event.target === probe || event.target === duration) syncProbe();
+  });
+  syncProbe();
   const result = el("capture-action-result");
   captureForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -732,7 +775,13 @@ function setupCapture() {
         drawCapture(await request("/api/harness"));
       }
     } catch {
-      el("capture-status").textContent = "Could not read the measurement status";
+      const retained = !!captureSnapshot?.samples.length;
+      const message = "Could not read the measurement status."
+        + (retained ? " The chart retains earlier readings." : "");
+      el("capture-status").textContent = message;
+      el("tuning-capture-status").textContent = message;
+      el("capture-window").hidden = true;
+      el("start-capture").disabled = true;
       drawSweepCapture();
     } finally {
       setTimeout(pollCapture, 900);
