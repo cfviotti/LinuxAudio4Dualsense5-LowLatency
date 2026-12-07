@@ -105,6 +105,8 @@ def main():
     qualify_command.add_argument("input", type=Path)
     qualify_command.add_argument("--verification", type=Path, required=True,
                                  help="JSON receipt from the source-based archive verifier")
+    qualify_command.add_argument("--public-summary", action="store_true",
+                                 help="print the verdict, aggregate measurements and verified build identity")
     match_command = actions.add_parser("match", help="match a 44.1 or 48 kHz stereo PCM WAV")
     match_command.add_argument("input", type=Path)
     match_command.add_argument("--start", type=int, default=0, metavar="SECONDS")
@@ -152,8 +154,11 @@ def main():
             _, _, pcm = waveform.probe(waveform.normalize_options({"probe": "program", "level_db": -30}))
             result = qualification.qualify(json.loads(raw), verification, expected_probe=sha256(pcm).hexdigest(),
                                            expected_recorder=recorder)
-            print(json.dumps(result | {"window_export_sha256": sha256(raw).hexdigest(),
-                                       "verification_receipt_sha256": sha256(verification_raw).hexdigest(),
+            if args.public_summary:
+                result = qualification.public_summary(result)
+            else:
+                result["window_export_sha256"] = sha256(raw).hexdigest()
+            print(json.dumps(result | {"verification_receipt_sha256": sha256(verification_raw).hexdigest(),
                                        "qualification_method_sha256": methods}, indent=2))
             return 0 if result["checks_met"] else 1
         if args.action == "match":

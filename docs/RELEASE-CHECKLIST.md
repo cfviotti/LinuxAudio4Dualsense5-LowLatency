@@ -660,6 +660,13 @@ detector step and both branch event lists. Record the local digest of the
 source sent to Windows with the verdict. It identifies the bytes the
 Deck uploaded. Record gameplay and startup listening outcomes separately.
 
+Run the same command with `--public-summary` to prepare an endurance
+attachment. Compare its verdict, p90, coverage, event counts and build
+digests with the private result. Use a disposable export with unexpected
+string fields in the probe and scan metadata to check that the public
+output contains only the documented evidence. Review the final attachment
+and use the private report and windows for replay.
+
 For direct stereo calibration, retain the left and right peaks and digital
 limit counts. In a disposable calibration WAV, put one channel at full
 scale. Check that the analyzer identifies the affected channel and leaves

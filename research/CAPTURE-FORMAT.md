@@ -286,6 +286,12 @@ those source digests, the window export digest and the archive
 verification receipt digest so a review can use the same inputs.
 [Release qualification procedure](../docs/RELEASE-CHECKLIST.md#qualify-the-default-headphone-profile)
 
+Add `--public-summary` to generate a release attachment with the same
+verdict and exit status. It includes aggregate timing, coverage and
+event counts, the verified package and method digests, and scan
+interval and window values if recorded. Keep the full report and window
+export for private replay. The summary cannot be replayed by itself.
+
 **Sweeps → Save sweep data** exports the selected run's recorded arms,
 including those older than the 50 rows shown in the panel. A saved
 checkpoint may have an interrupted status even if every planned arm

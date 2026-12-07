@@ -190,3 +190,24 @@ def qualify(capture, verification, *, expected_probe, expected_recorder):
             "probe_build": probe_build, "recorder_source_sha256": recorder_source,
             "expected_recorder_source_sha256": expected_recorder,
             "capture_context_ids": [context["id"] for context in contexts], "score": summary}
+
+
+def public_summary(verdict):
+    """Project a computed qualification verdict into a shareable report."""
+    score = verdict["score"]
+    fields = ("settle_s", "startup_windows_excluded_from_latency", "first_content_before_first_anchor",
+              "single_domain", "coverage_s", "scored_s", "timed_s", "full_matched_coverage", "full_timed_coverage",
+              "matched_windows", "paired_windows", "deck_ms", "edge_ms", "added_ms", "uncertainty_ms",
+              "edge_only_clusters", "unresolved_event_windows", "malformed_edge_events",
+              "percentile_scope", "event_scope")
+    timing = verdict["page_scan_timing_before_probe"]
+    slots = ("interval_slots", "window_slots")
+    scan_timing = None
+    if isinstance(timing, dict) and all(type(timing.get(key)) is int and 0 < timing[key] <= 65535 for key in slots):
+        scan_timing = {key: timing[key] for key in slots}
+    recorder_source = verdict["expected_recorder_source_sha256"]
+    return {"schema": 1, "scope": "FE24 headphone endurance capture", "target_s": DURATION,
+            "checks_met": verdict["checks_met"], "issues": verdict["issues"], "archive": verdict["archive"],
+            "page_scan_timing_before_probe": scan_timing, "expected_recorder_source_sha256": recorder_source,
+            "recorder_source_matches": verdict["recorder_source_sha256"] == recorder_source,
+            "score": {key: score[key] for key in fields if key in score}}
