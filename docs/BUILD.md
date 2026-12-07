@@ -40,17 +40,18 @@ archive and give the trusted release tag or full commit explicitly.
 
 ```sh
 python3 -B lowlatency/verify_release.py \
-  dist/package/dualsense-edge-lowlatency-x86_64.tar.gz --revision HEAD
+  dist/package/dualsense-edge-lowlatency-x86_64.tar.gz --revision HEAD \
+  > dist/package/verification.json
 ```
 
 The verifier checks the adjacent checksum, internal file list and hashes,
 binary file headers, and both receipts. It compares archived source to the
 expected Git snapshot and uses `readelf` on temporary copies of the binaries
 to check their linked libraries and glibc requirements. The JSON output
-records the source commit, source tree, archive hash and number of binaries
-checked. GitHub includes that receipt alongside the review download.
-Compare independent builds to establish
-that the executable bytes can be reproduced. The metadata cannot prove
+records the source commit, source tree, archive hash, manifest hash,
+packaged FE24 sender hash and number of binaries checked. GitHub includes
+that receipt alongside the review download. Compare independent builds to
+establish that the executable bytes can be reproduced. The metadata cannot prove
 that a downloaded executable was compiled from those source files.
 
 Run `python3 -B install.py check` from the extracted package to compare
@@ -63,3 +64,21 @@ with the normal user account. Collect the OS and Steam versions, package
 and sender hashes, the input and output routes, scanning policy and
 recorder settings in the measurement receipt. Qualify the exact archive
 that will be uploaded. [Release checklist](RELEASE-CHECKLIST.md)
+
+## Transfer a candidate from GitHub Actions
+
+A local build and an Actions build are both usable as review candidates.
+For Actions, select the ref that contains **Steam Deck package** and check
+the completed run's head commit against the intended source commit. The
+fork was created with the upstream tag-triggered publisher on `main`.
+Check the workflow at the candidate ref before selecting it. GitHub uses
+the workflow version at the event ref, and manual dispatch depends on the
+workflow file being available to the default branch.
+[Fork workflow on main](https://github.com/cfviotti/LinuxAudio4Dualsense5-LowLatency/blob/main/.github/workflows/release.yml)
+· [GitHub workflow ref behavior](https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows#workflow-triggers)
+· [Manual dispatch](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch)
+
+Keep the extracted review artifact's player archive, checksum and
+`verification.json` together. Run the archive verification against the
+candidate commit and use those same files for installation, measurements
+and release. The review workflow produces an artifact for download.

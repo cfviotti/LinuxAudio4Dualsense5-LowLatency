@@ -1,7 +1,7 @@
 """Compare a packaged release and its checksum with a trusted Git revision."""
 
 from argparse import ArgumentParser
-from hashlib import file_digest
+from hashlib import file_digest, sha256
 import json
 from pathlib import Path, PurePosixPath
 import re
@@ -68,10 +68,11 @@ def read_receipt(bundle, item):
     if item.size > 4 * 1024 * 1024:
         raise ValueError(f"Package metadata is too large: {item.name}.")
     with bundle.extractfile(item) as stream:
-        record = json.load(stream)
+        raw = stream.read()
+    record = json.loads(raw)
     if not isinstance(record, dict):
         raise ValueError(f"Expected an object in {item.name}.")
-    return record
+    return record, sha256(raw).hexdigest()
 
 
 def verify_dependencies(bundle, files, recorded):
@@ -103,8 +104,8 @@ def verify(archive, checksum, ref):
             files = payload_files(bundle)
             if files.keys() != expected_names:
                 raise ValueError("The archive file list does not match the selected release sources.")
-            manifest = read_receipt(bundle, files.pop("MANIFEST.json"))
-            build = read_receipt(bundle, files["BUILD.json"])
+            manifest, manifest_digest = read_receipt(bundle, files.pop("MANIFEST.json"))
+            build, _ = read_receipt(bundle, files["BUILD.json"])
             if (any(build.get(key) != value for key, value in identity.items())
                     or manifest.get("source_revision") != identity["source_revision"]
                     or manifest.get("source_date_epoch") != identity["source_date_epoch"]):
@@ -126,7 +127,8 @@ def verify(archive, checksum, ref):
                 if name in sources and (actual, item.mode) != sources[name]:
                     raise ValueError(f"Archived file differs from Git: {name}.")
             verify_dependencies(bundle, files, build.get("elf_dependencies"))
-    return identity | {"archive_sha256": digest, "source_files_verified": len(sources),
+    return identity | {"archive_sha256": digest, "manifest_sha256": manifest_digest,
+                       "sender_sha256": hashes["bin/sender-bin"], "source_files_verified": len(sources),
                        "payload_files_verified": len(files), "elf_dependencies_verified": len(BINARIES)}
 
 

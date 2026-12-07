@@ -258,8 +258,14 @@ recovery and tuning behavior.
 From the source checkout or the extracted package:
 
 ```sh
-python3 -B research/methods/replay.py score exported-windows.json --duration 480 --settle 2
+python3 -B research/methods/replay.py qualify exported-windows.json \
+  --verification dist/package/verification.json
 ```
+
+The offline command checks the scored windows against the verified
+archive and reports evidence gaps. It reads sampled scan state, so
+confirm the scan hold was inactive as part of step 2. Record gameplay
+and startup listening outcomes separately.
 
 Call the **sub-11 ms ordinary-scan endurance result** qualified only if
 this run has continuous verified waveform coverage for 480 seconds in
@@ -282,10 +288,18 @@ Keep one verification record for the candidate you intend to publish.
 | Measurements | Recorder mode and period, probe and source hash, page scan state, precise interval, coverage, paired median and p90, and detected or unresolved events. Include individual jack estimates only when available, with their timing basis. |
 | Optional features | For each exercised feature, record the sender mode, observed output or input, restoration outcome and distinct limitations. Keep untested combinations identified. |
 
-Review the source and Git history for private data and third-party
-material. Stage the public branch against the upstream fork. Upload the
-verified archive and its checksum with the matching source tag. Verify
-that the final download matches the archive in the hardware receipt.
-Check the public README links. Link the verified download from the installation section
-once it is available. Keep historical results labeled with their original build
-and conditions when the release verification uses a different setup.
+1. Review the source and Git history for private data and third-party
+   material. Confirm the release ref is in the personal fork and
+   contains the LowLatency package workflow. The upstream publisher
+   runs if a tag points to a commit carrying its tag-triggered workflow.
+   [Candidate workflow handoff](BUILD.md#transfer-a-candidate-from-github-actions)
+2. Use a source tag that resolves to the exact commit in the archive
+   verification receipt. Upload the qualified archive and checksum to
+   the matching release. With GitHub CLI, `--verify-tag` makes release
+   creation require an existing tag. Verify its target separately.
+   [GitHub CLI release options](https://cli.github.com/manual/gh_release_create)
+3. Download the published files and run the verifier against the tag.
+   Compare the archive digest with the hardware receipt. Add the
+   verified download link to the installation section and check the
+   public README links. Keep historical results labeled with their
+   original build and conditions.

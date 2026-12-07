@@ -31,9 +31,11 @@ def _merge(intervals, gap=0):
 
 def _measure(intervals):
     merged = _merge(intervals)
+    longest_frames = max((end - start for start, end in merged), default=0)
     return {
         'seconds': round(sum(end - start for start, end in merged) / RATE, 3),
-        'longest_contiguous_s': round(max((end - start for start, end in merged), default=0) / RATE, 3),
+        'longest_contiguous_s': round(longest_frames / RATE, 3),
+        'longest_contiguous_frames': longest_frames,
         'segments': len(merged),
     }
 
@@ -118,7 +120,9 @@ def scored(rows, *, settle_s=0, duration_s=480, duration_frames=None):
 
     first_anchor = anchored[0][1]
     skipped = 0
+    settling_window_found = None
     if settle_s:
+        settling_window_found = False
         for index, (row, start, _, _) in enumerate(anchored):
             if start > first_anchor + settle_s * RATE:
                 break
@@ -127,6 +131,7 @@ def scored(rows, *, settle_s=0, duration_s=480, duration_frames=None):
                             for key in ('integrity', 'deck_integrity', 'gap_comparison'))):
                 skipped = index
                 anchored = anchored[index:]
+                settling_window_found = True
                 break
 
     first = anchored[0][1]
@@ -173,7 +178,9 @@ def scored(rows, *, settle_s=0, duration_s=480, duration_frames=None):
     return {
         'target_s': float(duration_s),
         'first_adc_s': round(first / RATE, 4),
+        'first_adc_frame': first,
         'settle_s': round((first - first_anchor) / RATE, 4),
+        'settling_window_found': settling_window_found,
         'startup_windows_excluded_from_latency': skipped,
         'first_content_before_first_anchor': 'unverified',
         'single_domain': single_domain,
@@ -189,9 +196,9 @@ def scored(rows, *, settle_s=0, duration_s=480, duration_frames=None):
         'timed_s': paired['seconds'],
         'timed_longest_contiguous_s': paired['longest_contiguous_s'],
         'timed_segments': paired['segments'],
-        'full_adc_span': valid_domain and adc['longest_contiguous_s'] >= duration_s,
-        'full_matched_coverage': valid_domain and matched['longest_contiguous_s'] >= duration_s,
-        'full_timed_coverage': valid_domain and paired['longest_contiguous_s'] >= duration_s,
+        'full_adc_span': valid_domain and adc['longest_contiguous_frames'] >= duration_frames,
+        'full_matched_coverage': valid_domain and matched['longest_contiguous_frames'] >= duration_frames,
+        'full_timed_coverage': valid_domain and paired['longest_contiguous_frames'] >= duration_frames,
         'observed_windows': len(selected),
         'matched_windows': len(good),
         'paired_windows': len(timed),
@@ -208,7 +215,7 @@ def scored(rows, *, settle_s=0, duration_s=480, duration_frames=None):
         'unresolved_event_windows': unknown_windows,
         'shared_event_annotations': flags['source_overlap'],
         'malformed_edge_events': malformed_events,
-        'unanchored_windows': len(rows) - len(anchored) - invalid,
+        'unanchored_windows': len(rows) - len(anchored) - invalid - skipped,
         'percentile_scope': f'complete windows wholly inside first {duration_s} ADC seconds; descriptive unless coverage is full',
         'event_scope': 'paired waveform annotations; not an audible-click or physical-cause diagnosis',
     }

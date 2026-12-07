@@ -1,12 +1,14 @@
 """Generate probes and analyze saved stereo captures or window metadata."""
 
 from argparse import ArgumentParser
+from hashlib import sha256
 import json
 from math import isfinite
 from pathlib import Path
 import wave
 
 from channel_calibration import calibration_probe, channel_check
+from qualification import qualify
 from score import scored
 from waveform import normalize_options, probe
 from wav_capture import match_wav
@@ -33,6 +35,10 @@ def main():
                                help="score a fixed span of up to 480 seconds")
     score_command.add_argument("--settle", type=float, default=0, metavar="SECONDS",
                                help="allow this much time to reach the first fully timed window")
+    qualify_command = actions.add_parser("qualify", help="check one recorded FE24 endurance run against a verified archive")
+    qualify_command.add_argument("input", type=Path)
+    qualify_command.add_argument("--verification", type=Path, required=True,
+                                 help="JSON receipt from the source-based archive verifier")
     match_command = actions.add_parser("match", help="match a 44.1 or 48 kHz stereo PCM WAV")
     match_command.add_argument("input", type=Path)
     match_command.add_argument("--start", type=int, default=0, metavar="SECONDS")
@@ -57,6 +63,13 @@ def main():
         if args.action == "calibrate":
             print(json.dumps(channel_check(args.input), indent=2))
             return
+        if args.action == "qualify":
+            raw = args.input.read_bytes()
+            verification = json.loads(args.verification.read_bytes())
+            _, _, pcm = probe(normalize_options({"probe": "program", "level_db": -30}))
+            result = qualify(json.loads(raw), verification, sha256(pcm).hexdigest())
+            print(json.dumps(result | {"window_export_sha256": sha256(raw).hexdigest()}, indent=2))
+            return 0 if result["checks_met"] else 1
         if args.action == "match":
             data = match_wav(args.input, settings={"probe": args.probe, "level_db": args.level_db,
                                                   "window_ms": args.window_ms},
@@ -96,4 +109,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

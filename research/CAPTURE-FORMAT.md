@@ -130,12 +130,19 @@ run can have partial coverage. Without `--context`, replay includes all
 saved windows and reports the number of observed settings or scan states.
 For the 488-second qualification recording, set the score span explicitly.
 A settling allowance moves the start to the first fully timed window
-within that allowance. The result reports how many opening windows it excluded.
+within that allowance. The result reports whether it found a timing
+window and how many opening windows it excluded. Coverage checks use
+exact analysis frame counts before converting to seconds for display.
 
 ```sh
 python3 -B research/methods/replay.py score exported-windows.json --duration 480 --settle 2
 ```
 
+Use `qualify` with the archive verifier's JSON receipt to check the
+release evidence. It matches the observed executed sender, manifest and
+probe against the verified archive and checks the captured interval for
+the expected mode, observed scan state and paired coverage. The result
+records the window export digest so a later review can use the same input.
 [Release qualification procedure](../docs/RELEASE-CHECKLIST.md#qualify-the-default-headphone-profile)
 
 **Sweeps → Save sweep data** exports the selected run's recorded arms,
