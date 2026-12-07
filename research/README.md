@@ -75,6 +75,7 @@ the detected event and cannot establish run-wide continuity by itself.
 - How host HCI metadata was reduced and why it could not establish wireless delivery timing. [HCI observations and synthetic replay](HCI-METADATA-REPLAY.md)
 - Early byte-65 checks around jack gaps and the picker limit that shortened a long probe. [Receiver telemetry around audio gaps](BUFFER-ASSAY.md)
 - How rate changes affected both jacks, what the no-client controls and shorter waveform windows showed, and when an early rejection was justified. [Clock experiments and early rejection](CLOCK-AND-SCREENING.md)
+- A two-clock FIFO rig that separated the Deck reference from Edge scheduling. [Split-clock experiments](SPLIT-CLOCK-EXPERIMENTS.md)
 - Short Opus frames, pitch controls and rapid profile screening. [Short frames and rapid screening](SHORT-FRAMES.md)
 - Startup gaps that fell before the regular scoring window, and the original 50-row Quick Scan history. [Sweep screening](SWEEP-SCREENING.md)
 - FE28 compact report comparisons and the investigation of a repeat mute near 51 seconds. [Audio header assay](PREFIX-ASSAY.md)

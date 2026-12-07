@@ -4673,6 +4673,333 @@
           "blob": "96db1b1fdcbdecb80266e7421bd4afee136ea103"
         }
       ]
+    },
+    {
+      "id": "fe24-fifo-private-fixed-rate",
+      "date": "2026-11-28",
+      "name": "Bounded FIFO queue controls and a private fixed-rate graph",
+      "evidence_kind": "generated C fixture and private PipeWire/fake HID measurement",
+      "archive": "SPLIT-CLOCK-EXPERIMENTS.md#check-block-preservation-in-a-private-graph",
+      "playback_blocks_in_observed_sample": 150,
+      "observed_seconds": 1.59,
+      "capture_entry_to_playback_entry_ms": [
+        38.03,
+        38.72
+      ],
+      "provenance": [
+        {
+          "path": "analysis/fe24-fifo-clock-bridge/README.md",
+          "last_revision": "7ba57ec95533f9d60d495bd7d44dcdbfdccdb348",
+          "blob": "5f75995ba16677b3fb3560e924c93d847349fb60"
+        },
+        {
+          "path": "analysis/fe24-fifo-clock-bridge/bridge.c",
+          "last_revision": "444ea6a65521dd4eb0a94ff4ac01634d7b078fb0",
+          "blob": "4b8208f51c012e638ac3d2186d5ef4714e54578d",
+          "exact_copy": "archive/analysis/fe24-fifo-clock-bridge/bridge.c"
+        },
+        {
+          "path": "analysis/fe24-fifo-clock-bridge/fifo.h",
+          "last_revision": "444ea6a65521dd4eb0a94ff4ac01634d7b078fb0",
+          "blob": "64a3338cf4601920e85dc920f6b02a1c5f40f71e",
+          "exact_copy": "archive/analysis/fe24-fifo-clock-bridge/fifo.h"
+        },
+        {
+          "path": "analysis/fe24-fifo-clock-bridge/test_fifo.c",
+          "last_revision": "444ea6a65521dd4eb0a94ff4ac01634d7b078fb0",
+          "blob": "c1d499712acab17a4e063ce4a4e86e7ea80c5b1b",
+          "exact_copy": "archive/analysis/fe24-fifo-clock-bridge/test_fifo.c"
+        },
+        {
+          "path": "analysis/fe24-fifo-clock-bridge/test_concurrent.c",
+          "last_revision": "444ea6a65521dd4eb0a94ff4ac01634d7b078fb0",
+          "blob": "d21217e1a399fde10c5c70ba5bd63f55022b8a69",
+          "exact_copy": "archive/analysis/fe24-fifo-clock-bridge/test_concurrent.c"
+        },
+        {
+          "path": "analysis/fe24-fifo-clock-bridge/build.sh",
+          "last_revision": "444ea6a65521dd4eb0a94ff4ac01634d7b078fb0",
+          "blob": "da9b3d9352ccb2d3756d7b0e21e6a1e43e369165"
+        },
+        {
+          "path": "analysis/fe24-fifo-clock-bridge/private-fixed-rate-summary.json",
+          "last_revision": "444ea6a65521dd4eb0a94ff4ac01634d7b078fb0",
+          "blob": "caf795154ae2e85bc39b28f8aa4b04d8f75d428f"
+        }
+      ]
+    },
+    {
+      "id": "fe24-fifo-private-stall-sham",
+      "date": "2026-11-28",
+      "name": "Single callback delay and same-binary sham in the private FIFO graph",
+      "evidence_kind": "generated callback fault and fake HID timing",
+      "archive": "SPLIT-CLOCK-EXPERIMENTS.md#check-block-preservation-in-a-private-graph",
+      "injected_delay_ms": 10.744,
+      "treatment_unknown_program_labels": 1,
+      "sham_unknown_program_labels": 0,
+      "provenance": [
+        {
+          "path": "analysis/fe24-fifo-clock-bridge/delay-injection.md",
+          "last_revision": "6d434ae8a29dc879d995459e7b51f97c0143591b",
+          "blob": "3d3e04747fd0a3ada69228871dba58e119d4ef93"
+        },
+        {
+          "path": "analysis/fe24-fifo-clock-bridge/make_delay.py",
+          "last_revision": "6d434ae8a29dc879d995459e7b51f97c0143591b",
+          "blob": "b099b34126f6b859a3ff73d824db6be0e8e93be9"
+        },
+        {
+          "path": "analysis/fe24-fifo-clock-bridge/summarize_delay.py",
+          "last_revision": "6d434ae8a29dc879d995459e7b51f97c0143591b",
+          "blob": "66acd046e7a48ee5da00fb0f4cf4d421a91c7200"
+        },
+        {
+          "path": "analysis/fe24-fifo-clock-bridge/private-delay-treatment-summary.json",
+          "last_revision": "6d434ae8a29dc879d995459e7b51f97c0143591b",
+          "blob": "58e238dcc94ac8792bc6504d00857addd67fcabf"
+        },
+        {
+          "path": "analysis/fe24-fifo-clock-bridge/private-delay-sham-summary.json",
+          "last_revision": "6d434ae8a29dc879d995459e7b51f97c0143591b",
+          "blob": "d90b3d4f1dacffaa2bf61b65ddeded4c43ab87f9"
+        }
+      ]
+    },
+    {
+      "id": "fe24-fifo-private-fast-observer",
+      "date": "2026-11-28",
+      "name": "Six-arm split-clock private fixture with reduced fake observer work",
+      "evidence_kind": "private graph and generated Program sequence evidence",
+      "archive": "SPLIT-CLOCK-EXPERIMENTS.md#check-block-preservation-in-a-private-graph",
+      "ordered_program_blocks": 9944,
+      "wired_rate_span_ppm": 5.566,
+      "edge_requested_rates_ppm": [
+        0,
+        -160
+      ],
+      "provenance": [
+        {
+          "path": "analysis/fe24-fifo-clock-bridge/fast-observer.md",
+          "last_revision": "7ba57ec95533f9d60d495bd7d44dcdbfdccdb348",
+          "blob": "f5f2cc8fce8960d0d0c7007c6b271b6431a45afb"
+        },
+        {
+          "path": "analysis/fe24-fifo-clock-bridge/fast-observer-receipt.json",
+          "last_revision": "7ba57ec95533f9d60d495bd7d44dcdbfdccdb348",
+          "blob": "04ad21b8bad08c3894fc41d7a5144d09244e54cd"
+        },
+        {
+          "path": "analysis/fe24-fifo-clock-bridge/fake_energy.c",
+          "last_revision": "7ba57ec95533f9d60d495bd7d44dcdbfdccdb348",
+          "blob": "8889a62cf94a319c566beb21125973f4eb93a411"
+        },
+        {
+          "path": "analysis/fe24-fifo-clock-bridge/run_fast_reversal.sh",
+          "last_revision": "7ba57ec95533f9d60d495bd7d44dcdbfdccdb348",
+          "blob": "eb5f5959acb2a6e9c72ef8955af57d39035de655"
+        },
+        {
+          "path": "analysis/fe24-pull-clock/fifo_program.py",
+          "last_revision": "d97cebe2efaa788159d3348e3534e2635a89f725",
+          "blob": "22ccd48e08db0738b60d27df0f337150410a7aae"
+        }
+      ]
+    },
+    {
+      "id": "fe24-fifo-physical-four-block",
+      "date": "2026-11-28",
+      "name": "Physical four-block FIFO rate reversal and fixed-rate control",
+      "evidence_kind": "paired analog with separately observed graph rates and source age",
+      "archive": "SPLIT-CLOCK-EXPERIMENTS.md#physical-comparison-with-the-wired-clock-held-steady",
+      "reversal_paired_median_p90_ms": [
+        46.12,
+        50.75
+      ],
+      "fixed_paired_median_p90_ms": [
+        43.62,
+        44.38
+      ],
+      "paired_windows_per_run": 399,
+      "reversal_median_fifo_age_ms": 42.5,
+      "treatment_minus_sham_age_adjusted_paired_ms_per_s": 0.229,
+      "provenance": [
+        {
+          "path": "analysis/fe24-lab-fifo/README.md",
+          "last_revision": "9bfb394e0763ffdce00c4e8607a958ab3e0361a3",
+          "blob": "28293cdf01ee103f67fd316c5ff1e62ca1d2f0fa"
+        },
+        {
+          "path": "analysis/fe24-lab-fifo/build.py",
+          "last_revision": "d97cebe2efaa788159d3348e3534e2635a89f725",
+          "blob": "040cf4eab0443bd2e3e3d9285d514e32ac0dd67e"
+        },
+        {
+          "path": "analysis/fe24-lab-fifo/capture.py",
+          "last_revision": "9bfb394e0763ffdce00c4e8607a958ab3e0361a3",
+          "blob": "57ccca4f10c4058e2d8f34b8fca2acbbfa8f2227"
+        },
+        {
+          "path": "analysis/fe24-lab-fifo/compare_control.py",
+          "last_revision": "e7c54b269529c709b160f7af47c61240d2397b34",
+          "blob": "0b4913bf7c62e7e82f149bb3de7a1a34d0d6ad59"
+        },
+        {
+          "path": "analysis/fe24-lab-fifo/physical-20261128.json",
+          "last_revision": "b696b454ed25bf33738e01c87aa273a524ef9315",
+          "blob": "0393c7443ae8e25f61472feb62f4dc247ec42ca4"
+        },
+        {
+          "path": "analysis/fe24-lab-fifo/fixed-rate-20261128.json",
+          "last_revision": "d97cebe2efaa788159d3348e3534e2635a89f725",
+          "blob": "238d435a30577f1d76b733d23f1cb2a248b5b3ed"
+        },
+        {
+          "path": "analysis/fe24-lab-fifo/fixed-rate-comparison-20261128.json",
+          "last_revision": "d97cebe2efaa788159d3348e3534e2635a89f725",
+          "blob": "60a374ab1ea5f16ad559200d38d5962a5ce03fd3"
+        }
+      ]
+    },
+    {
+      "id": "fe24-fifo-physical-one-block-fixed",
+      "date": "2026-11-28",
+      "name": "Fixed-rate one-block prefill and drift during idle windows",
+      "evidence_kind": "physical paired analog with FIFO and native source timestamps",
+      "archive": "SPLIT-CLOCK-EXPERIMENTS.md#physical-comparison-with-the-wired-clock-held-steady",
+      "timed_pairs": 399,
+      "paired_median_p90_ms": [
+        8.38,
+        9.88
+      ],
+      "idle_edge_medians_ms": [
+        80.68,
+        78.67,
+        81.82
+      ],
+      "median_fifo_age_ms": 2.65,
+      "provenance": [
+        {
+          "path": "analysis/fe24-lab-fifo/README.md",
+          "last_revision": "9bfb394e0763ffdce00c4e8607a958ab3e0361a3",
+          "blob": "28293cdf01ee103f67fd316c5ff1e62ca1d2f0fa"
+        },
+        {
+          "path": "analysis/fe24-lab-fifo/one-block-20261128.json",
+          "last_revision": "d97cebe2efaa788159d3348e3534e2635a89f725",
+          "blob": "a5e86bc5b462220c85b3264a9afc675e5c8945b2"
+        },
+        {
+          "path": "analysis/fe24-lab-fifo/idle-windows-1-20261128.json",
+          "last_revision": "d97cebe2efaa788159d3348e3534e2635a89f725",
+          "blob": "48832432c46370f36e6e3e0968abf3e754aa9a7d"
+        },
+        {
+          "path": "analysis/fe24-lab-fifo/idle-windows-4-20261128.json",
+          "last_revision": "d97cebe2efaa788159d3348e3534e2635a89f725",
+          "blob": "4e2f114aa5976c9d1afc4ddce4a4d67faf415f2e"
+        },
+        {
+          "path": "analysis/fe24-lab-fifo/idle_windows.py",
+          "last_revision": "d97cebe2efaa788159d3348e3534e2635a89f725",
+          "blob": "48bb7ec51e8839d614b662068d8575d0503181c7"
+        }
+      ]
+    },
+    {
+      "id": "fe24-fifo-physical-one-block-reversal",
+      "date": "2026-11-28",
+      "name": "One-block reversal, native timestamp rejection and clean retry",
+      "evidence_kind": "physical paired waveform, independent clock witnesses and ADC timestamp replay",
+      "archive": "SPLIT-CLOCK-EXPERIMENTS.md#physical-comparison-with-the-wired-clock-held-steady",
+      "first_run_waveform_windows": 399,
+      "first_run_absolute_pairs": 397,
+      "retry_absolute_pairs": 399,
+      "retry_paired_median_p90_ms": [
+        9.12,
+        14.0
+      ],
+      "retry_median_fifo_age_ms": 5.76,
+      "treatment_minus_sham_age_adjusted_paired_ms_per_s": 0.173,
+      "provenance": [
+        {
+          "path": "analysis/fe24-lab-fifo/README.md",
+          "last_revision": "9bfb394e0763ffdce00c4e8607a958ab3e0361a3",
+          "blob": "28293cdf01ee103f67fd316c5ff1e62ca1d2f0fa"
+        },
+        {
+          "path": "analysis/fe24-lab-fifo/capture.py",
+          "last_revision": "9bfb394e0763ffdce00c4e8607a958ab3e0361a3",
+          "blob": "57ccca4f10c4058e2d8f34b8fca2acbbfa8f2227"
+        },
+        {
+          "path": "analysis/fe24-lab-fifo/adc_anomaly.py",
+          "last_revision": "9bfb394e0763ffdce00c4e8607a958ab3e0361a3",
+          "blob": "3ccdfb33f2121a5c5c8176d7452a048b11d93cd8"
+        },
+        {
+          "path": "analysis/fe24-lab-fifo/one-block-reversal-timing-misses-20261128.json",
+          "last_revision": "9bfb394e0763ffdce00c4e8607a958ab3e0361a3",
+          "blob": "0751ad15002fd2c4e81fd071ba120456573341fa"
+        },
+        {
+          "path": "analysis/fe24-lab-fifo/one-block-reversal-timestamps-20261128.json",
+          "last_revision": "9bfb394e0763ffdce00c4e8607a958ab3e0361a3",
+          "blob": "6b553e426ab9c66b3f864147abf06f24d7f3c12c"
+        },
+        {
+          "path": "analysis/fe24-lab-fifo/one-block-reversal-20261128.json",
+          "last_revision": "9bfb394e0763ffdce00c4e8607a958ab3e0361a3",
+          "blob": "c80b206695c6cb44eade747ecfba893bea666bf6"
+        },
+        {
+          "path": "analysis/fe24-lab-fifo/one-block-rate-comparison-20261128.json",
+          "last_revision": "9bfb394e0763ffdce00c4e8607a958ab3e0361a3",
+          "blob": "fd0f03c8d0fc174b35d9400036ab5b8515786089"
+        }
+      ]
+    },
+    {
+      "id": "fe24-fifo-held-out-receiver-feedback",
+      "date": "2026-11-28",
+      "name": "One-block FIFO byte 65 predictor across independent starts",
+      "evidence_kind": "exploratory held-out analysis of physical captures and passive input reports",
+      "archive": "SPLIT-CLOCK-EXPERIMENTS.md#physical-comparison-with-the-wired-clock-held-steady",
+      "training_absolute_pairs": 399,
+      "absolute_pairs_per_held_out_start": 398,
+      "paired_mean_error_without_byte65_ms": [
+        1.42,
+        3.23
+      ],
+      "paired_mean_error_with_byte65_ms": [
+        1.18,
+        1.55
+      ],
+      "largest_paired_error_with_byte65_ms": [
+        2.63,
+        2.54
+      ],
+      "provenance": [
+        {
+          "path": "analysis/fe24-lab-fifo/RECEIVER-FEEDBACK.md",
+          "last_revision": "2a9bbe4c7050488bd704da301065325074bb7884",
+          "blob": "3ae9b71c83d8d3f0434de94649dd5e24360b644c"
+        },
+        {
+          "path": "analysis/fe24-lab-fifo/receiver_feedback.py",
+          "last_revision": "2a9bbe4c7050488bd704da301065325074bb7884",
+          "blob": "f39b0f30b86955f78285352160cc238f40ae6c9f"
+        },
+        {
+          "path": "analysis/fe24-lab-fifo/receiver-feedback-20261128.json",
+          "last_revision": "2a9bbe4c7050488bd704da301065325074bb7884",
+          "blob": "2931e67231d8b10633c7653f333e90005183b762"
+        },
+        {
+          "path": "analysis/fe24-lab-fifo/receiver-adc-anomalies-20261128.json",
+          "last_revision": "ccb36e6d1dfb7cabb51e501b0b6e3b967f2e5595",
+          "blob": "535cd05806b9d94874789be9bbccd6154dd41fe4"
+        }
+      ]
     }
   ]
 }
