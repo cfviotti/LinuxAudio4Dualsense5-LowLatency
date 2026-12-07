@@ -39,6 +39,8 @@ This is a reconstruction for the channel map verified in the recorded
 checks. Each 3.5 mm stereo TRS plug carries left on the tip, right on the
 ring, and a common return on the sleeve. [Texas Instruments connector diagram](https://www.ti.com/lit/ug/tidub66/tidub66.pdf#page=18)
 
+![Three-plug wiring diagram. Edge tip goes to Windows tip, Deck tip goes to Windows ring, and all sleeves join at the Windows sleeve. The Edge and Deck rings are insulated separately.](assets/paired-breakout.svg)
+
 | Source contact | Windows Line In contact | What the recorder gets |
 |---|---|---|
 | Edge tip | Tip | Windows left carries the Edge's left headphone channel |
@@ -123,8 +125,9 @@ interruption while connected. [Run provenance](index.json)
 | DIY breakout photograph and Windows Line In wiring reference | The handoff records the photo orientation. The original photo still needs recovery and visual review. The measured channel map is shown above. |
 
 The [asset inventory](assets/manifest.json) tracks each original and its
-reconstructed signal path. The Library lookup in the available browser
-session required sign-in. The original chat's attachment list is empty.
+reconstructed signal path. The [contact diagram](assets/paired-breakout.svg)
+was drawn from the verified channel map. The Library lookup in the
+available browser session required sign-in. The original chat's attachment list is empty.
 The downloaded Markdown preserves the direct-wiring reference and the
 breakout description.
 

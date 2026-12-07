@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 550" role="img" aria-labelledby="title desc">
+  <title id="title">Three-plug stereo Line In breakout</title>
+  <desc id="desc">Each plug has a tip, ring, and sleeve. Connect Edge tip to Windows tip and Deck tip to Windows ring. Join the three sleeves. Insulate the Edge ring and Deck ring separately.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5"
+            markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M 0,0 L 10,5 L 0,10" fill="#254156"/>
+    </marker>
+  </defs>
+  <rect width="680" height="550" rx="18" fill="#edf3f7"/>
+  <g font-family="system-ui, sans-serif" fill="#172b3a">
+    <text x="32" y="47" font-size="26" font-weight="700">Three-plug Line In breakout</text>
+    <text x="32" y="77" font-size="17">DualSense Edge and Steam Deck to one stereo recorder</text>
+
+    <rect x="32" y="101" width="616" height="88" rx="12" fill="#fff"/>
+    <text x="52" y="136" font-size="17" font-weight="650">TRS plug contacts</text>
+    <text x="52" y="160" font-size="14" fill="#3c5262">Identify with a continuity meter</text>
+    <g stroke="#254156" stroke-width="2">
+      <path d="M 315,137 L 327,126 H 365 V 148 H 327 Z" fill="#c5dbed"/>
+      <rect x="372" y="126" width="63" height="22" fill="#c5dbed"/>
+      <rect x="442" y="126" width="83" height="22" fill="#c5dbed"/>
+      <rect x="525" y="120" width="49" height="34" rx="5" fill="#254156"/>
+      <path d="M 574,137 H 619" stroke-width="5"/>
+    </g>
+    <g text-anchor="middle" font-size="14" font-weight="650">
+      <text x="344" y="173">Tip</text>
+      <text x="403" y="173">Ring</text>
+      <text x="483" y="173">Sleeve</text>
+    </g>
+
+    <rect x="32" y="211" width="616" height="212" rx="12" fill="#fff"/>
+    <text x="52" y="247" font-size="16" font-weight="700">Headphone plugs</text>
+    <text x="426" y="247" font-size="16" font-weight="700">Windows Line In plug</text>
+    <path d="M 52,263 H 628 M 52,314 H 628 M 52,362 H 628" stroke="#d6e0e7"/>
+    <g font-size="18">
+      <text x="52" y="296">Edge tip</text>
+      <text x="52" y="345">Deck tip</text>
+      <text x="52" y="394">Both sleeves</text>
+      <text x="426" y="296">Tip · Left input</text>
+      <text x="426" y="345">Ring · Right input</text>
+      <text x="426" y="394">Sleeve · Common return</text>
+    </g>
+    <g fill="none" stroke="#254156" stroke-width="2.5" marker-end="url(#arrow)">
+      <path d="M 231,290 H 401"/>
+      <path d="M 231,339 H 401"/>
+      <path d="M 231,388 H 401" stroke-dasharray="7 4"/>
+    </g>
+
+    <rect x="32" y="445" width="616" height="75" rx="12" fill="#f7e8ca"/>
+    <text x="52" y="475" font-size="16" font-weight="700">Leave the source rings disconnected</text>
+    <text x="52" y="500" font-size="15">Insulate the Edge ring and the Deck ring separately.</text>
+  </g>
+</svg>

@@ -15,7 +15,7 @@
       "source": "The Windows capture handoff identifies the two source plugs and the output plug by their positions in the photograph.",
       "status": "unavailable",
       "recovery": "The available Markdown describes the photograph without embedding the file. The historical text reverses the verified Windows channel map.",
-      "reconstruction": "../RIG.md#paired-timing-measurement"
+      "reconstruction": "paired-breakout.svg"
     }
   ]
 }
