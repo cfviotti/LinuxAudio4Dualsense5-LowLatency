@@ -187,6 +187,10 @@ recovery and tuning behavior.
   capabilities, and starts playback after a valid descriptor and jack
   report arrive. Check that the output guidance distinguishes waiting for
   the jack from selecting a ready output again after reconnect.
+- Present a recognized Bluetooth Edge with read access and deny writes
+  to its HID node in an isolated account. Confirm Playback reports the
+  access problem before starting a sender. Restore access and check
+  that playback starts through the normal connection and jack workflow.
 - Check live readback in multiple browser windows, reconnects, mode changes,
   invalid imports, and an unsuccessful apply. Check keyboard, touch and
   controller navigation at Deck and desktop widths.

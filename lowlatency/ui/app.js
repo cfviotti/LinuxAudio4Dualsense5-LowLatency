@@ -344,6 +344,8 @@ function drawOutput(playback, settings) {
   let help = "";
   if (!stateAvailable) {
     help = "Check the SteamOS audio menu for the current output.";
+  } else if (playback.controller_access_denied) {
+    help = "The audio service needs read and write access to the Edge. Reconnect it in SteamOS Bluetooth settings.";
   } else if (available) {
     if (!playback.output) help = "Check the SteamOS audio menu to confirm which output is selected.";
     else help = playback.output === available ? "SteamOS has selected this output."

@@ -7,9 +7,15 @@ directory. Open a terminal there and verify the archive.
 sha256sum -c dualsense-edge-lowlatency-x86_64.tar.gz.sha256
 ```
 
-Extract the verified archive and open its directory in a regular SteamOS
-user terminal. Run the read-only check first if you want to see readiness
-and optional recorder dependencies before installing.
+Extract the verified archive in a regular SteamOS user terminal.
+
+```sh
+tar -xzf dualsense-edge-lowlatency-x86_64.tar.gz
+cd dualsense-edge-lowlatency
+```
+
+Run the read-only check first if you want to see readiness and optional
+recorder dependencies before installing.
 
 ```sh
 python3 -B install.py check
@@ -80,6 +86,12 @@ If the output is available and SteamOS uses another default, select
 **DualSense Edge headphones (BT-LL)** again in the audio menu. If the
 panel says it cannot read the Edge’s audio capabilities after a reconnect,
 turn the controller off and on and check the panel again.
+
+If Playback says SteamOS denied access to the Edge audio device,
+reconnect the controller in SteamOS Bluetooth settings from your logged-in
+Deck session. The service checks again for access. This check happens
+after Bluetooth connects, so the package's read-only check can succeed
+before a controller is present.
 
 **Tuning** lets you load, modify
 and export a compact headphone profile. **Restore tested FE24**

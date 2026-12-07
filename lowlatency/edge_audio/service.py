@@ -134,7 +134,7 @@ class Playback:
         self.stop = threading.Event()
         self.lock = threading.Lock()
         self.info = {"status": "Starting", "running": None, "output_ready": False, "startup_primed": False,
-                     "startup_prime_status": None, "running_trial": False}
+                     "startup_prime_status": None, "running_trial": False, "controller_access_denied": False}
         self.events = deque(maxlen=50)
         self.controller_key = secrets.token_bytes(16)
         self.discovery = ControllerDiscovery()
@@ -144,7 +144,8 @@ class Playback:
         self.inflight_reprime = None
 
     def report(self, status, running=None, *, ready=False, primed=False, sender_generation=None,
-               trial=False, sender_instance=None, sender_stream=None, sender_build=None, prime_status=None):
+               trial=False, sender_instance=None, sender_stream=None, sender_build=None, prime_status=None,
+               controller_access_denied=False):
         with self.lock:
             if status != self.info["status"]:
                 self.events.append({"timestamp_ms": time.time_ns() // 1_000_000, "status": status})
@@ -152,7 +153,7 @@ class Playback:
                          "startup_prime_status": prime_status,
                          "sender_generation": sender_generation, "running_trial": trial,
                          "sender_instance": sender_instance, "sender_stream": sender_stream,
-                         "sender_build": sender_build}
+                         "sender_build": sender_build, "controller_access_denied": controller_access_denied}
 
     def state(self):
         result_controller = self.controller_status()
@@ -459,7 +460,12 @@ class Playback:
         if not reports & {(0x34, 269 * 8), (0x36, 397 * 8)}:
             self.report("This controller did not advertise a supported audio report")
             return
-        reader = os.open("/dev/" + device, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+        # Playback needs write access to the same node we read for jack state.
+        try:
+            reader = os.open("/dev/" + device, os.O_RDWR | os.O_NONBLOCK | os.O_CLOEXEC)
+        except PermissionError:
+            self.report("SteamOS denied access to the Edge audio device", controller_access_denied=True)
+            return
         with self.lock:
             self.observed_controller = selected
         next_check = retry_at = 0
