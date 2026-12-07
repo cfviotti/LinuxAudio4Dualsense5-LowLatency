@@ -28,7 +28,7 @@ one-off executables outside this menu. [Timed recipes and source hashes](archive
 |---|---|---|
 | Original | `7deb9c25` preferred, `03ddcbaa` fallback | Editable legacy sender with a conditional same-sink re-prime executable. The exact source-to-binary pair remains open. The release compact lab provides current tuning. |
 | FE38 gameplay | `e281a67d` | Historical phase-paced 0x36 sender. The phase/re-prime experiment identifies its generator family. The exact build has no release player mode. |
-| FE35 low latency | `9bb06e41` | Historical 0x35 sender. The installed quiet interval is 60 ms. Some study arms used a different interval. The exact build has no release player mode. |
+| FE35 low latency | `9bb06e41` | Historical 0x35 sender with a 60 ms startup quiet interval. The catalog keeps it as a read-only profile. [Reconstruct the sender source](#reconstruct-the-fe35-sender-source) |
 | LinuxAudio stock baseline (Edge) | `65660791` | Legacy picker adapter. The later source-documented [upstream control](ALTERNATE-PATHS.md#upstream-with-a-single-control-byte-change) was a separate binary. |
 | FE33 compact | `45946318` | Historical upper-range 0x34 sender. The compact lab can draft the recorded FE and other compatible values. |
 | FE31 and FE29 compact | `021d0f35` | Two recipes for the same historical 0x34 sender. Use the saved FE to distinguish them. |
@@ -43,6 +43,36 @@ The compact `FE23` and `FE25` menu entries share `0cf398ef`. The timed trial
 used `489df4bd` and `0a4ac4c1` for those FE settings instead. Likewise,
 the FE24 in that timed trial was the common experimental sender, before
 the final `7a2f3fa6` feedback build. [Timing history](HISTORY.md#3-lower-delay-and-game-callback-isolation)
+
+## Reconstruct the FE35 sender source
+
+The original build note records the full ELF SHA-256 for `neo35-quiet`,
+`9bb06e41d92d9841a26e0f870a88e2cb7ca8237d761e858869d658a0e59ca772`.
+The retained ELF matches the catalog and the build note. Its compiler
+metadata reports GCC 16.2.1. The installed FE35 profile used report
+`0x35`, 512-frame callbacks, a 400 µs send-phase margin and a 60 ms
+startup quiet interval. The historical fake-writer fixture used 82 ms.
+
+The source generator composes the upper-range compact report writer
+with phase pacing and adjustable re-prime. The Python transforms,
+fake-writer template and runner are byte-for-byte copies in their
+original relative layout. The [FE30 C input](archive/senders/fe30-live.c)
+matches the SHA-256 checked by the original transform. This command
+supplies explicit checkout paths and generates the historical trial
+variant into a fresh output file.
+
+```sh
+mkdir -p dist/fe35-source
+python3 -I -B research/archive/analysis/linuxaudio-neo34-quiet/prepare.py \
+  research/archive/senders/fe30-live.c dist/fe35-source/trial.c \
+  --isolated-trial
+```
+
+The original runner compiles the trial variant in its pinned local
+container image and removes the temporary build directory. The recipe
+and retained ELF substantiate the source lineage. A reproducibility check
+at the ELF level still requires rebuilding with that image and comparing
+the resulting SHA-256 with the catalog. [Original build runner](archive/analysis/linuxaudio-neo34-quiet/run.sh) · [Git provenance](index.json)
 
 ## Use the catalog in the release
 

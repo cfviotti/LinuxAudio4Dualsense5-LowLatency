@@ -2231,6 +2231,80 @@
       ]
     },
     {
+      "id": "fe35-picker-source-recipe",
+      "date": "2026-11-26",
+      "name": "Source and build lineage of the historical FE35 neo35-quiet picker sender",
+      "evidence_kind": "committed build recipe and retained executable identity",
+      "archive": "PROFILE-CATALOG.md#reconstruct-the-fe35-sender-source",
+      "historical_elf_sha256": "9bb06e41d92d9841a26e0f870a88e2cb7ca8237d761e858869d658a0e59ca772",
+      "recorded_local_input": {
+        "source_filename": "fe30-live.c",
+        "archive": "archive/senders/fe30-live.c",
+        "sha256": "239e74712d2a2d9e1efcb2c4c757acc2a31f77f4588a63fe16effee71f05cef1"
+      },
+      "provenance": [
+        {
+          "path": "analysis/linuxaudio-neo34-quiet/README.md",
+          "last_revision": "b9e54f2746377e3bc080a4e8b774de3391779355",
+          "blob": "97130b94cff93f7bbb4b73f44146dfb7515547df"
+        },
+        {
+          "path": "analysis/linuxaudio-neo34-quiet/prepare.py",
+          "last_revision": "b9e54f2746377e3bc080a4e8b774de3391779355",
+          "blob": "dbbe82efeae7eb6287ec00446f203f7d88ac8592",
+          "exact_copy": "archive/analysis/linuxaudio-neo34-quiet/prepare.py"
+        },
+        {
+          "path": "analysis/linuxaudio-neo34-quiet/run.sh",
+          "last_revision": "b9e54f2746377e3bc080a4e8b774de3391779355",
+          "blob": "f4be799b8ed53c07d5bc8aacf318366d0bc1ffdf",
+          "exact_copy": "archive/analysis/linuxaudio-neo34-quiet/run.sh"
+        },
+        {
+          "path": "analysis/linuxaudio-neo34-offline/prepare.py",
+          "last_revision": "a66cf05c3381197951c66ed857a7cc7083821d0e",
+          "blob": "c8920e0f56dacb736df2540362dcdc3df9f51182",
+          "exact_copy": "archive/analysis/linuxaudio-neo34-offline/prepare.py"
+        },
+        {
+          "path": "analysis/linuxaudio-neo35-offline/prepare.py",
+          "last_revision": "219f357f3fa62881e980bbd800f290ddbd45cb5a",
+          "blob": "2d793fcdeaf22b35f73e4ecd118d795216635f23",
+          "exact_copy": "archive/analysis/linuxaudio-neo35-offline/prepare.py"
+        },
+        {
+          "path": "analysis/linuxaudio-reprime-quiet-offline/prepare.py",
+          "last_revision": "b9e54f2746377e3bc080a4e8b774de3391779355",
+          "blob": "ccb472e6ddc2a70919a635c67a92c7ab2bbe1af7",
+          "exact_copy": "archive/analysis/linuxaudio-reprime-quiet-offline/prepare.py"
+        },
+        {
+          "path": "analysis/linuxaudio-phase-reprime-offline/prepare.py",
+          "last_revision": "b260ec91418a12f1d40f952def3cbcfac4fd912f",
+          "blob": "fb58103b22a226822508a26a634260ae196ede4f",
+          "exact_copy": "archive/analysis/linuxaudio-phase-reprime-offline/prepare.py"
+        },
+        {
+          "path": "analysis/linuxaudio-phase-pacing-offline/prepare.py",
+          "last_revision": "703b666651e3f4cf38f67aeb39a0821bd4d19c1a",
+          "blob": "2465d272e621ee2b5cd1e9e1a351cf4613b382c5",
+          "exact_copy": "archive/analysis/linuxaudio-phase-pacing-offline/prepare.py"
+        },
+        {
+          "path": "analysis/linuxaudio-reprime-offline/prepare.py",
+          "last_revision": "a454786271011f69842694e55acec5de3dfcba55",
+          "blob": "51f03b9b8951ae6276bd319018efc6c2e9cc1968",
+          "exact_copy": "archive/analysis/linuxaudio-reprime-offline/prepare.py"
+        },
+        {
+          "path": "analysis/linuxaudio-reprime-offline/probe.c",
+          "last_revision": "703b666651e3f4cf38f67aeb39a0821bd4d19c1a",
+          "blob": "214df893a57de4e7af453f7c8e991362c7bea5e5",
+          "exact_copy": "archive/analysis/linuxaudio-reprime-offline/probe.c"
+        }
+      ]
+    },
+    {
       "id": "fe35-fast-connectable-physical-bracket",
       "date": "2026-11-26",
       "name": "FE35 page scan interval, host input gaps and sustained jack audio",
