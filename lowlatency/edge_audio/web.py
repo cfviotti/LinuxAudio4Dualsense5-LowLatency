@@ -1,5 +1,6 @@
 """Serve the local control panel and its versioned settings API."""
 
+from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
@@ -46,6 +47,14 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
 
     token = secrets.token_urlsafe(24)
     service_id = secrets.token_hex(12)
+    assets = {path: ((UI / filename).read_bytes(), content_type)
+              for path, (filename, content_type) in FILES.items()}
+    panel_revision = sha256(b"".join(sha256(data).digest() for data, _ in assets.values())).hexdigest()
+    html, content_type = assets.pop("/")
+    for path in assets:
+        html = html.replace(f'"{path}"'.encode(), f'"{path}?v={panel_revision}"'.encode())
+    panel = {f"{path}?v={panel_revision}": asset for path, asset in assets.items()}
+    panel["/"] = (html, content_type)
     actions = Lock()
     library = ProfileLibrary(config.path.with_name("profiles.json"), UI.parent)
 
@@ -99,7 +108,7 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                                      "harness": {"choices": CHOICES, "defaults": HARNESS_DEFAULT,
                                                  "one_pass": ONE_PASS, "recorder_setup": True},
                                      "sweep_max_arms": MAX_ARMS,
-                                     "token": token, "service_id": service_id})
+                                     "token": token, "service_id": service_id, "panel_revision": panel_revision})
             elif self.path == "/api/harness":
                 self.send_json(200, harness.panel_status())
             elif matches := SAVED_WINDOWS.fullmatch(self.path):
@@ -166,9 +175,9 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                                 remaining -= len(chunk)
                         except OSError:
                             return
-            elif self.path in FILES:
-                filename, content_type = FILES[self.path]
-                self.send_data(200, (UI / filename).read_bytes(), content_type)
+            elif self.path in panel:
+                data, content_type = panel[self.path]
+                self.send_data(200, data, content_type)
             else:
                 self.send_error(404)
 

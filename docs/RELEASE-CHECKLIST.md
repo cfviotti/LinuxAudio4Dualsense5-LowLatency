@@ -245,8 +245,12 @@ recovery and tuning behavior.
   with a clean editor. Verify that matching numeric revisions across service
   sessions still require a draft review, and that clean tabs update their
   controls. Submit with an expired control token and verify the panel
-  refreshes state without replaying the write. Check the reload notice
-  when an upgrade changes the editor controls.
+  refreshes state without replaying the write. Update to a package that
+  changes only the panel assets and keep the same options schema. Verify
+  both tabs pause their controls and that **Reload panel** opens the new
+  version with the same saved profile. Check that its reload notice warns
+  about unsaved edits. Repeat with a settings schema change and with an
+  update between assets loading and the first options response.
 - Compare Playback's reported headset jack, available Edge output and SteamOS
   default with the physical jack and audio menu. Cover unplugged headphones,
   the optional speaker profile and selection of a different SteamOS output.

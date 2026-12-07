@@ -14,12 +14,14 @@ unavailable while audio is idle. The editor keeps a separate draft while a
 sweep runs.
 
 The panel retries its first connection while the audio service starts. An
-open tab reconnects when the service restarts with the same controls.
+open tab reconnects when the service restarts with the same interface and
+settings schema.
 Pending actions need a fresh check before retrying. If you were
 editing, compare the draft with the saved values and choose **Keep this
 draft** or **Reload saved profile**. Keeping a draft updates its reference
-point. **Apply changes** still controls activation. If an update changed
-the available controls, the panel asks you to reload the tab.
+point. **Apply changes** still controls activation. If an update changes
+the interface or settings schema, the tab pauses its controls and offers
+**Reload panel**. Reloading clears unsaved edits and keeps saved profiles.
 
 | Control | Scope |
 |---|---|

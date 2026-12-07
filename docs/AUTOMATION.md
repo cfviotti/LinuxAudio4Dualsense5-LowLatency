@@ -8,7 +8,9 @@ Read `/api/options` for the current settings, capture choices and a
 per-service token. POST requests use the `Origin`, `X-Edge-Control` and
 `Content-Type` headers shown below. Refresh the token after restarting
 the service. The `service_id` in options and state distinguishes service
-sessions whose numeric profile revisions happen to match. On a `403`
+sessions whose numeric profile revisions happen to match. Options also
+reports `panel_revision`, the fingerprint of the served browser assets.
+On a `403`
 with `connection_expired`, read the current state and options before
 deciding whether to resend the action.
 

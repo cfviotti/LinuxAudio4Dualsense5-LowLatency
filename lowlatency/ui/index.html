@@ -18,7 +18,11 @@
       <p id="connection" class="status" role="status">Connecting to audio service</p>
     </div>
   </header>
-  <main class="wrap">
+  <div class="wrap actions">
+    <p id="panel-session" role="status" hidden></p>
+    <button id="reload-panel" type="button" hidden>Reload panel</button>
+  </div>
+  <main id="workspace" class="wrap">
     <nav aria-label="Workspace">
       <a href="#playback" aria-current="page">Playback</a>
       <a href="#tuning">Tuning</a>
@@ -26,7 +30,6 @@
       <a href="#sweeps">Sweeps</a>
       <a href="#diagnostics">Diagnostics</a>
     </nav>
-    <p id="panel-session" role="status" hidden></p>
     <section id="playback">
       <div class="layout">
         <article class="card output">

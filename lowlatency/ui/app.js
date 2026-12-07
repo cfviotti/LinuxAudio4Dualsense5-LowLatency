@@ -1,5 +1,6 @@
 "use strict";
 
+const loadedPanelRevision = new URL(document.currentScript.src).searchParams.get("v");
 const el = (id) => document.getElementById(id);
 const form = el("profile");
 const ready = el("apply");
@@ -455,6 +456,9 @@ function draw() {
 }
 
 async function request(path, { signal, timeoutMs = 8000, ...init } = {}) {
+  if (reloadRequired && path !== "/api/state" && path !== "/api/options") {
+    throw new Error("Reload the panel to see current data.");
+  }
   const controller = new AbortController();
   const cancel = () => controller.abort();
   if (signal?.aborted) cancel();
@@ -1703,6 +1707,15 @@ function markStateUnavailable(sequence) {
   preview();
 }
 
+function showPanelSession(needsReload, message) {
+  reloadRequired = needsReload;
+  el("workspace").inert = needsReload;
+  el("reload-panel").hidden = !needsReload;
+  const status = el("panel-session");
+  status.hidden = false;
+  if (status.textContent !== message) status.textContent = message;
+}
+
 async function refresh(read = request) {
   const sequence = ++refreshIssued;
   let latest;
@@ -1724,12 +1737,10 @@ async function refresh(read = request) {
     refreshApplied = sequence;
     const panelShape = (value) => JSON.stringify(Object.entries(value).filter(([key]) =>
       key !== "token" && key !== "service_id"));
-    const status = el("panel-session");
-    reloadRequired = panelShape(nextOptions) !== panelShape(options);
-    status.hidden = false;
-    status.textContent = reloadRequired
-      ? "The installed panel changed. Reload this tab to use the new controls."
-      : "Reconnected after the audio service restarted.";
+    const needsReload = panelShape(nextOptions) !== panelShape(options);
+    showPanelSession(needsReload, needsReload
+      ? "The installed panel changed. Reload to use the new version. Unsaved edits will be cleared."
+      : "Reconnected after the audio service restarted.");
     if (reloadRequired) {
       el("connection").textContent = "Panel reload required";
       if (!snapshot) throw new Error("Reload the tab to read the current settings.");
@@ -2031,6 +2042,11 @@ async function senderAction(path, payload, message) {
 
 async function init() {
   options = await waitForPanelData("/api/options");
+  if (options.panel_revision !== loadedPanelRevision) {
+    showPanelSession(true, "The panel changed while this tab was loading. Reload to continue.");
+    el("connection").textContent = "Panel reload required";
+    return;
+  }
   setupCapture();
   setupPacketTrace();
   const mode = el("mode");
@@ -2211,6 +2227,7 @@ async function init() {
 }
 
 window.addEventListener("hashchange", showPage);
+el("reload-panel").addEventListener("click", () => location.reload());
 showPage();
 init().catch((error) => {
   if (!reloadRequired) el("connection").textContent = "Could not load settings";
