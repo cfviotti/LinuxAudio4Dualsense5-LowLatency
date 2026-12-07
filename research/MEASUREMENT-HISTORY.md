@@ -133,3 +133,37 @@ one-sample resolution. [Recorder setup](RECORDER.md) · [Rig](RIG.md)
 A separate test reopened the Windows recorder during continuous FE24
 playback. The slow change in the paired delay continued through the
 reopen. [Recorder reopen comparison](TRANSPORT-DIAGNOSTICS.md#the-delay-swing-continued-through-a-recorder-reopen)
+
+## Native USB and Bluetooth through the same recorder
+
+The November 29 native USB run and the earlier FE24 shared-polling run
+used the same −30 dBFS Program probe and the original shared-mode Windows
+recorder. The USB run fed the front left channel of the SteamOS native
+Sony output, which exposed 48 kHz four-channel playback. Windows recorded
+the Edge jack on left and the Deck reference on right. Its runner captured
+42 seconds and selected 30 scored seconds after the first six seconds.
+
+| Route | Deck jack median / p90 | Edge jack median / p90 | Edge minus Deck median / p90 |
+|---|---:|---:|---:|
+| Native USB | 28.11 / 28.38 ms | 71.09 / 71.45 ms | 43.00 / 43.12 ms |
+| Bluetooth FE24, earlier run | 29.34 / 29.80 ms | 33.45 / 35.34 ms | 4.12 / 5.50 ms |
+
+Both runs retained 119 timed pairs for the full scored interval. Each
+had zero detected Edge-only interruptions and zero unresolved windows.
+The individual estimates include the recorder timing reference. Reported
+alignment uncertainty was 1.46 ms median for USB and 1.47 ms for FE24.
+
+These runs compared two working audio paths in separate sessions. The
+USB path used SteamOS's native device and the Bluetooth path used the
+tuned sender. The difference can include each route's buffering and
+graph behavior. The runs do not isolate the delay of the two transports.
+The earlier November 9 ALSA and PipeWire inventory only showed a USB
+endpoint with an advertised 1 ms packet interval. It collected no jack
+latency, and the two controllers in that inventory were reported to have
+different firmware. [Historical source pins](index.json)
+
+To repeat the path comparison, select each output in SteamOS before
+starting a Program capture in Harness. Use the same controller and
+firmware when comparing transports, and hold the wiring, gain, probe
+and recorder mode fixed. Save each result along with the selected route
+and the interval scored. [Recorder setup](RECORDER.md) · [Offline scoring](CAPTURE-FORMAT.md)

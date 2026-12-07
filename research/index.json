@@ -367,17 +367,47 @@
       "id": "native-usb-edge",
       "date": "2026-11-29",
       "name": "Native USB Edge jack vs Deck jack",
-      "evidence_kind": "paired analog",
-      "archive": "README.md",
+      "evidence_kind": "paired analog with a separate Bluetooth reference run",
+      "archive": "MEASUREMENT-HISTORY.md#native-usb-and-bluetooth-through-the-same-recorder",
       "provenance": [
         {
           "path": "notes/usb-edge-jack-20261129.md",
           "last_revision": "7e675896252d45ca532ac4ffa50d1a77f75c115c",
           "blob": "ece67f05a48442a6b686f7a4ea63cb1fe67b36ab"
+        },
+        {
+          "path": "analysis/usb-edge-jack/quick_capture.py",
+          "last_revision": "7e675896252d45ca532ac4ffa50d1a77f75c115c",
+          "blob": "f7bef49f6f9301e6f21957b8ad5b595c2d8b8007"
         }
       ],
       "scored_seconds": 30,
-      "edge_minus_deck_median_ms": 43.0
+      "timed_pairs": 119,
+      "edge_minus_deck_median_ms": 43.0,
+      "edge_minus_deck_p90_ms": 43.12,
+      "deck_median_ms": 28.11,
+      "deck_p90_ms": 28.38,
+      "edge_median_ms": 71.09,
+      "edge_p90_ms": 71.45,
+      "detected_edge_only_interruptions": 0,
+      "unresolved_event_windows": 0
+    },
+    {
+      "id": "early-native-usb-edge-device-metadata",
+      "date": "2026-11-09",
+      "name": "DualSense Edge USB playback format and advertised packet interval",
+      "evidence_kind": "read-only ALSA, PipeWire and UCM metadata",
+      "archive": "MEASUREMENT-HISTORY.md#native-usb-and-bluetooth-through-the-same-recorder",
+      "sample_rate_hz": 48000,
+      "playback_channels": 4,
+      "advertised_usb_packet_interval_ms": 1,
+      "provenance": [
+        {
+          "path": "notes/usb-versus-bluetooth-edge-readonly.md",
+          "last_revision": "44e4ffc0ba965af85ff89aee0a1c6f26df15ec01",
+          "blob": "26bce9aa426f6c128ed96aad1cd5298fb7dbc600"
+        }
+      ]
     },
     {
       "id": "optional-playback-lab",

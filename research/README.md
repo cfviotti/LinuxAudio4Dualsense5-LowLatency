@@ -9,7 +9,7 @@ headphone jack is the test output.
 | Final FE24, page scanning held off | 5.50 / 5.88 ms | Zero detected cuts in 480 scored seconds |
 | Final FE24, ordinary page scanning | 6.25 / 7.50 ms | One detected interruption in 30 scored seconds |
 | Upstream LinuxAudio adapted to recognize the Edge device ID, ordinary scan | 47.62 / 50.00 ms | Zero detected cuts in the same 30-second comparison |
-| Native USB Edge audio, separate 30-second run | 43.00 / 43.12 ms | Zero detected cuts |
+| [Native USB Edge audio, separate 30-second run](MEASUREMENT-HISTORY.md#native-usb-and-bluetooth-through-the-same-recorder) | 43.00 / 43.12 ms | Zero detected cuts |
 
 The wired and Edge absolute readings include the Windows capture timing
 reference and an uncalibrated common offset. The difference uses the
