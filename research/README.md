@@ -69,6 +69,7 @@ the detected event and cannot establish run-wide continuity by itself.
 - Early Neo headset-to-microphone measurements and generated route-guard controls. [Early Neo measurements](NEO-EARLY-MEASUREMENTS.md)
 - Forward and reverse Neo FE48 and FE255 measurements, including the coexistence check that rejected one arm. [Neo FE comparisons](NEO-FE-COMPARISONS.md)
 - Controller feedback, rate changes, Bluetooth and recorder timing, and the scan-policy tests. [Controller feedback and clock replay](FEEDBACK.md) · [Transport diagnostics](TRANSPORT-DIAGNOSTICS.md) · [Radio policy and permissions](SYSTEM-POLICY.md)
+- How host HCI metadata was reduced and why it could not establish wireless delivery timing. [HCI observations and synthetic replay](HCI-METADATA-REPLAY.md)
 - Early byte-65 checks around jack gaps and the picker limit that shortened a long probe. [Receiver telemetry around audio gaps](BUFFER-ASSAY.md)
 - What the private clock changed, how client exits were measured, and how rejected candidates were screened sooner. [Clock experiments and early rejection](CLOCK-AND-SCREENING.md)
 - Short Opus frames, pitch controls and rapid profile screening. [Short frames and rapid screening](SHORT-FRAMES.md)

@@ -955,7 +955,7 @@
       "date": "2026-11-27",
       "name": "Paired analog capture and bounded HCI credit counts",
       "evidence_kind": "paired analog and transport diagnostics",
-      "archive": "TRANSPORT-DIAGNOSTICS.md",
+      "archive": "HCI-METADATA-REPLAY.md#two-hardware-observations",
       "provenance": [
         {
           "path": "analysis/hci-root-metadata/README.md",
@@ -3377,6 +3377,74 @@
           "path": "analysis/quick-scan-diagnostics/jobs.py",
           "last_revision": "06bcf38490225e00cf7ad4582011479245746898",
           "blob": "eb7149dd2c5086182dcf2ea395f59e3c6482ad56"
+        }
+      ]
+    },
+    {
+      "id": "fe24-hci-drift-control",
+      "date": "2026-11-28",
+      "name": "Three FE24 HCI monitor bursts during one observed jack delay swing",
+      "archive": "HCI-METADATA-REPLAY.md#two-hardware-observations",
+      "evidence_kind": "physical paired analog and bounded host controller-interface observations",
+      "paired_windows_per_burst": 71,
+      "paired_medians_ms": [
+        6.12,
+        2.75,
+        6.5
+      ],
+      "paired_p90_ms": [
+        7.25,
+        3.12,
+        7.0
+      ],
+      "observed_host_tx_gaps_over_15ms": [
+        0,
+        0,
+        0
+      ],
+      "provenance": [
+        {
+          "path": "analysis/fe24-frozen-ruler/drift-hci-20261128.json",
+          "last_revision": "4a1e2ee64e1cde358847d02f7a881409361d7e48",
+          "blob": "3744c285e36fa2f571180604a32750f51b2da798"
+        }
+      ]
+    },
+    {
+      "id": "hci-ephemeral-metadata-join-fixtures",
+      "date": "2026-11-27",
+      "name": "Generated HCI payload-reduction and bounded marker-alignment controls",
+      "archive": "HCI-METADATA-REPLAY.md#replay-on-synthetic-input",
+      "evidence_kind": "historical first-party methods and synthetic fixtures",
+      "provenance": [
+        {
+          "path": "analysis/hci-ephemeral-lab/scrub_stream.py",
+          "last_revision": "9b04c566bb458b9eec70745113480cccd231a426",
+          "blob": "02e18585204039695c715c9ad8e8f35096641021",
+          "exact_copy": "archive/analysis/hci-ephemeral-lab/scrub_stream.py"
+        },
+        {
+          "path": "analysis/hci-ephemeral-lab/test_scrub_stream.py",
+          "last_revision": "9b04c566bb458b9eec70745113480cccd231a426",
+          "blob": "48aeac12edf0a3d2a7551261877d07bbb95c1033",
+          "exact_copy": "archive/analysis/hci-ephemeral-lab/test_scrub_stream.py"
+        },
+        {
+          "path": "analysis/absolute_branch_timing/align_hci_metadata.py",
+          "last_revision": "323f7b788c7147791ff3a88d327c741e13ad4a5a",
+          "blob": "d9bca9887650c9ae26eb8cc6cdbd59c2262d824d",
+          "exact_copy": "archive/analysis/absolute_branch_timing/align_hci_metadata.py"
+        },
+        {
+          "path": "analysis/absolute_branch_timing/test_align_hci_metadata.py",
+          "last_revision": "323f7b788c7147791ff3a88d327c741e13ad4a5a",
+          "blob": "99661997285d36d00cdc8f58ca8b47218d30d4e0",
+          "exact_copy": "archive/analysis/absolute_branch_timing/test_align_hci_metadata.py"
+        },
+        {
+          "path": "analysis/absolute_branch_timing/README.md",
+          "last_revision": "3a472dd7eee44662d569c133496660b482da1de3",
+          "blob": "21921d3de2e017805e070847c6ab2b81787d39c0"
         }
       ]
     }

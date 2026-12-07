@@ -17,7 +17,7 @@ could not explain the full analog swing in the observed windows. The
 reports still passed through downstream queues and the Edge receiver.
 The project later used the input-byte observation and an independent
 rate intervention to develop a feedback controller.
-[Feedback experiments](FEEDBACK.md) · [Run provenance](index.json)
+[HCI evidence and synthetic replay](HCI-METADATA-REPLAY.md) · [Feedback experiments](FEEDBACK.md) · [Run provenance](index.json)
 
 ## Rebuild the read-only UART observer
 
