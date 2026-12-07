@@ -33,6 +33,11 @@ playback and mic lab has different report requirements. Profiles verify
 their mode and the settings available to it before applying. Exports
 include the full recipe and schema version.
 
+Turning off bass vibration resets its level, cutoff and gain in the
+draft. Save a bass-enabled recipe first if you want to recall those values.
+Apply and Restore report their result beside the button. Confirm active
+settings in **Settings readback** after the sender responds.
+
 The compact sender latches FE when it starts. Its guard stops audio if
 the live control file disagrees with the latched report value. This is
 why applying a different FE in this build restarts playback.

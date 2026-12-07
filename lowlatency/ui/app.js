@@ -11,7 +11,7 @@ let reloadRequired = false;
 let pending = false;
 let controllerPending = false;
 let scanPending = false;
-let restartPending = false;
+let senderActionPending = false;
 let refreshIssued = 0;
 let refreshApplied = 0;
 let readbackKey;
@@ -84,6 +84,9 @@ function preview() {
   ready.disabled = !delta.length || !valid || pending || reloadRequired || snapshot.external_capture || snapshot.sweep_active;
   const outdated = !draftIsCurrent(snapshot);
   ready.disabled ||= outdated;
+  document.querySelectorAll(".restore").forEach((button) => {
+    button.disabled = pending || reloadRequired || snapshot.external_capture || snapshot.sweep_active;
+  });
   el("reload-profile").hidden = !outdated;
   el("keep-draft").hidden = !outdated;
   el("keep-draft").disabled = pending || reloadRequired;
@@ -104,12 +107,10 @@ function fill(recipe) {
   el("mode").value = recipe.mode;
   for (const [id, field] of Object.entries(options.fields)) {
     const input = el(id);
-    const value = field.modes.includes(recipe.mode) && (!field.route || field.route === recipe.route)
-      && Object.entries(field.when || {}).every(([key, item]) => recipe[key] === item)
-      ? recipe[id] : field.default;
+    const visible = editable(field, recipe);
+    const value = visible ? recipe[id] : field.default;
     if (field.type === "boolean") input.checked = value;
     else input.value = String(value);
-    const visible = editable(field, recipe);
     input.disabled = !visible;
     groups.get(id).hidden = !visible;
   }
@@ -203,7 +204,8 @@ function drawOutput(playback, settings) {
   el("headset-jack").textContent = jack === true ? "Plugged in" : jack === false ? "Unplugged" : "Waiting for controller data";
   let help = "";
   if (available) {
-    help = playback.output === available ? "SteamOS has selected this output."
+    if (!playback.output) help = "Check the SteamOS audio menu to confirm which output is selected.";
+    else help = playback.output === available ? "SteamOS has selected this output."
       : "Choose this output in the SteamOS audio menu.";
   } else if (controller.preferred && !controller.available.some((item) => item.id === controller.preferred)) {
     help = "Reconnect the selected Edge, or choose another controller below.";
@@ -293,9 +295,8 @@ function draw() {
   drawMeters(playback.meter, micAge);
   drawEvents(playback.events);
   const profileLocked = snapshot.external_capture || snapshot.sweep_active;
-  el("reprime").disabled = !playback.reprime_ready || profileLocked;
-  el("restart-sender").disabled = restartPending || !playback.restart_ready || profileLocked || snapshot.capture_active;
-  document.querySelectorAll(".restore").forEach((button) => { button.disabled = profileLocked; });
+  el("reprime").disabled = senderActionPending || !playback.reprime_ready || profileLocked;
+  el("restart-sender").disabled = senderActionPending || !playback.restart_ready || profileLocked || snapshot.capture_active;
 }
 
 async function request(path, init) {
@@ -646,21 +647,24 @@ function setupCapture() {
     el("capture-fields").append(group);
   }
   const captureForm = el("capture-form");
+  const result = el("capture-action-result");
   captureForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     el("start-capture").disabled = true;
+    result.textContent = "";
     try {
       drawCapture(await post("/api/harness/start", captureOptions()));
     } catch (error) {
-      el("notice").textContent = error.message;
+      result.textContent = error.message;
       if (captureSnapshot) drawCapture(captureSnapshot);
     }
   });
   el("stop-capture").addEventListener("click", async () => {
+    result.textContent = "";
     try {
       drawCapture(await post("/api/harness/stop", {}));
     } catch (error) {
-      el("notice").textContent = error.message;
+      result.textContent = error.message;
     }
   });
   el("export-capture").addEventListener("click", async () => {
@@ -1031,12 +1035,14 @@ async function refresh() {
   }
 }
 
-async function apply(recipe, baseline = { revision: editingRevision, service_id: editingService }) {
+async function apply(recipe, baseline = { revision: editingRevision, service_id: editingService },
+    result = el("tuning-profile-result")) {
   if (pending || reloadRequired || snapshot.external_capture || snapshot.sweep_active) return;
   if (baseline.revision !== snapshot.revision || baseline.service_id !== snapshot.service_id) return;
   const originalDraft = formRecipe();
   const service = snapshot.service_id;
   pending = true;
+  result.textContent = "Saving profile…";
   preview();
   try {
     const saved = await post("/api/profile", { settings: recipe, revision: baseline.revision });
@@ -1051,10 +1057,10 @@ async function apply(recipe, baseline = { revision: editingRevision, service_id:
     } else if (stillSaved) {
       bindDraft(snapshot);
     }
-    el("notice").textContent = stillSaved ? "Profile saved. Check Settings readback for sender confirmation."
+    result.textContent = stillSaved ? "Profile saved. Check Settings readback for sender confirmation."
       : "Profile saved, then changed in another session.";
   } catch (error) {
-    el("notice").textContent = error.message;
+    result.textContent = error.message;
   } finally {
     pending = false;
     preview();
@@ -1153,7 +1159,7 @@ function setupRecipeLibrary() {
     try {
       const result = await post("/api/preview", row);
       loadDraft(result.settings);
-      el("notice").textContent = previewMessage(result);
+      el("tuning-profile-result").textContent = previewMessage(result);
     } catch (error) {
       status.textContent = error.message;
     } finally {
@@ -1194,6 +1200,7 @@ async function setupHistoricalProfiles() {
   const select = el("historical-profile");
   const button = el("historical-draft");
   const note = el("historical-note");
+  const result = el("historical-result");
   const guidance = {
     reference: "Copy the release reference recipe. The measurements belong to the archived executable.",
     compact: "Copy compatible values into the current compact sender. This draft uses its own timing implementation and current radio policy.",
@@ -1220,22 +1227,43 @@ async function setupHistoricalProfiles() {
     button.addEventListener("click", async () => {
       button.disabled = true;
       select.disabled = true;
-      let message;
+      result.textContent = "";
       try {
         const value = await post("/api/catalog/draft", { id: select.value });
         loadDraft(value.settings);
-        message = "Recipe loaded into the editor. Apply changes to use it.";
+        el("tuning-profile-result").textContent = "Recipe loaded into the editor. Apply changes to use it.";
       } catch (error) {
-        message = error.message;
+        result.textContent = error.message;
       } finally {
         select.disabled = false;
         show();
-        el("notice").textContent = message;
       }
     });
     show();
   } catch (error) {
     note.textContent = error.message;
+  }
+}
+
+async function senderAction(path, payload, message) {
+  if (senderActionPending) return;
+  senderActionPending = true;
+  el("reprime").disabled = true;
+  el("restart-sender").disabled = true;
+  const result = el("sender-action-result");
+  result.textContent = "Sending request…";
+  try {
+    await post(path, payload);
+    result.textContent = message;
+  } catch (error) {
+    result.textContent = error.message;
+  } finally {
+    senderActionPending = false;
+    try {
+      await refresh();
+    } catch {
+      el("connection").textContent = "Audio service unavailable";
+    }
   }
 }
 
@@ -1349,36 +1377,16 @@ async function init() {
   form.addEventListener("input", preview);
   form.addEventListener("submit", (event) => { event.preventDefault(); apply(formRecipe()); });
   document.querySelectorAll(".restore").forEach((button) => {
-    button.addEventListener("click", () => apply(options.default, snapshot));
+    button.addEventListener("click", () => apply(options.default, snapshot, el(button.dataset.result)));
   });
   el("export").disabled = false;
-  el("reprime").addEventListener("click", async () => {
-    el("reprime").disabled = true;
-    try {
-      await post("/api/reprime", {});
-      el("notice").textContent = "Re-prime requested. Diagnostics show the completion count.";
-    } catch (error) {
-      el("notice").textContent = error.message;
-    }
+  el("reprime").addEventListener("click", () => {
+    senderAction("/api/reprime", {}, "Re-prime requested. Check the completion count above.");
   });
-  el("restart-sender").addEventListener("click", async () => {
-    if (restartPending) return;
+  el("restart-sender").addEventListener("click", () => {
     const { revision, playback } = snapshot;
-    restartPending = true;
-    el("restart-sender").disabled = true;
-    try {
-      await post("/api/restart", { revision, generation: playback.sender_generation });
-      el("notice").textContent = "Restart requested. Playback shows when the output returns.";
-    } catch (error) {
-      el("notice").textContent = error.message;
-    } finally {
-      restartPending = false;
-      try {
-        await refresh();
-      } catch {
-        el("connection").textContent = "Audio service unavailable";
-      }
-    }
+    senderAction("/api/restart", { revision, generation: playback.sender_generation },
+      "Restart requested. Playback shows when the output returns.");
   });
   el("reload-profile").addEventListener("click", () => {
     bindDraft(snapshot);
@@ -1393,15 +1401,17 @@ async function init() {
   });
   el("import").disabled = false;
   el("import").addEventListener("change", async (event) => {
+    const result = el("profile-import-result");
+    result.textContent = "";
     try {
       const file = event.target.files[0];
       if (!file) return;
       if (file.size > 4096) throw new Error("This profile file is too large.");
       const imported = await post("/api/preview", JSON.parse(await file.text()));
       loadDraft(imported.settings);
-      el("notice").textContent = previewMessage(imported);
+      el("tuning-profile-result").textContent = previewMessage(imported);
     } catch (error) {
-      el("notice").textContent = error.message;
+      result.textContent = error.message;
     } finally {
       event.target.value = "";
     }
@@ -1420,4 +1430,9 @@ async function init() {
 
 window.addEventListener("hashchange", showPage);
 showPage();
-init().catch((error) => { el("connection").textContent = "Could not load settings"; el("notice").textContent = error.message; });
+init().catch((error) => {
+  el("connection").textContent = "Could not load settings";
+  const result = el("panel-session");
+  result.textContent = error.message;
+  result.hidden = false;
+});

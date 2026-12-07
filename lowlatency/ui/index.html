@@ -51,7 +51,8 @@
             <dt>Sender readback</dt><dd id="verified">Waiting for playback</dd>
             <dt>Built-in Classic page scan</dt><dd id="scan-overview">Checking</dd>
           </dl>
-          <button class="secondary restore" type="button" disabled>Restore tested FE24</button>
+          <button class="secondary restore" data-result="playback-profile-result" type="button" disabled>Restore tested FE24</button>
+          <p id="playback-profile-result" class="action-result" role="status"></p>
         </article>
       </div>
       <div id="playback-readback">
@@ -81,10 +82,11 @@
             <p id="profile-report" class="muted"></p>
             <div class="actions">
               <button id="apply" type="submit" disabled>Apply changes</button>
-              <button type="button" class="secondary restore" disabled>Restore tested FE24</button>
+              <button type="button" class="secondary restore" data-result="tuning-profile-result" disabled>Restore tested FE24</button>
               <button id="keep-draft" type="button" class="secondary" hidden>Keep this draft</button>
               <button id="reload-profile" type="button" class="secondary" hidden>Reload saved profile</button>
             </div>
+            <p id="tuning-profile-result" class="action-result" role="status"></p>
           </form>
         </article>
         <div id="tuning-readback"></div>
@@ -97,6 +99,7 @@
               <input id="import" type="file" accept="application/json,.json" disabled>
             </label>
           </div>
+          <p id="profile-import-result" class="action-result" role="status"></p>
         </article>
         <article class="card event-card">
           <h2>My recipes</h2>
@@ -125,6 +128,7 @@
           <dl class="readback" id="historical-details"></dl>
           <p id="historical-note" class="muted">Reading the profile archive</p>
           <button id="historical-draft" class="secondary" type="button" disabled>Copy to tuning draft</button>
+          <p id="historical-result" class="action-result" role="status"></p>
         </article>
         </div>
         <aside class="card tuning-monitor" aria-label="Live tuning measurements">
@@ -173,6 +177,7 @@
             </div>
           </form>
           <p id="capture-status" role="status">Reading recorder setup</p>
+          <p id="capture-action-result" class="action-result" role="status"></p>
           <p id="capture-sweep-link" hidden><a href="#sweeps">Open the active sweep</a></p>
         </article>
         <article class="card">
@@ -273,6 +278,7 @@
             <button class="secondary" id="reprime" type="button" disabled>Re-prime sender</button>
             <button class="secondary" id="restart-sender" type="button" disabled>Restart sender</button>
           </div>
+          <p id="sender-action-result" class="action-result" role="status"></p>
           <p class="muted">Re-prime resets the current stream. Restart opens a fresh stream with the saved profile. Both interrupt playback briefly.</p>
         </article>
         <article class="card">
@@ -295,7 +301,6 @@
         <ol id="events" class="events" aria-label="Most recent events first"></ol>
       </article>
     </section>
-    <p id="notice" role="status" aria-live="polite"></p>
   </main>
 </body>
 </html>

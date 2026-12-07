@@ -90,6 +90,12 @@ recovery and tuning behavior.
 - Check live readback in multiple browser windows, reconnects, mode changes,
   invalid imports, and an unsuccessful apply. Check keyboard, touch and
   controller navigation at Deck and desktop widths.
+- Save an optional profile with non-default bass level, cutoff and gain.
+  Turn bass off and apply the result. Confirm that the hidden controls
+  return to their defaults and the saved bass-enabled recipe can be loaded
+  again. Check that Apply and Restore report pending and final outcomes
+  beside the correct button. Check error messages beside the Harness,
+  Diagnostics and profile import controls that triggered them.
 - Compare Saved, Requested and Confirmed in Playback and Tuning during an
   API-driven sweep. Include a temporary arm with the same values as the
   saved recipe, a disconnected controller and a sender handoff. Delay an

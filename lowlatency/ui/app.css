@@ -60,7 +60,8 @@ button, .file { background: var(--accent); color: #152004; font-weight: 650; cur
 .actions { display: flex; flex-wrap: wrap; gap: .55rem; align-items: center; }
 :focus-visible, .file:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
 :disabled { opacity: .55; cursor: default; }
-#notice { min-height: 1.5rem; color: #e6eedc; }
+.action-result { color: #e6eedc; }
+.action-result:empty { margin: 0; }
 .toggle {
   display: grid;
   grid-template-columns: 1fr auto;
