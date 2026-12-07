@@ -135,7 +135,10 @@ check whether a change affected the audio at the jack.
 
 **Measured jack latency** shows the same three series as **Harness** while
 a probe is running. It identifies an unavailable pair and a stopped
-measurement separately. Harness also shows the latest window's branch
+measurement separately. If the panel loses live readback, recorded
+readings remain on the chart while live controls wait for a fresh
+response. If a command times out, check the current state before trying
+it again. Harness also shows the latest window's branch
 levels, probe match scores and rejection reason when the local recorder
 supplies them. The latest absolute timing uncertainty has its own
 window timestamp. Use **Mark audible cut** to record what you heard

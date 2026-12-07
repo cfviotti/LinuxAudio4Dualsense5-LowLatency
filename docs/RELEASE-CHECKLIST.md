@@ -188,6 +188,11 @@ recovery and tuning behavior.
 - Interrupt polling after live Playback state is available. Verify the
   saved recipe and unsaved draft remain, live controls and readback are
   unavailable, and a fresh response restores the correct live state.
+  Stall a reply to Playback, Harness, Sweeps and packet timing through the
+  browser's deadline, including a reply that sends headers and then stops.
+  Verify the retained readings are labeled and polls resume. Delay an
+  acknowledgment to a write that already took effect. Verify the panel
+  reports the unknown outcome, refreshes state, and sends no duplicate.
 - Save an optional profile with non-default bass level, cutoff and gain.
   Turn bass off and apply the result. Confirm that the hidden controls
   return to their defaults and the saved bass-enabled recipe can be loaded

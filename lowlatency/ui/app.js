@@ -451,12 +451,32 @@ function draw() {
   el("restart-sender").disabled = senderActionPending || !playback.restart_ready || profileLocked || snapshot.capture_active;
 }
 
-async function request(path, init) {
-  const response = await fetch(path, init);
-  const result = response.headers.get("Content-Type")?.includes("application/json") ? await response.json() : null;
-  if (!response.ok) throw Object.assign(new Error(result?.error || response.statusText), { code: result?.code });
-  if (result === null) throw new Error("The audio service did not return panel data.");
-  return result;
+async function request(path, { signal, timeoutMs = 8000, ...init } = {}) {
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  if (signal?.aborted) cancel();
+  else signal?.addEventListener("abort", cancel, { once: true });
+  let timedOut = false;
+  const deadline = setTimeout(() => {
+    timedOut = true;
+    cancel();
+  }, timeoutMs);
+  try {
+    const response = await fetch(path, { ...init, signal: controller.signal });
+    const result = response.headers.get("Content-Type")?.includes("application/json") ? await response.json() : null;
+    if (!response.ok) throw Object.assign(new Error(result?.error || response.statusText), { code: result?.code });
+    if (result === null) throw new Error("The audio service did not return panel data.");
+    return result;
+  } catch (error) {
+    if (!timedOut) throw error;
+    const message = init.method === "POST"
+      ? "The audio service did not confirm the request. Check the current state before trying again."
+      : "The audio service took too long to respond.";
+    throw Object.assign(new Error(message), { code: "request_timeout" });
+  } finally {
+    clearTimeout(deadline);
+    signal?.removeEventListener("abort", cancel);
+  }
 }
 
 async function post(path, body) {
@@ -465,13 +485,14 @@ async function post(path, body) {
   try {
     const result = await request(path, {
       method: "POST",
+      timeoutMs: 15000,
       headers: { "Content-Type": "application/json", "X-Edge-Control": token },
       body: JSON.stringify(body),
     });
     if (options.service_id !== service) throw new Error("Check the current state after the audio service restarted.");
     return result;
   } catch (error) {
-    if (error.code === "connection_expired") {
+    if (error.code === "connection_expired" || error.code === "request_timeout") {
       // Refresh readback only. This action may have changed audio or started a capture.
       try { await refresh(); } catch { /* The regular poll can still reconnect. */ }
     }
@@ -498,6 +519,7 @@ let captureActionPending = false;
 let captureChange = 0;
 let sweepPreview;
 let latestSweep;
+let sweepStateAvailable = false;
 let earlierSweep;
 let savedSweepId = "";
 let loadedSweepBefore;
@@ -735,6 +757,7 @@ function captureReading(state) {
 }
 
 function drawSweepCapture(state) {
+  if (!sweepStateAvailable) state = undefined;
   const arm = state?.sweep_arm;
   const matches = state?.sweep_owned && latestSweep?.active && arm?.run === latestSweep.run
     && arm.number === latestSweep.index;
@@ -914,6 +937,20 @@ function drawCapture(state) {
   renderPlot();
 }
 
+function markCaptureUnavailable() {
+  captureStateAvailable = false;
+  const message = "Could not read the measurement status."
+    + (captureSnapshot?.samples.length ? " The chart retains earlier readings." : "");
+  el("capture-status").textContent = message;
+  el("tuning-capture-status").textContent = message;
+  el("capture-window").hidden = true;
+  for (const id of ["start-capture", "stop-capture", "export-capture"]) el(id).disabled = true;
+  recorderBusy = true;
+  drawRecorderForm();
+  drawSweepStart(null);
+  drawSweepCapture();
+}
+
 function captureOptions() {
   const values = Object.fromEntries([...el("capture-fields").querySelectorAll("select")]
     .map((control) => [control.name, control.value]));
@@ -975,6 +1012,7 @@ function setupCapture() {
     try {
       updated = await post("/api/harness/" + action, payload);
     } catch (error) {
+      if (error.code === "request_timeout") markCaptureUnavailable();
       result.textContent = error.message;
     } finally {
       captureActionPending = false;
@@ -995,7 +1033,7 @@ function setupCapture() {
     const recording = captureSnapshot?.id;
     if (!recording || el("export-capture").disabled) return;
     try {
-      const data = await request("/api/harness/windows?recording=" + encodeURIComponent(recording));
+      const data = await request("/api/harness/windows?recording=" + encodeURIComponent(recording), { timeoutMs: 30000 });
       if (data.recording !== recording) throw new Error("The measurement changed. Review the current chart.");
       saveJson("edge-capture-" + recording + ".json", data);
       result.textContent = "Window data downloaded. The file contains measurement metadata.";
@@ -1015,19 +1053,7 @@ function setupCapture() {
         if (change === captureChange && revision === recorderChange) drawCapture(capture);
       }
     } catch {
-      if (change !== captureChange || revision !== recorderChange) return;
-      captureStateAvailable = false;
-      const retained = !!captureSnapshot?.samples.length;
-      const message = "Could not read the measurement status."
-        + (retained ? " The chart retains earlier readings." : "");
-      el("capture-status").textContent = message;
-      el("tuning-capture-status").textContent = message;
-      el("capture-window").hidden = true;
-      el("start-capture").disabled = true;
-      recorderBusy = true;
-      drawRecorderForm();
-      drawSweepStart(null);
-      drawSweepCapture();
+      if (change === captureChange && revision === recorderChange) markCaptureUnavailable();
     } finally {
       setTimeout(pollCapture, 900);
     }
@@ -1042,11 +1068,21 @@ function sweepBase() {
 
 function drawSweepStart(capture = captureSnapshot) {
   el("sweep-recorder-setup").hidden = !capture || capture.available;
-  el("start-sweep").disabled = !capture?.available || isActive(capture.state) || !!capture.sweep_owned
+  el("start-sweep").disabled = !sweepStateAvailable || !captureStateAvailable
+    || !capture?.available || isActive(capture.state) || !!capture.sweep_owned
     || recorderBusy || recorderSaving || !!latestSweep?.active || sweepActionPending || !sweepPreview || !!snapshot?.external_capture;
 }
 
+function markSweepUnavailable(message) {
+  sweepStateAvailable = false;
+  el("stop-sweep").disabled = true;
+  el("sweep-status").textContent = message;
+  drawSweepStart();
+  drawSweepCapture();
+}
+
 function drawSweep(sweep) {
+  const reconnected = !sweepStateAvailable && latestSweep !== undefined;
   if (!savedSweepId && latestSweep?.run !== sweep.run) {
     sweepPageRequest?.abort();
     sweepPageRequest = undefined;
@@ -1055,6 +1091,7 @@ function drawSweep(sweep) {
     sweepPageError = undefined;
   }
   latestSweep = sweep;
+  sweepStateAvailable = true;
   if (drawSweepCapture(captureStateAvailable ? captureSnapshot : undefined)) renderPlot();
   el("sweep-base").textContent = "Base for a new sweep · " + label(sweepBase());
   for (const control of el("sweep-axes").querySelectorAll("input, select, button")) control.disabled = sweep.active;
@@ -1067,7 +1104,7 @@ function drawSweep(sweep) {
   drawSweepStart();
   el("stop-sweep").disabled = !sweep.active || sweep.stopping || sweepActionPending;
   el("sweep-recorder-busy").hidden = !snapshot.external_capture;
-  if (sweep.run && (sweep.active || !sweepPreview)) el("sweep-status").textContent = sweep.message;
+  if (reconnected || sweep.run && (sweep.active || !sweepPreview)) el("sweep-status").textContent = sweep.message;
   drawSweepPage();
 }
 
@@ -1531,13 +1568,16 @@ function setupSweeps() {
       drawSweep(state);
     } catch (error) {
       sweepActionPending = false;
-      if (latestSweep) drawSweep(latestSweep);
-      el("sweep-status").textContent = error.message;
+      if (error.code === "request_timeout") markSweepUnavailable(error.message);
+      else {
+        if (latestSweep && sweepStateAvailable) drawSweep(latestSweep);
+        el("sweep-status").textContent = error.message;
+      }
     }
   }
   el("sweep-form").addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (!sweepPreview) return;
+    if (el("start-sweep").disabled || !sweepPreview) return;
     if (!sameProfile(sweepPreview.base, sweepBase())) {
       invalidate();
       el("sweep-status").textContent = "Preview again using the new saved profile.";
@@ -1590,7 +1630,7 @@ function setupSweeps() {
         }
       }
     } catch {
-      if (actionGeneration === generation) el("sweep-status").textContent = "Could not read sweep status";
+      if (actionGeneration === generation) markSweepUnavailable("Could not read sweep status");
     } finally {
       setTimeout(pollSweep, 1250);
     }
@@ -1600,16 +1640,12 @@ function setupSweeps() {
 
 async function waitForPanelData(path) {
   for (;;) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 5000);
     try {
-      return await request(path, { signal: controller.signal });
+      return await request(path);
     } catch {
       const connection = el("connection");
       const message = "Waiting for the audio service to respond";
       if (connection.textContent !== message) connection.textContent = message;
-    } finally {
-      clearTimeout(timeout);
     }
     await new Promise((resolve) => setTimeout(resolve, 1250));
   }
@@ -2016,7 +2052,7 @@ async function init() {
     if (!target) return;
     try {
       const query = new URLSearchParams({ run: target });
-      const { run, receipt } = await request("/api/sweep/receipt?" + query);
+      const { run, receipt } = await request("/api/sweep/receipt?" + query, { timeoutMs: 30000 });
       if (run !== target) throw new Error("The service returned a different sweep.");
       saveJson("edge-sweep-" + run + ".json", receipt);
     } catch (error) {
