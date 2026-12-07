@@ -54,6 +54,11 @@ neither interactive input timing nor video and audio transit from the
 host PC. The [game-transition example](examples/fe24-game-transitions.json)
 includes both individual jack readings and the paired values.
 
+The unmuted continuity checks were separate from the timed probes. See
+the [one-launch controls](GAME-MEASUREMENT-CONTROLS.md) for the follow-up
+fixtures that examined how to combine both without changing the clock
+or handing an unrelated game stream to the diagnostic software.
+
 ### Remote Play and persisted mute
 
 A later RE4 Remote Play session reopened on the expected output at full

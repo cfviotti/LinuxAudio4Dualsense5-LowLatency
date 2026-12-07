@@ -5000,6 +5000,267 @@
           "blob": "535cd05806b9d94874789be9bbccd6154dd41fe4"
         }
       ]
+    },
+    {
+      "id": "fe24-one-launch-private-mute",
+      "date": "2026-11-28",
+      "name": "Private Program mute while both routes and callbacks stayed active",
+      "evidence_kind": "isolated PipeWire graph and generated PCM",
+      "archive": "GAME-MEASUREMENT-CONTROLS.md#controls-before-using-a-live-game",
+      "callback_frames": 512,
+      "contiguous_callbacks": 452,
+      "virtual_pcm16_peaks_by_phase": [
+        [
+          4396,
+          4030
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          4396,
+          4030
+        ]
+      ],
+      "provenance": [
+        {
+          "path": "analysis/fe24-stage3-one-launch/README.md",
+          "last_revision": "4b48b708e92b3e371b8c75d4d4b77d5dc5b13ff2",
+          "blob": "24b5616e0901264adc9f4e43b58e85f16a457764"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/private_mute.py",
+          "last_revision": "a1efcfc00c06815a92c0d6a4fb2d685749592c46",
+          "blob": "ac8709b3209e139ef03531fee625a8d1c08ebf64"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/run_private_mute.sh",
+          "last_revision": "a1efcfc00c06815a92c0d6a4fb2d685749592c46",
+          "blob": "2923eb1452787542788d6c3fbdbcb4edd93c696b"
+        }
+      ]
+    },
+    {
+      "id": "fe24-one-launch-mute-gap-replay",
+      "date": "2026-11-28",
+      "name": "Program matcher reacquisition after synthetic silence",
+      "evidence_kind": "offline physical ADC replay with constructed silence",
+      "archive": "GAME-MEASUREMENT-CONTROLS.md#controls-before-using-a-live-game",
+      "constructed_mute_adc_s": [
+        42,
+        67
+      ],
+      "mute_interior_windows": 85,
+      "matched_mute_interior_windows": 0,
+      "timed_pairs_before_and_after": [
+        119,
+        119
+      ],
+      "recovery_allowance_s": 6,
+      "provenance": [
+        {
+          "path": "analysis/fe24-stage3-one-launch/mute-gap-replay.md",
+          "last_revision": "697106b8d8ce52edc219746f8a4dace9e6ea9f76",
+          "blob": "bd96d0fb81b86b689b2fbbf17d3c375a3ce259fe"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/mute_gap_replay.py",
+          "last_revision": "697106b8d8ce52edc219746f8a4dace9e6ea9f76",
+          "blob": "a775fd0ecf01576e042d6d054ecf755d9a47f310"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/mute-gap-result.json",
+          "last_revision": "697106b8d8ce52edc219746f8a4dace9e6ea9f76",
+          "blob": "5fca4242988b68ac5553a8bfb57369b7586cfeca"
+        }
+      ]
+    },
+    {
+      "id": "fe24-one-launch-native-adc-slice",
+      "date": "2026-11-28",
+      "name": "Clock-bounded game interval extraction from one native stereo capture",
+      "evidence_kind": "offline replay of physical ADC with constructed game-phase markers and metadata controls",
+      "archive": "GAME-MEASUREMENT-CONTROLS.md#controls-before-using-a-live-game",
+      "selected_seconds": 26.97,
+      "capture_channel": 0,
+      "provenance": [
+        {
+          "path": "analysis/fe24-stage3-one-launch/README.md",
+          "last_revision": "4b48b708e92b3e371b8c75d4d4b77d5dc5b13ff2",
+          "blob": "24b5616e0901264adc9f4e43b58e85f16a457764"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/adc_slice.py",
+          "last_revision": "629d3bb1c4b0003c1231044db9ede8c23814764c",
+          "blob": "9889df8d6afdd799e2d362908a8bb76ceb77f0cf"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/adc_slice_fixture.py",
+          "last_revision": "629d3bb1c4b0003c1231044db9ede8c23814764c",
+          "blob": "de2b512823db7c4ca5983430a6426971843cad7f"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/adc-slice-20261128.json",
+          "last_revision": "629d3bb1c4b0003c1231044db9ede8c23814764c",
+          "blob": "97af6dfa198e94505cae30900d2783303478b12c"
+        }
+      ]
+    },
+    {
+      "id": "fe24-one-launch-chronology-and-lifecycle",
+      "date": "2026-11-28",
+      "name": "One owned game launch, one exit and one recorder timeline",
+      "evidence_kind": "generated chronology and mocked host lifecycle",
+      "archive": "GAME-MEASUREMENT-CONTROLS.md#reproduce-the-timeline-checks",
+      "required_program_phase_seconds": 30,
+      "required_contiguous_game_audio_seconds": 20,
+      "provenance": [
+        {
+          "path": "analysis/fe24-stage3-one-launch/README.md",
+          "last_revision": "4b48b708e92b3e371b8c75d4d4b77d5dc5b13ff2",
+          "blob": "24b5616e0901264adc9f4e43b58e85f16a457764"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/timeline.py",
+          "last_revision": "3d55d03aefa4a051803dcb811f03b5dfbfb0ce75",
+          "blob": "bcda878a4b6df58abfe743ed4a82c7e468c0469f",
+          "exact_copy": "archive/analysis/fe24-stage3-one-launch/timeline.py"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/test_timeline.py",
+          "last_revision": "3d55d03aefa4a051803dcb811f03b5dfbfb0ce75",
+          "blob": "3dd1b04a9f4c1c260b4d10969f383db99b11d177",
+          "exact_copy": "archive/analysis/fe24-stage3-one-launch/test_timeline.py"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/one-launch-cycle-offline.md",
+          "last_revision": "21ec5bf80d4b30240525106b6baeae0796c2d4dd",
+          "blob": "0c47e44bdceaca04d0e4721811b0221b019d8739"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/one_launch_cycle.py",
+          "last_revision": "21ec5bf80d4b30240525106b6baeae0796c2d4dd",
+          "blob": "a8bfe4ce860b6a008d2ccd759d92301bfd7e9aa5"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/test_one_launch_cycle.py",
+          "last_revision": "21ec5bf80d4b30240525106b6baeae0796c2d4dd",
+          "blob": "effb16392f170e8fcdffc2f2678b855368817089"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/test_source_unwind.py",
+          "last_revision": "21ec5bf80d4b30240525106b6baeae0796c2d4dd",
+          "blob": "f06c0be5b400e2b83786729c819b3cb00532997e"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/program-control-offline.md",
+          "last_revision": "4b48b708e92b3e371b8c75d4d4b77d5dc5b13ff2",
+          "blob": "71a2a77814bb2779aa94eef6d553d3da101728d0"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/program_control.py",
+          "last_revision": "4b48b708e92b3e371b8c75d4d4b77d5dc5b13ff2",
+          "blob": "226dac995ae52672ced64bc8b78b3b09720a949b"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/test_program_control.py",
+          "last_revision": "4b48b708e92b3e371b8c75d4d4b77d5dc5b13ff2",
+          "blob": "d6a2f45f48f06662c7b2d20c3e4aafb5b56c4733"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/game-owner-offline.md",
+          "last_revision": "c408dc51336cbb13b5dffe5ae61f61c3b4a6912c",
+          "blob": "7bfc5ec2d9b3f6b3670e1dad56c47943edc227e3"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/game_owner.py",
+          "last_revision": "c408dc51336cbb13b5dffe5ae61f61c3b4a6912c",
+          "blob": "4ef9c1f0b2eeaa0a41bd3781b504d8528501eeaa"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/test_game_owner.py",
+          "last_revision": "c408dc51336cbb13b5dffe5ae61f61c3b4a6912c",
+          "blob": "85d4d064db3ca920e494ef441b709ce28c28df5d"
+        }
+      ]
+    },
+    {
+      "id": "fe24-one-launch-bound-node-proxy",
+      "date": "2026-11-28",
+      "name": "Private Program node proxy and same-connection mute readback",
+      "evidence_kind": "isolated PipeWire graph and virtual outputs",
+      "archive": "GAME-MEASUREMENT-CONTROLS.md#check-ownership-through-a-bound-graph-connection",
+      "program_callbacks": 219,
+      "virtual_pcm16_peaks_muted": [
+        0,
+        0
+      ],
+      "virtual_pcm16_peaks_restored": [
+        4396,
+        4369
+      ],
+      "provenance": [
+        {
+          "path": "analysis/fe24-stage3-one-launch/node-proxy-private.md",
+          "last_revision": "b48158e86aa2b02d2c01be209615034d4184d2b8",
+          "blob": "35fc73a48ec2bfc30febc4a1828270c119339257"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/node_proxy_probe.c",
+          "last_revision": "b48158e86aa2b02d2c01be209615034d4184d2b8",
+          "blob": "c974f218e11c1453c4a98c59dd2c3ef5f6827a0d"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/test_proxy_private.py",
+          "last_revision": "b48158e86aa2b02d2c01be209615034d4184d2b8",
+          "blob": "289211cf0a80b6d67db773118ef17a48544d27ae"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/run_proxy_private.sh",
+          "last_revision": "b48158e86aa2b02d2c01be209615034d4184d2b8",
+          "blob": "c5e72de6e97b12ef1db52a0fdb333ca5b20b3ed5"
+        }
+      ]
+    },
+    {
+      "id": "fe24-one-launch-bound-route-watcher",
+      "date": "2026-11-28",
+      "name": "Private exact Program route watcher and graph-replacement controls",
+      "evidence_kind": "isolated PipeWire graph and generated route counterexamples",
+      "archive": "GAME-MEASUREMENT-CONTROLS.md#check-ownership-through-a-bound-graph-connection",
+      "program_callbacks": 223,
+      "virtual_pcm16_peaks_muted": [
+        0,
+        0
+      ],
+      "virtual_pcm16_peaks_restored": [
+        4396,
+        4030
+      ],
+      "provenance": [
+        {
+          "path": "analysis/fe24-stage3-one-launch/node-route-private.md",
+          "last_revision": "cf5c00a99614261ae53be324614177cb12cc5f8f",
+          "blob": "6738089b254125689b991efff78e0e63983ac561"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/node_route_probe.c",
+          "last_revision": "cf5c00a99614261ae53be324614177cb12cc5f8f",
+          "blob": "cbf56448589224d29a4616e34eb320ca2770b763",
+          "exact_copy": "archive/analysis/fe24-stage3-one-launch/node_route_probe.c"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/test_route_private.py",
+          "last_revision": "cf5c00a99614261ae53be324614177cb12cc5f8f",
+          "blob": "bc45241a3a36fec4a6666ba815fad855dfaff57f"
+        },
+        {
+          "path": "analysis/fe24-stage3-one-launch/run_route_private.sh",
+          "last_revision": "cf5c00a99614261ae53be324614177cb12cc5f8f",
+          "blob": "40387c3c665007b162fad4c4ebf61a7e3aa97504"
+        }
+      ]
     }
   ]
 }
