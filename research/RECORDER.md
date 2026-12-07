@@ -97,6 +97,12 @@ probe hard to match, turn its audio down in the app and keep the probe
 on the same outputs. Linked streams can be muted or silent. The packaged
 probe does not change another app's mute or output. [Game measurement history](MEASUREMENT-HISTORY.md#remote-play-and-persisted-mute)
 
+For a clean bench run, let the Steam side-menu sound finish after waking
+the controller, then start the probe. Mixer audio can cover part of a
+probe window on just one branch. The historical recordings include a
+case where the probe was still present beneath the menu sound.
+[Source-matched example](TRANSPORT-DIAGNOSTICS.md#when-the-steam-side-menu-interrupted-probe-matching)
+
 The staged recorder uses WASAPI shared mode. The
 [recorder comparisons](MEASUREMENT-HISTORY.md#why-the-individual-jack-numbers-moved)
 also cover the exclusive-mode research measurements. Refer to

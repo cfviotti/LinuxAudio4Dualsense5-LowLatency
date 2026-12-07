@@ -5584,6 +5584,32 @@
           "blob": "1d61ba84f0a6a5a12a251a41c2b013099d37d38d"
         }
       ]
+    },
+    {
+      "id": "steam-side-menu-probe-overlap",
+      "date": "2026-11-26",
+      "name": "Steam side-menu source match in disturbed Edge probe windows",
+      "evidence_kind": "offline source analysis of physical paired recordings",
+      "archive": "TRANSPORT-DIAGNOSTICS.md#when-the-steam-side-menu-interrupted-probe-matching",
+      "observed_menu_intervals": 7,
+      "clean_control_correlation": 0.03,
+      "observed_menu_correlation_range": [
+        0.994,
+        0.998
+      ],
+      "provenance": [
+        {
+          "path": "notes/steam-ui-side-menu-analog-evidence-20261126.md",
+          "last_revision": "2a80382686635cf1e8f9463c1a575fa51ac9842d",
+          "blob": "d8f7c25253964f1f6faf8a9a0ca012d177015b96"
+        },
+        {
+          "path": "analysis/fe32-gameplay-profile/match_steam_menu_clip.py",
+          "last_revision": "2a80382686635cf1e8f9463c1a575fa51ac9842d",
+          "blob": "db7a06d5f785bcee857fa37a0f064256aee5c663",
+          "exact_copy": "archive/analysis/fe32-gameplay-profile/match_steam_menu_clip.py"
+        }
+      ]
     }
   ]
 }

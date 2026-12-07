@@ -158,6 +158,42 @@ harness and sender inputs and a pinned local compiler image. Replaying
 the physical measurements requires the original captures. The
 [index](index.json) pins the build and capture sources for provenance.
 
+## When the Steam side menu interrupted probe matching
+
+A November 26 analysis compared disturbed windows from physical FE29 and
+FE33 recordings with the locally installed Steam side-menu opening sound.
+It found the sound in three FE29 probe coverage gaps and four FE33
+disturbances. In the seven positive intervals, the correlation against
+the captured Edge branch was **0.994–0.998** after fitting the recurring
+probe. A clean FE29 control measured **0.030**.
+
+The three FE29 positive windows compared poorly with clean repeats of
+the same probe material before the fit (**0.391–0.435** correlation).
+After subtracting the fitted menu sound they matched at **0.974–0.987**.
+The fitted probe level stayed within 0.996–1.011 of the local control and
+the wired branch stayed within 0.3 dB. The result identifies added audio
+at those positions. It leaves the initiating input and any shorter
+overlapping playback interruption unresolved.
+
+The archived matcher reads saved 16-bit stereo PCM at 8 kHz, with the
+Edge on the left. Pass known ADC frame positions and a local copy of the
+matching Steam sound. It checks the asset digest and fits the menu clip
+alongside a clean repetition of the 8,192-frame probe. Use a clean
+window as a negative control. This specific matcher depends on that
+historical probe period and asset. Its result leaves the original
+continuity scores in place.
+
+```sh
+python3 -I -B research/archive/analysis/fe32-gameplay-profile/match_steam_menu_clip.py \
+  /path/to/paired-8khz.wav 271584 285751 318351 352080 \
+  --asset /path/to/local/deck_ui_side_menu_fly_in.wav
+```
+
+The example positions belong to the historical FE29 capture. Use positions
+from your own recording if repeating the method. The archive includes the
+analysis code and source pins. The original PCM and the Steam asset stay
+outside the package. [Run provenance](index.json)
+
 ## An alternate radio did not remove slow delay changes
 
 A November 26 comparison kept the installed FE29 sender recipe, Edge
