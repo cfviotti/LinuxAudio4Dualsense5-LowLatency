@@ -719,6 +719,44 @@
       ]
     },
     {
+      "id": "fe24-outgoing-byte8-step-control",
+      "date": "2026-11-28",
+      "name": "Within-stream FE24 outgoing byte-8 step and constant control",
+      "evidence_kind": "physical paired analog, host report trace and generated scalar checker fixture",
+      "archive": "FEEDBACK.md#changing-the-outgoing-control-byte-during-playback",
+      "matched_windows_per_arm": 259,
+      "paired_step_minus_control_ms": [-0.44, 0.63],
+      "provenance": [
+        {
+          "path": "analysis/fe24-frozen-ruler/prefix-step-20261128.json",
+          "last_revision": "82af7ff3f6b02e0540ea45be60417bc0710d7878",
+          "blob": "121568cea8ddcf613e1f3933a72a85c694ef5589"
+        },
+        {
+          "path": "analysis/fe24-frozen-ruler/prefix_step_capture.py",
+          "last_revision": "7b66ae61f5b8a5008f225d2087c49af63a38ae94",
+          "blob": "bad4c1f644e661b760d76c5b8501f044b4113b94"
+        },
+        {
+          "path": "analysis/fe24-byte8-step/README.md",
+          "last_revision": "d88f247b51081d78afdd42197d05a9894c31572d",
+          "blob": "47847d0587acb321be67535449393342a8623352"
+        },
+        {
+          "path": "analysis/fe24-byte8-step/check_trace.py",
+          "last_revision": "d88f247b51081d78afdd42197d05a9894c31572d",
+          "blob": "c35ca2d535f95d32c0f71c5ed11b76a60e7ac651",
+          "exact_copy": "archive/analysis/fe24-byte8-step/check_trace.py"
+        },
+        {
+          "path": "analysis/fe24-byte8-step/test_check_trace.py",
+          "last_revision": "d88f247b51081d78afdd42197d05a9894c31572d",
+          "blob": "032e4cd0029c8845c8ec811da1749e3bbde12cc0",
+          "exact_copy": "archive/analysis/fe24-byte8-step/test_check_trace.py"
+        }
+      ]
+    },
+    {
       "id": "fe24-wifi-traffic-bracket",
       "date": "2026-11-28",
       "name": "Same-association 5 GHz receive load control",

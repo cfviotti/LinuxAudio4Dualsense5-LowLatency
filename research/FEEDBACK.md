@@ -84,6 +84,41 @@ closed-loop capture. [Replay input](examples/byte65-replay-input.json) · [Histo
   load and in both quieter controls. Fast interference, channel changes,
   and other wireless conditions remain open. [Physical traffic receipt](examples/fe24-wifi-traffic-bracket.json)
 
+## Changing the outgoing control byte during playback
+
+A November 28 FE24 diagnostic switched outgoing byte 8 from 32 to 33
+and back within one compact `0x34` stream. A separate start held 32
+throughout and used the same report ordinals for comparison. Both
+streams kept their encoder and callback settings. The host write trace
+confirmed the actual byte, report sequence and unchanged re-prime
+generation at both boundaries. The comparison used four seconds on
+either side of each switch, with a 750 ms guard on each side.
+
+| Switch | Control paired change | Treatment paired change | Paired change beyond control | Edge jack change beyond control |
+|---|---:|---:|---:|---:|
+| 32 to 33 | −0.12 ms | −0.56 ms | −0.44 ms | +0.01 ms |
+| 33 to 32 | +0.25 ms | +0.88 ms | +0.63 ms | +0.90 ms |
+
+Each run matched 259 windows over 65 scored seconds with zero detected
+cuts or unresolved windows. Whole-run p90 was 7.25 ms for the control
+and 6.38 ms for the treatment, and the starts already differed before
+the first switch. The local paired changes were under 1 ms relative to
+the control, while the individual Edge estimate barely moved at the
+first switch. One bracket leaves the repeatability of that small paired
+response open. The clock bounds locate each switch on the analog
+timeline, and the paired time difference uses the same ADC for both jacks.
+
+The [archived scalar checker](archive/analysis/fe24-byte8-step/check_trace.py)
+checks the emitted schedule, report counters, full host writes and
+re-prime generation. Its generated CSV fixture exercises both schedules
+and verifies that a wrong byte at the switch is rejected. The fixture
+uses Python's standard library. The physical comparison relies on the
+original paired recordings and sender build. [Run provenance](index.json)
+
+```sh
+python3 -I -B research/archive/analysis/fe24-byte8-step/test_check_trace.py
+```
+
 ## What the final sender changed
 
 The packaged source applies a bounded controller based on the byte mean
