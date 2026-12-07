@@ -235,6 +235,11 @@ recovery and tuning behavior.
   Match a stereo PCM copy independently and compare the paired delay over
   the same capture interval. Use the direct stereo calibration to check the
   channel orientation and retain its measured lag. [Capture guide](../research/CAPTURE-FORMAT.md)
+- Check the scorer with a Windows data-discontinuity flag, an unflagged
+  jump in an otherwise valid native sample position, a clock-only timing
+  error, and a sender or scan change across an overlapping window. Include
+  an epoch wholly after the 480-second span and a run with no confirmed
+  paired window in the first two seconds. Review retained partial results.
 - Run the portable byte-65 scalar replay from a fresh checkout and compare
   with the historical model result. Review the physical controls separately.
   [Replay and interpretation](../research/FEEDBACK.md#test-and-replay-the-rate-response)
@@ -287,11 +292,11 @@ recovery and tuning behavior.
    map and keep the recorder, probe and gains fixed. In Harness choose
    Program, −30 dBFS, 500 ms windows and 488 seconds. Save window data.
    Score a fixed 480-second span with the command below. Allow
-   up to two seconds to reach the first fully timed
-   window. Report excluded startup windows and any startup clicks
-   separately. If the capture runs short, has a gap, switches sender
-   epoch or fails to confirm the scan state, report the actual evidence
-   and rerun the affected condition before claiming the endurance pass.
+   up to two seconds from the first ADC anchor to the first confirmed
+   paired window. Individual jack timing is optional. Report excluded
+   startup windows and any startup clicks separately. A recorder data
+   gap stops the probe. A sender epoch or unconfirmed scan state inside
+   the scored span leaves the endurance result unqualified.
    [Recorder and calibration](../research/RECORDER.md)
 4. **Check local and streamed gameplay separately.** With the same
    probe and scoring settings, measure before, during and after one
@@ -311,9 +316,9 @@ python3 -B research/methods/replay.py qualify exported-windows.json \
 ```
 
 The offline command checks the scored windows against the verified
-archive and reports evidence gaps. It reads sampled scan state, so
-confirm the scan hold was inactive as part of step 2. Record gameplay
-and startup listening outcomes separately.
+archive and reports evidence gaps. It checks the sampled scan state and
+whether the optional hold was off. It records both input file digests.
+Record gameplay and startup listening outcomes separately.
 
 Call the **sub-11 ms ordinary-scan endurance result** qualified only if
 this run has continuous verified waveform coverage for 480 seconds in

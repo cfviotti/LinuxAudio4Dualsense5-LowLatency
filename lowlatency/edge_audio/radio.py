@@ -112,9 +112,10 @@ class ClassicScan:
                         helper_available=self.helper_available)
 
     def capture_readback(self):
-        if self.playback.onboard_headphones() is None:
-            return None
-        return self.status()['page_scan']
+        onboard = self.playback.onboard_headphones() is not None
+        status = self.status()
+        return {"page_scan": status['page_scan'] if onboard else None,
+                "scan_experiment_state": status['state'], "scan_experiment_requested": status['requested']}
 
     def request(self, enabled):
         with self.lock:

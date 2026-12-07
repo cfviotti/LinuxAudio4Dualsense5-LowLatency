@@ -55,9 +55,8 @@ class StereoResampler:
     PCM order remains ADC left then right. Each push may produce no frames
     while the sinc converter buffers. Output center j maps exactly to the
     rational nominal input position j * input_rate / 8000. Timestamp spans
-    never interpolate across separate native packets. Consumer must mask
-    filter support around flagged discontinuities; center metadata alone does
-    not prove the complete filter input was continuous.
+    never interpolate across separate native packets. A native sample gap
+    stops conversion before the sinc filter can mix samples across the gap.
     """
     def __init__(self, input_rate):
         if input_rate not in (44100, 48000) or sys.byteorder != 'little':
@@ -147,6 +146,11 @@ class StereoResampler:
         if (packet.first_frame != self.input_end or not 0 < packet.frames <= self.input_rate * 2 or
                 len(packet.payload) != packet.frames * 8 or packet.flags & ~7):
             raise ValueError('Invalid native packet framing.')
+        if packet.first_frame and packet.flags & 1:
+            raise ValueError('Windows flagged a Line In capture gap. The probe stopped and retained earlier readings.')
+        if (not packet.flags & 4 and self.previous_device_end is not None
+                and packet.device_position != self.previous_device_end):
+            raise ValueError('The Windows Line In sample position jumped. The probe stopped and retained earlier readings.')
         samples = array('f')
         samples.frombytes(packet.payload)
         if any(not math.isfinite(x) for x in samples):
@@ -155,8 +159,6 @@ class StereoResampler:
             raise ValueError('Native silent packet contains nonzero PCM.')
         clipped = sum(abs(x) >= .999 for x in samples)
         discontinuity = bool(packet.flags & 1)
-        if self.previous_device_end is not None and packet.device_position != self.previous_device_end:
-            discontinuity = True
         if self.previous_qpc is not None and not (packet.flags & 4):
             expected_qpc = (Fraction(self.previous_qpc) +
                             Fraction(self.previous_frames * 10_000_000, self.input_rate))
@@ -166,7 +168,7 @@ class StereoResampler:
                              'qpc': packet.qpc_100ns, 'flags': packet.flags,
                              'discontinuity': discontinuity})
         self.input_end += packet.frames
-        self.previous_device_end = packet.device_position + packet.frames
+        self.previous_device_end = None if packet.flags & 4 else packet.device_position + packet.frames
         self.previous_qpc = None if packet.flags & 4 or not packet.qpc_100ns else packet.qpc_100ns
         self.previous_frames = packet.frames
         previous = self.pending

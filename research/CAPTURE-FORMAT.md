@@ -98,7 +98,8 @@ you need to reanalyze the signal itself.
 
 Bluetooth captures include `capture_context` observations with the sender's
 reported settings, frame size, stream and re-prime generation, plus the
-onboard adapter's observed Classic page scan state. The save includes the
+onboard adapter's observed Classic page scan state and the panel's scan
+experiment status. The save includes the
 first and up to 128 most recent observations. Missing or stale readback is
 `null`. Native USB captures have no Bluetooth sender or scan context.
 
@@ -109,13 +110,14 @@ executable hash, source revision and manifest digest separate. The
 comparison is `null` when either executable hash is unavailable.
 [Linux executable readback](https://man7.org/linux/man-pages/man5/proc_pid_exe.5.html)
 
-Each window's `capture_context_id` identifies the latest observed context
-when the Deck processed that window. `host_elapsed_s` uses the Deck's
-monotonic clock from the start of processing. ADC positions use the Windows
-capture clock. Changes can occur between polls or inside a correlation
-window. Use a guard interval around changes before attributing timing to a
-particular sender or scan setting. The live summary combines all matched
-windows, including windows across changes. `last_sender_observation`
+Each window's `capture_context_id` identifies its sampled context.
+If a window includes PCM received before the latest change was observed,
+it carries `capture_context_boundary` and lacks a context ID. The context
+records the converted frame position reached by the input when sampled
+as `observed_after_adc_frame`. `host_elapsed_s` uses the Deck clock.
+Windows may still have been buffered before delivery. Use a guard interval
+when attributing a physical change to one precise time. The live summary
+combines timing across the run. `last_sender_observation`
 records the last actual poll and its host time even when the context did
 not change. It describes the sender at that observation, which may precede
 the final captured sample.
@@ -141,8 +143,10 @@ python3 -B research/methods/replay.py score exported-windows.json --duration 480
 Use `qualify` with the archive verifier's JSON receipt to check the
 release evidence. It matches the observed executed sender, manifest and
 probe against the verified archive and checks the captured interval for
-the expected mode, observed scan state and paired coverage. The result
-records the window export digest so a later review can use the same input.
+the expected mode, observed scan state, inactive scan experiment and
+paired coverage. Qualification waits up to two seconds for a confirmed
+paired window. The result records digests for the window export and the
+archive verification receipt so a later review can use the same inputs.
 [Release qualification procedure](../docs/RELEASE-CHECKLIST.md#qualify-the-default-headphone-profile)
 
 **Sweeps → Save sweep data** exports the selected run's recorded arms,

@@ -382,15 +382,16 @@ class Sweep:
                 except (OSError, ValueError) as error:
                     result = {"state": "error", "message": str(error)}
                 if result.get("summary", {}).get("delay_ms"):
-                    page_scan = result["context"]["first"]["page_scan"]
+                    first = result["context"]["first"]
+                    scan = tuple(first[key] for key in ("page_scan", "scan_experiment_state", "scan_experiment_requested"))
                     capture_format = result["capture_format"]
                     if index == 1:
-                        reference = page_scan, capture_format
+                        reference = scan, capture_format
                     else:
                         reason = None
                         if reference is None:
                             reason = "Reference arm has no matched timing."
-                        elif page_scan != reference[0]:
+                        elif scan != reference[0]:
                             reason = "Observed page scan state differs from the reference arm."
                         elif capture_format != reference[1]:
                             reason = "Recorder format or probe differs from the reference arm."

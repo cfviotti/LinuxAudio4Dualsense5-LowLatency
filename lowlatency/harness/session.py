@@ -444,12 +444,14 @@ class Harness:
         with self.lock:
             self.state, self.message = state, message
 
-    def _observe_context(self, sender, page_scan, elapsed_s):
+    def _observe_context(self, sender, scan, elapsed_s, input_boundary):
         with self.lock:
             previous = self.context[-1] if self.context else None
-            latest = {"host_elapsed_s": round(elapsed_s, 3), "sender": sender, "page_scan": page_scan}
-            if previous is None or previous["sender"] != sender or previous["page_scan"] != page_scan:
-                current = {"id": 1 if previous is None else previous["id"] + 1, **latest}
+            audited = {"sender": sender, **scan}
+            latest = {"host_elapsed_s": round(elapsed_s, 3), **audited}
+            if previous is None or any(previous[key] != value for key, value in audited.items()):
+                current = {"id": 1 if previous is None else previous["id"] + 1,
+                           "observed_after_adc_frame": input_boundary, **latest}
                 self.context.append(current)
                 if previous is None:
                     self.first_context = current
@@ -540,6 +542,7 @@ class Harness:
         identity = None
         confirmed = expected_profile is None
         context_id = None
+        context_start_frame = 0
         scan_at_start = None
         next_sender = began
         continuity = 0
@@ -566,34 +569,42 @@ class Harness:
                 marker = (sender["launch"] if sender else None, tx.get("stream"), tx.get("fe"),
                           tx.get("reprime_resumed"))
                 next_sender = now + .125
-                page_scan = scan_readback()
+                scan = scan_readback()
+                previous_context = context_id
+                # Keep PCM received before this observation out of windows
+                # attributed to the newly sampled sender and scan settings.
+                input_boundary = (
+                    (packet.first_frame + packet.frames) * RATE + converted.input_rate - 1
+                ) // converted.input_rate
                 if expected_profile is not None:
                     readback = self.playback.sweep_readback(tx, expected_profile, sender)
                     if confirmed:
-                        context_id = self._observe_context(sender, page_scan, now - began)
+                        context_id = self._observe_context(sender, scan, now - began, input_boundary)
                         if readback is None or marker != identity:
                             raise SweepUnconfirmed("Sender readback changed during this arm.")
-                        if page_scan != scan_at_start:
+                        if scan != scan_at_start:
                             raise SweepUnconfirmed("The observed Classic page scan state changed during this arm.")
                     elif readback is None:
                         if now - began >= 6:
                             raise SweepUnconfirmed("The sender did not confirm this profile after six seconds of probe audio.")
                     else:
                         confirmed = True
-                        identity, scan_at_start = marker, page_scan
-                        context_id = self._observe_context(sender, page_scan, now - began)
+                        identity, scan_at_start = marker, scan
+                        context_id = self._observe_context(sender, scan, now - began, input_boundary)
+                        context_start_frame = input_boundary
                         if mode != "prbs":
                             deadline = now + timeout
                         converted.push(packet)
                         continue
                 else:
-                    context_id = self._observe_context(sender, page_scan, now - began)
+                    context_id = self._observe_context(sender, scan, now - began, input_boundary)
+                if context_id != previous_context:
+                    context_start_frame = input_boundary
             if not confirmed:
                 self._set_state("waiting", "Waiting for sender settings and start-up re-prime")
                 converted.push(packet)
                 continue
-            gap = bool(packet.first_frame and packet.flags & 1)
-            if gap or (identity is not None and marker != identity):
+            if identity is not None and marker != identity:
                 matcher.reset_tracking()
                 pending.clear()
                 waiting.clear()
@@ -614,8 +625,10 @@ class Harness:
                 sample["t_s"] = round((first + matcher.window) / RATE, 3)
                 sample["window_frames"] = matcher.window
                 sample["epoch"] = continuity
-                if context_id is not None:
+                if context_id is not None and first >= context_start_frame:
                     sample["capture_context_id"] = context_id
+                elif context_id is not None:
+                    sample["capture_context_boundary"] = True
                 sample["anchor"].update(capture_id=capture_id, adc_frame_end=first + matcher.window,
                                         probe_revision=0, continuity=continuity)
                 sample["edge_only"] = any(row.get("classification") == "edge_only"

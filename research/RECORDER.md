@@ -57,6 +57,11 @@ series means that the timing data was insufficient. Recorder timing and
 conversion affect the absolute reading. The summary counts overlapping
 score windows, so multiple flags can describe one physical event.
 
+A mid-stream Windows data-discontinuity flag or a jump between trustworthy
+device positions stops the probe and preserves the earlier readings.
+A timestamp error can leave a gap in the individual jack estimates while
+paired audio still matches. [Windows capture flags](https://learn.microsoft.com/en-us/windows/win32/api/audioclient/ne-audioclient-_audclnt_bufferflags)
+
 All three lines show the current run. The service retains a bounded
 number of measurements in memory and leaves the Windows PCM in the
 capture pipeline. The Deck writes the synthetic probe and short-lived

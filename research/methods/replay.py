@@ -65,10 +65,12 @@ def main():
             return
         if args.action == "qualify":
             raw = args.input.read_bytes()
-            verification = json.loads(args.verification.read_bytes())
+            verification_raw = args.verification.read_bytes()
+            verification = json.loads(verification_raw)
             _, _, pcm = probe(normalize_options({"probe": "program", "level_db": -30}))
             result = qualify(json.loads(raw), verification, sha256(pcm).hexdigest())
-            print(json.dumps(result | {"window_export_sha256": sha256(raw).hexdigest()}, indent=2))
+            print(json.dumps(result | {"window_export_sha256": sha256(raw).hexdigest(),
+                                       "verification_receipt_sha256": sha256(verification_raw).hexdigest()}, indent=2))
             return 0 if result["checks_met"] else 1
         if args.action == "match":
             data = match_wav(args.input, settings={"probe": args.probe, "level_db": args.level_db,

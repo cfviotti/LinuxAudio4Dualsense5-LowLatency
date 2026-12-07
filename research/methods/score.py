@@ -79,7 +79,12 @@ def continuity_screen(rows):
             'candidate_clusters': clusters if available or clusters else None, 'unresolved_windows': unresolved}
 
 
-def scored(rows, *, settle_s=0, duration_s=480, duration_frames=None):
+def _assessed(row):
+    return _number(row.get('delay_ms')) and all(row.get(key, {}).get('status') == 'available'
+                for key in ('integrity', 'deck_integrity', 'gap_comparison'))
+
+
+def scored(rows, *, settle_s=0, duration_s=480, duration_frames=None, start_ready=None):
     """Describe a fixed duration from the first valid anchored window.
 
     Full-window flags demand complete union coverage of the requested ADC
@@ -126,9 +131,9 @@ def scored(rows, *, settle_s=0, duration_s=480, duration_frames=None):
         for index, (row, start, _, _) in enumerate(anchored):
             if start > first_anchor + settle_s * RATE:
                 break
-            if (all(_number(row.get(key)) for key in ('delay_ms', 'deck_ms', 'edge_ms', 'uncertainty_ms'))
-                    and all(row.get(key, {}).get('status') == 'available'
-                            for key in ('integrity', 'deck_integrity', 'gap_comparison'))):
+            ready = (start_ready(row) if start_ready is not None else
+                     all(_number(row.get(key)) for key in ('deck_ms', 'edge_ms', 'uncertainty_ms')))
+            if ready and _assessed(row):
                 skipped = index
                 anchored = anchored[index:]
                 settling_window_found = True
@@ -136,18 +141,15 @@ def scored(rows, *, settle_s=0, duration_s=480, duration_frames=None):
 
     first = anchored[0][1]
     limit = first + duration_frames
-    domains = set(item[3] for item in anchored)
-    strictly_ordered = all(left[2] < right[2] for left, right in zip(anchored, anchored[1:]))
+    interval_anchors = [item for item in anchored if item[1] < limit]
+    domains = {item[3] for item in interval_anchors}
+    strictly_ordered = all(left[2] < right[2] for left, right in zip(interval_anchors, interval_anchors[1:]))
     single_domain = len(domains) == 1
     valid_domain = single_domain and strictly_ordered and not invalid
-    selected = [(row, start, end) for row, start, end, _ in anchored
+    selected = [(row, start, end) for row, start, end, _ in interval_anchors
                 if first <= start and end <= limit]
-    adc_intervals = [(start, min(end, limit)) for _, start, end, _ in anchored
-                     if first <= start < limit]
-    good = [(row, start, end) for row, start, end in selected
-            if _number(row.get('delay_ms')) and all(
-                row.get(key, {}).get('status') == 'available'
-                for key in ('integrity', 'deck_integrity', 'gap_comparison'))]
+    adc_intervals = [(start, min(end, limit)) for _, start, end, _ in interval_anchors if first <= start]
+    good = [(row, start, end) for row, start, end in selected if _assessed(row)]
     timed = [(row, start, end) for row, start, end in good
              if all(_number(row.get(key)) for key in ('deck_ms', 'edge_ms', 'uncertainty_ms'))
              and row['uncertainty_ms'] >= 0]

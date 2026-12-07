@@ -23,7 +23,8 @@ def archive_identity(verification):
 
 def fe24_launch(context, identity):
     sender = context.get("sender")
-    if not isinstance(sender, dict) or context.get("page_scan") is not True:
+    if (not isinstance(sender, dict) or context.get("page_scan") is not True
+            or context.get("scan_experiment_state") != "off" or context.get("scan_experiment_requested") is not False):
         return None
     settings = sender.get("settings")
     build = sender.get("build")
@@ -47,14 +48,19 @@ def fe24_launch(context, identity):
     return launch, stream
 
 
-def scored_contexts(capture, rows, first):
+def capture_contexts(capture):
     changes = capture.get("capture_context")
-    if (first is None or capture.get("capture_context_truncated") is not False
-            or not isinstance(changes, list)
+    if (capture.get("capture_context_truncated") is not False or not isinstance(changes, list)
             or not all(isinstance(row, dict) and type(row.get("id")) is int for row in changes)):
-        return []
+        return {}
     contexts = {row["id"]: row for row in changes}
     if len(contexts) != len(changes) or sorted(contexts) != list(range(1, len(contexts) + 1)):
+        return {}
+    return contexts
+
+
+def scored_contexts(contexts, rows, first):
+    if first is None:
         return []
     ids = set()
     for row in rows:
@@ -66,7 +72,11 @@ def scored_contexts(capture, rows, first):
         if (type(end) is int and type(width) is int
                 and first <= end - width and end <= first + DURATION * RATE):
             context_id = row.get("capture_context_id")
-            if type(context_id) is not int or context_id not in contexts or width != WINDOW_MS * RATE // 1000:
+            if (row.get("capture_context_boundary") is True or type(context_id) is not int
+                    or context_id not in contexts or width != WINDOW_MS * RATE // 1000):
+                return []
+            observed_after = contexts[context_id].get("observed_after_adc_frame")
+            if type(observed_after) is not int or not 0 <= observed_after <= end - width:
                 return []
             ids.add(context_id)
     return [contexts[context_id] for context_id in range(min(ids), max(ids) + 1)] if ids else []
@@ -77,8 +87,20 @@ def qualify(capture, verification, expected_probe):
     rows = capture.get("windows") if isinstance(capture, dict) else None
     if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
         raise ValueError("Use a Harness window export.")
+    contexts = capture_contexts(capture)
+
+    def start_ready(row):
+        context_id = row.get("capture_context_id")
+        if type(context_id) is not int or context_id not in contexts or row.get("capture_context_boundary") is True:
+            return False
+        first = row["anchor"]["adc_frame_end"] - row["window_frames"]
+        observed_after = contexts[context_id].get("observed_after_adc_frame")
+        return (type(observed_after) is int and 0 <= observed_after <= first
+                and row["window_frames"] == WINDOW_MS * RATE // 1000
+                and fe24_launch(contexts[context_id], identity) is not None)
+
     try:
-        summary = scored(rows, settle_s=SETTLE, duration_s=DURATION)
+        summary = scored(rows, settle_s=SETTLE, duration_s=DURATION, start_ready=start_ready)
     except (AttributeError, KeyError, TypeError) as error:
         raise ValueError("The Harness window export is malformed.") from error
     issues = []
@@ -90,7 +112,9 @@ def qualify(capture, verification, expected_probe):
             or capture.get("source_pcm_sha256") != expected_probe):
         issues.append("Expected a finished Program capture at −30 dBFS using Bluetooth, WASAPI and 500 ms windows.")
 
-    contexts = scored_contexts(capture, rows, summary.get("first_adc_frame"))
+    if summary.get("settling_window_found") is not True:
+        issues.append("The first confirmed paired window must start within two seconds of the first anchor.")
+    contexts = scored_contexts(contexts, rows, summary.get("first_adc_frame"))
     launches = {fe24_launch(context, identity) for context in contexts}
     if len(launches) != 1 or None in launches:
         issues.append("The scored interval needs one confirmed FE24 sender launch matching the archive and scan-on readback.")
