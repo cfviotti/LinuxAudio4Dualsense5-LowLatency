@@ -58,3 +58,70 @@ burst. Jack summaries used waveform matches in the burst interiors.
 The first UART run was rescored at its predeclared ADC second 6
 start after the original analysis mistakenly selected an earlier
 usable window. All three counter bursts had completed.
+
+## Follow an analog dropout back to the sender
+
+In a separate November 26 experiment, the Edge jack showed recurring
+level drops while the wired reference stayed intact. Windows Line In
+captured Edge left and Deck right on one ADC clock. The test used the
+earlier FE35 (`0x35`) and FE38 (`0x36`) profiles, not the final FE24
+release sender. It was separate from the [page scan bracket](SYSTEM-POLICY.md#earlier-fe35-and-fe33-trials).
+
+| Arm | Matched analog span | Edge minus Deck median / p90 | Edge-only clusters |
+|---|---:|---:|---:|
+| FE35, Reference | 478.04 s | 18.62 / 19.75 ms | 6 |
+| FE38, Reference, interrupted by disconnect | 171.04 s | 22.62 / 24.88 ms | 2 before the disconnect |
+| FE38, Reference, completed repeat | 478.05 s | 23.82 / 25.50 ms | 4 |
+| FE35, alternate Program probe with PCM retained | 478.0 s | 18.62 / 21.12 ms | 15 |
+
+On the alternate probe, direct PCM checks measured 9.33–29.99 dB of
+Edge loss in marked windows. The aligned Deck signal stayed within
+−0.14 to +0.20 dB. Overlapping windows can mark the same event. The
+15 cluster onsets lined up at similar phases of 160 ms, both on the
+ADC timeline and on the matched source timeline. The circular
+concentrations were 0.956 and 0.957 at 160 ms, compared with 0.126
+and 0.121 at 170.667 ms. The completed Reference runs also showed
+concentration at 160 ms in both formats. This does not show that a
+drop occurred every cycle, establish the cause of the period, or rank
+the two profiles' failure rates from one completed Reference run each.
+
+The FE35 write trace used a coarse Deck clock estimate to select a
+repeat of the probe, then used the exact source phase to identify the
+submitted reports. Each marked interval was compared with intact
+analog coverage at the same source phase one loop later. In the
+completed trace, all 21 distinct mute intervals and all 21 controls
+joined uniquely. Both sets had full 334-byte writes and consecutive
+block tickets, source positions and report counters. The largest
+start-to-start spacing was 11.217 ms around cuts and 11.078 ms around
+controls. The covered host writes completed with similar spacing in both
+sets. The write trace ends before reception at the controller.
+
+A separate three-minute FE35 run decoded the exact submitted Opus
+payloads locally after capture. The three mute intervals had guards
+of five, six and eight reports. Every payload in those guards decoded
+to 480 frames. Encoder-input power and decoded left-channel power,
+including each 240-frame half, matched the intact controls to the
+trace's precision. No wholesale mute, silent padding or decode failure
+was visible in those payloads. These checks leave Bluetooth delivery,
+the Edge decoder and playback, and channel-specific analog or recorder
+effects open. The decoder check is not a sample-for-sample fidelity test.
+
+### Inspect the original analysis
+
+The historical [PCM inspector](archive/analysis/fe32-gameplay-profile/inspect_quality_pcm.py)
+and [write and decode join](archive/analysis/fe32-gameplay-profile/join_quality_trace.py)
+use only Python's standard library. They read saved files and do not
+open audio devices or change service settings. The inspector expects
+the original capture directory format with stereo `line-in.wav`,
+`references.json` and `windows.jsonl`. The join needs `run.json`,
+`windows.jsonl`, the writer CSV, and the decoder CSV for `--shadow`.
+The historical rig captured stereo signed 16-bit PCM at the harness's
+8 kHz analysis rate. The current recorder's saved window export does
+not replace these inputs.
+
+The archive retains only the aggregate results and offline code.
+Original PCM, annotated windows and traces remain private. The original
+live capture and diagnostic build also relied on the installed research
+harness and sender inputs and a pinned local compiler image. Replaying
+the physical measurements requires the original captures. The
+[index](index.json) pins the build and capture sources for provenance.

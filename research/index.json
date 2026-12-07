@@ -1922,6 +1922,59 @@
       ]
     },
     {
+      "id": "fe35-fe38-analog-dropout-localization",
+      "date": "2026-11-26",
+      "name": "Recurring Edge jack drops, same-source write checks and independent Opus decode",
+      "evidence_kind": "physical paired analog and offline analysis of host writes and submitted Opus",
+      "archive": "TRANSPORT-DIAGNOSTICS.md#follow-an-analog-dropout-back-to-the-sender",
+      "fe35_program_edge_only_clusters": 15,
+      "fe35_program_160ms_concentration_adc_source": [0.956, 0.957],
+      "fe35_joined_mute_intervals": 21,
+      "fe35_joined_same_phase_controls": 21,
+      "fe35_max_write_spacing_ms_cut_control": [11.217, 11.078],
+      "fe35_decode_guard_report_counts": [5, 6, 8],
+      "fe35_decoded_frames_per_report": 480,
+      "provenance": [
+        {
+          "path": "notes/fe35-fe38-long-quality-20261126.md",
+          "last_revision": "869a26944aedddcbcdbe82ef6f937e7fc167b7e3",
+          "blob": "cb9e6dd4b6afc6d9254b8ae32279f5044d4496e7"
+        },
+        {
+          "path": "analysis/fe32-gameplay-profile/inspect_quality_pcm.py",
+          "last_revision": "8387925392ab7c923cf2517996eeefb145e67200",
+          "blob": "6a28d15f26a84706a3baf8700f77ad8cb2a77cbc",
+          "exact_copy": "archive/analysis/fe32-gameplay-profile/inspect_quality_pcm.py"
+        },
+        {
+          "path": "analysis/fe32-gameplay-profile/join_quality_trace.py",
+          "last_revision": "869a26944aedddcbcdbe82ef6f937e7fc167b7e3",
+          "blob": "47f86b2a14efce0667c86cb257accd3761a1ba8f",
+          "exact_copy": "archive/analysis/fe32-gameplay-profile/join_quality_trace.py"
+        },
+        {
+          "path": "analysis/fe32-gameplay-profile/capture_quality_pcm.py",
+          "last_revision": "8387925392ab7c923cf2517996eeefb145e67200",
+          "blob": "92bccc4405fd1ad5249fd5b1df3995de189e34c6"
+        },
+        {
+          "path": "analysis/fe32-gameplay-profile/prepare_quality_trace.py",
+          "last_revision": "869a26944aedddcbcdbe82ef6f937e7fc167b7e3",
+          "blob": "dc0013b1620bc07a5055a5e9a916f808e5373b87"
+        },
+        {
+          "path": "analysis/fe32-gameplay-profile/build_quality_trace.sh",
+          "last_revision": "869a26944aedddcbcdbe82ef6f937e7fc167b7e3",
+          "blob": "9bc26659527d14ccd6041264a9e2cf4e1275c158"
+        },
+        {
+          "path": "analysis/fe32-gameplay-profile/run_quality_trace.py",
+          "last_revision": "869a26944aedddcbcdbe82ef6f937e7fc167b7e3",
+          "blob": "63b65cc353b01e2e7be6475321b28f565ccf6ce5"
+        }
+      ]
+    },
+    {
       "id": "owned-probe-physical-mute-control",
       "date": "2026-11-28",
       "name": "Same-probe mute and restoration verified at both jacks",
