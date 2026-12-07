@@ -24,6 +24,35 @@ startup floor for the byte-65 feedback controller. It uses the feedback
 as an observed timing signal. The project did not recover the field's
 firmware definition. [Feedback design and controls](FEEDBACK.md)
 
+## An idle control reproduced two apparent recovery failures
+
+On November 28, an FE24 candidate kept the existing sender logic and
+Opus payload while moving from the 270-byte `0x34` report to a 334-byte
+`0x35` report. The change covered the report ID, zero padding and
+checksum. Two 30-second idle captures on the candidate had 119 matched
+pairs each, zero detected cuts and paired p90 values of 7.12 and 7.62 ms.
+
+During a seven-phase comparison with 128-, 256- and 1024-frame clients,
+the sender held 512-frame callbacks with zero carry events or failed
+writes. Each phase had 119 matched pairs and zero detected cuts. The
+paired medians after the first two client exits exceeded the ±1 ms
+recovery limit. A separate run on the same sender used the same timing
+schedule with no clients. The measurements below show median shifts
+from each run's own baseline.
+
+| Checkpoint in schedule | Edge jack change with / without client | Paired change with / without client |
+|---|---:|---:|
+| After 128-frame phase | +1.77 / +1.87 ms | +2.00 / +1.75 ms |
+| After 256-frame phase | +1.48 / +2.00 ms | +1.75 / +2.00 ms |
+| After 1024-frame phase | +0.58 / −1.80 ms | +0.50 / −1.62 ms |
+
+The idle run reproduced the increases at the first two checkpoints,
+placing them within the observed drift during uninterrupted playback.
+The final checkpoint diverged between runs. The idle capture had 118
+of 119 timed pairs in the nominal 128-frame active phase. All three
+recovery checkpoints retained 119 pairs. These observations left the
+source of the drift unresolved. [Run provenance](index.json)
+
 ## Passing mixed-client capture
 
 All values are median / p90 in milliseconds. Jack estimates are from the

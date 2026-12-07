@@ -772,6 +772,45 @@
       ]
     },
     {
+      "id": "fe24-report35-recovery-idle-control",
+      "date": "2026-11-28",
+      "name": "FE24 0x35 client recovery and matched idle schedule",
+      "evidence_kind": "physical paired analog in mixed-client and no-client captures",
+      "archive": "FRAME-RECOVERY.md#an-idle-control-reproduced-two-apparent-recovery-failures",
+      "provenance": [
+        {
+          "path": "analysis/fe24-report35/README.md",
+          "last_revision": "dbff444a13ba9d7aa8bb82a7d6be54fe088bb624",
+          "blob": "78cddb9f80506d6f9c8ca6d134ea667042c1ebfc"
+        },
+        {
+          "path": "analysis/fe24-frozen-ruler/report35-repeatability-20261128.json",
+          "last_revision": "f39d24f7aa9aabc1a313da59a95b618ee799ac6d",
+          "blob": "f17d953676864ecd5f491d105d2b3eb85575fc88"
+        },
+        {
+          "path": "analysis/fe24-frozen-ruler/report35-all-transitions-20261128.json",
+          "last_revision": "4a121c168fad993b0e3f144e7dc264be89caa39f",
+          "blob": "39c73594282db57968aa96197564ba5fc2888ee5"
+        },
+        {
+          "path": "analysis/fe24-frozen-ruler/report35-no-client-control-20261128.json",
+          "last_revision": "4a121c168fad993b0e3f144e7dc264be89caa39f",
+          "blob": "ac5401a223fd73b6052a2fb9e65bdc26db1c2d06"
+        },
+        {
+          "path": "analysis/fe24-frozen-ruler/report35-client-comparison-20261128.json",
+          "last_revision": "4a121c168fad993b0e3f144e7dc264be89caa39f",
+          "blob": "8ba1a355a9a3cc01e61f4489f4b4714677ea8b49"
+        },
+        {
+          "path": "analysis/fe24-frozen-ruler/mixed_comparison.py",
+          "last_revision": "4a121c168fad993b0e3f144e7dc264be89caa39f",
+          "blob": "2b4174617ef13900e25e647d606c658ab7984971"
+        }
+      ]
+    },
+    {
       "id": "fe24-activation-baseline-interrupted",
       "date": "2026-11-29",
       "name": "Interrupted repeatability after verified activation reset",
