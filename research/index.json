@@ -4406,6 +4406,273 @@
           "blob": "08293863c45b1423e4794fa550317254a9a5d4de"
         }
       ]
+    },
+    {
+      "id": "fe24-pull-clock-minus64",
+      "date": "2026-11-28",
+      "name": "Fixed minus 64 ppm, repeat baselines and interrupted mixed-client trial",
+      "evidence_kind": "physical paired analog and callback geometry",
+      "archive": "CLOCK-AND-SCREENING.md#fixed-and-adjacent-rate-controls",
+      "scored_seconds_at_fixed_rate": 84,
+      "paired_windows_at_fixed_rate": 335,
+      "paired_median_ms": 5.12,
+      "paired_p90_ms": 6.38,
+      "post_128_edge_shift_ms": 0.78,
+      "post_128_paired_shift_ms": 0.63,
+      "provenance": [
+        {
+          "path": "analysis/fe24-pull-clock/README.md",
+          "last_revision": "26c44f8babb1221ed37cb5f7228f7a9e619e2287",
+          "blob": "a1238034c3afa3829bdc5ebcf89de4c0838c3485"
+        },
+        {
+          "path": "analysis/fe24-pull-clock/rate-minus64-20261128.json",
+          "last_revision": "e4e51591a59a172c8eabaa272b65f118561aa7be",
+          "blob": "492b56cae7fdff2f281af82fa50754e225fbb7a7"
+        },
+        {
+          "path": "analysis/fe24-pull-clock/repeatability-minus64-20261128.json",
+          "last_revision": "e4e51591a59a172c8eabaa272b65f118561aa7be",
+          "blob": "ec3f29411ef3448f77a2bace2b1df5ae93bf59c3"
+        },
+        {
+          "path": "analysis/fe24-pull-clock/interrupted-minus64-mixed-20261128.json",
+          "last_revision": "512d4b22c2900ea74ccfb197de97c15bb200a232",
+          "blob": "2e991feedb67ec5276a8ac20b747321e6e7c313e"
+        },
+        {
+          "path": "analysis/fe24-pull-clock/interrupted_mixed.py",
+          "last_revision": "512d4b22c2900ea74ccfb197de97c15bb200a232",
+          "blob": "f8367e5347cbbf6e3bc0510b850de6a4952554b3"
+        }
+      ]
+    },
+    {
+      "id": "fe24-pull-clock-adjacent-rate-bracket",
+      "date": "2026-11-28",
+      "name": "Same-stream minus 64 / minus 48 / minus 64 ppm bracket",
+      "evidence_kind": "physical paired analog and source-callback rate verification",
+      "archive": "CLOCK-AND-SCREENING.md#fixed-and-adjacent-rate-controls",
+      "observed_ppm": [
+        -63.692,
+        -47.989,
+        -63.922
+      ],
+      "scored_pairs_per_arm": 247,
+      "central_90_percent_paired_span_ms": [
+        4.052,
+        2.74,
+        3.0
+      ],
+      "whole_interval_matched_pairs": 831,
+      "provenance": [
+        {
+          "path": "analysis/fe24-pull-clock/adjacent-rates-20261128.json",
+          "last_revision": "8f6b30aa037be16a74229b0d204c913234369266",
+          "blob": "aacd0e2ee0cef3bd82d625756a2dc88e64062100"
+        },
+        {
+          "path": "analysis/fe24-pull-clock/adjacent_rates.py",
+          "last_revision": "cefd374307b2adf51e3842198c402beffe4469cf",
+          "blob": "e6167f809c26640f5c758385ea9cff7729529634"
+        },
+        {
+          "path": "analysis/fe24-pull-clock/bracket_screen.py",
+          "last_revision": "4b48b708e92b3e371b8c75d4d4b77d5dc5b13ff2",
+          "blob": "c0e670e57b0e7167cc492f14cbd52acc8c156700"
+        },
+        {
+          "path": "analysis/fe24-pull-clock/README.md",
+          "last_revision": "26c44f8babb1221ed37cb5f7228f7a9e619e2287",
+          "blob": "a1238034c3afa3829bdc5ebcf89de4c0838c3485"
+        }
+      ]
+    },
+    {
+      "id": "fe24-native-phase-short-window-replay",
+      "date": "2026-11-28",
+      "name": "Short-window captured-template replay across three recordings",
+      "evidence_kind": "offline waveform replay of physical captures with generated controls",
+      "archive": "CLOCK-AND-SCREENING.md#rescoring-the-slow-delay-swing",
+      "window_ms": 96,
+      "minimum_persistent_step_ms": 1.0,
+      "paired_windows": [
+        2916,
+        2333,
+        875
+      ],
+      "persistent_steps_detected": 0,
+      "provenance": [
+        {
+          "path": "analysis/fe24-native-phase/README.md",
+          "last_revision": "91cad1e4f9d382471c0275ca9be8e80b0e1d8607",
+          "blob": "eafa24c85b355bc604914cfaae5922c82242efbc"
+        },
+        {
+          "path": "analysis/fe24-native-phase/match.c",
+          "last_revision": "9c95e5449bd3ff7ad6ae4f835f5f1504377526d0",
+          "blob": "97e5d2398b93149079ad1390b0f3cff35fcea692",
+          "exact_copy": "archive/analysis/fe24-native-phase/match.c"
+        },
+        {
+          "path": "analysis/fe24-native-phase/study.py",
+          "last_revision": "9c95e5449bd3ff7ad6ae4f835f5f1504377526d0",
+          "blob": "78a971e03bafe3c5c465f7b158ca2bfabaaf1bd3"
+        },
+        {
+          "path": "analysis/fe24-native-phase/test_study.py",
+          "last_revision": "9c95e5449bd3ff7ad6ae4f835f5f1504377526d0",
+          "blob": "cc9aeebfd9fef2fec9bd3ce0247cd9d237afad63"
+        },
+        {
+          "path": "analysis/fe24-native-phase/native-phase-20261128.json",
+          "last_revision": "9c95e5449bd3ff7ad6ae4f835f5f1504377526d0",
+          "blob": "4ee9082889197f34b3be92de9bc9bbcdc12994e1"
+        }
+      ]
+    },
+    {
+      "id": "fe24-pull-phase-grid-and-no-client",
+      "date": "2026-11-28",
+      "name": "Independent 96 ms grids on the mixed and no-client pull-clock captures",
+      "evidence_kind": "offline waveform replay of two physical recordings",
+      "archive": "CLOCK-AND-SCREENING.md#rescoring-the-slow-delay-swing",
+      "grid_spacing_ms": 48,
+      "paired_windows_per_grid_per_capture": 2333,
+      "descriptive_periods_s": [
+        62.5,
+        63.5
+      ],
+      "descriptive_amplitudes_ms": [
+        1.37,
+        1.38
+      ],
+      "provenance": [
+        {
+          "path": "analysis/fe24-pull-phase-falsifier/README.md",
+          "last_revision": "e52aab1a62a4e842e1f804a19e44e39dbbd1cd73",
+          "blob": "c8d08cede9388a68d6c85acd638485d70f3067a9"
+        },
+        {
+          "path": "analysis/fe24-pull-phase-falsifier/compare.py",
+          "last_revision": "e52aab1a62a4e842e1f804a19e44e39dbbd1cd73",
+          "blob": "b2e42ca1c90e51c597d79d575000dad53a61ff8a"
+        },
+        {
+          "path": "analysis/fe24-pull-phase-falsifier/result-20261128.json",
+          "last_revision": "e52aab1a62a4e842e1f804a19e44e39dbbd1cd73",
+          "blob": "8b4da90357431c4af577c17bc3dda40857490c64"
+        },
+        {
+          "path": "analysis/fe24-native-phase/study.py",
+          "last_revision": "9c95e5449bd3ff7ad6ae4f835f5f1504377526d0",
+          "blob": "78a971e03bafe3c5c465f7b158ca2bfabaaf1bd3"
+        },
+        {
+          "path": "analysis/fe24-native-phase/match.c",
+          "last_revision": "9c95e5449bd3ff7ad6ae4f835f5f1504377526d0",
+          "blob": "97e5d2398b93149079ad1390b0f3cff35fcea692",
+          "exact_copy": "archive/analysis/fe24-native-phase/match.c"
+        }
+      ]
+    },
+    {
+      "id": "fe24-native-phase-held-out-field-slope",
+      "date": "2026-11-28",
+      "name": "Held-out byte 65 slope predictor for measured drift",
+      "evidence_kind": "offline analysis of physical input reports and paired capture timing",
+      "archive": "CLOCK-AND-SCREENING.md#rescoring-the-slow-delay-swing",
+      "usable_windows_per_start": 39,
+      "predictor_held_out_p90_error_ppm": 206.03,
+      "zero_drift_held_out_p90_error_ppm": 196.19,
+      "training_median_held_out_p90_error_ppm": 199.35,
+      "provenance": [
+        {
+          "path": "analysis/fe24-native-phase/README.md",
+          "last_revision": "91cad1e4f9d382471c0275ca9be8e80b0e1d8607",
+          "blob": "eafa24c85b355bc604914cfaae5922c82242efbc"
+        },
+        {
+          "path": "analysis/fe24-native-phase/receiver_slope.py",
+          "last_revision": "91cad1e4f9d382471c0275ca9be8e80b0e1d8607",
+          "blob": "9019ebaa05154ad364f9ce880f859ddc71dc341a"
+        },
+        {
+          "path": "analysis/fe24-native-phase/receiver-slope-20261128.json",
+          "last_revision": "91cad1e4f9d382471c0275ca9be8e80b0e1d8607",
+          "blob": "38852d7c8b1cc08cd46e6ca38bf90de0e189d12d"
+        }
+      ]
+    },
+    {
+      "id": "fe24-pull-clock-byte34-energy-burst",
+      "date": "2026-11-28",
+      "name": "Byte 34 mixed run and offline Edge-branch energy burst review",
+      "evidence_kind": "physical paired analog and independent offline waveform analysis",
+      "archive": "CLOCK-AND-SCREENING.md#byte-34-and-one-anomalous-edge-window",
+      "burst_adc_s": 190.632,
+      "block_ms": 48,
+      "edge_rms_ratio": 8.219,
+      "deck_waveform_correlation": 0.997,
+      "provenance": [
+        {
+          "path": "analysis/fe24-pull-clock/charged-mixed-prefix34-20261128.json",
+          "last_revision": "26bfe6b8756b5cf0c28394d2cf4b17903a176f78",
+          "blob": "96db1b1fdcbdecb80266e7421bd4afee136ea103"
+        },
+        {
+          "path": "analysis/fe24-pull-burst-review/README.md",
+          "last_revision": "8f3672c5c9c26b7f962abcf0511221a2b8cd32ce",
+          "blob": "3d436eb4da30ef0ccf40666ad59939393dd75ca5"
+        },
+        {
+          "path": "analysis/fe24-pull-burst-review/analyze.py",
+          "last_revision": "8f3672c5c9c26b7f962abcf0511221a2b8cd32ce",
+          "blob": "badb7f439a93f024093bf8d4c417e11b52782471"
+        },
+        {
+          "path": "analysis/fe24-pull-burst-review/result-20261128.json",
+          "last_revision": "8f3672c5c9c26b7f962abcf0511221a2b8cd32ce",
+          "blob": "cd917de7d45bff442743e5c594c454fd81727f16"
+        },
+        {
+          "path": "analysis/fe24-pull-clock/late_prefix34.py",
+          "last_revision": "eef3371da40c06063bc0cbf4078adb1ac52ed277",
+          "blob": "cad9c0bc69053fceaea593714442e78af0e0c071"
+        }
+      ]
+    },
+    {
+      "id": "fe24-pull-clock-byte34-no-client",
+      "date": "2026-11-28",
+      "name": "Byte 34 same-build mixed repeat and no-client control",
+      "evidence_kind": "physical paired analog and passive host event observation",
+      "archive": "CLOCK-AND-SCREENING.md#byte-34-and-one-anomalous-edge-window",
+      "no_client_post_128_edge_shift_ms": 1.04,
+      "no_client_active_256_edge_shift_ms": 1.91,
+      "burst_reproduced": false,
+      "provenance": [
+        {
+          "path": "analysis/fe24-pull-clock/debug-evidence.md",
+          "last_revision": "a4cf7798f9eb0201fd5b588832c70bcd44f976a7",
+          "blob": "dd99c91e3e1f0f7a3b1400bbd3bcde36466a262e"
+        },
+        {
+          "path": "analysis/fe24-pull-clock/prefix34-replication-20261128.json",
+          "last_revision": "97b583b68cbe0ad8ff74d965f496f023341defd7",
+          "blob": "3127edeb820b6cdc081af4947040cab87f1ef52d"
+        },
+        {
+          "path": "analysis/fe24-pull-clock/prefix34-no-client-20261128.json",
+          "last_revision": "97b583b68cbe0ad8ff74d965f496f023341defd7",
+          "blob": "86ff0b13ad1b7bcbe60766cfd2af1ab4214f35d4"
+        },
+        {
+          "path": "analysis/fe24-pull-clock/charged-mixed-prefix34-20261128.json",
+          "last_revision": "26bfe6b8756b5cf0c28394d2cf4b17903a176f78",
+          "blob": "96db1b1fdcbdecb80266e7421bd4afee136ea103"
+        }
+      ]
     }
   ]
 }
