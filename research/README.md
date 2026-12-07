@@ -69,6 +69,7 @@ the detected event and cannot establish run-wide continuity by itself.
 - Neo, stock LinuxAudio and vDS comparisons, including virtual USB and Bluetooth ownership. [Alternate sender paths](ALTERNATE-PATHS.md) · [Full vDS lifecycle](VDS-LIFECYCLE.md)
 - Early Neo headset-to-microphone measurements and generated route-guard controls. [Early Neo measurements](NEO-EARLY-MEASUREMENTS.md)
 - Neo's user-service startup, its watchdog stops and the proposed retained-descriptor check. [Integrated Neo](INTEGRATED-NEO.md)
+- Early LinuxAudio controls for shutdown races, child ownership and unknown graph state. [Service recovery](SERVICE-RECOVERY.md)
 - Forward and reverse Neo FE48 and FE255 measurements, including the coexistence check that rejected one arm. [Neo FE comparisons](NEO-FE-COMPARISONS.md)
 - Controller feedback, rate changes, Bluetooth and recorder timing, and the scan-policy tests. [Controller feedback and clock replay](FEEDBACK.md) · [Transport diagnostics](TRANSPORT-DIAGNOSTICS.md) · [Radio policy and permissions](SYSTEM-POLICY.md)
 - How host HCI metadata was reduced and why it could not establish wireless delivery timing. [HCI observations and synthetic replay](HCI-METADATA-REPLAY.md)

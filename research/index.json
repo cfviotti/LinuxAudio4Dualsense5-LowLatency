@@ -4175,6 +4175,237 @@
           "exact_copy": "archive/analysis/ambient-triage-independent-review/test_controls.py"
         }
       ]
+    },
+    {
+      "id": "early-linuxaudio-setup-stop-admission",
+      "date": "2026-11-09",
+      "name": "Setup write admission and stale readiness during STOP",
+      "evidence_kind": "isolated fake HID and instrumented PipeWire setup",
+      "archive": "SERVICE-RECOVERY.md#shutdown-and-output-admission",
+      "provenance": [
+        {
+          "path": "notes/linuxaudio-setup-stop-review.md",
+          "last_revision": "6816084866b51a187073074427e36da123accd9b",
+          "blob": "a79e41f1c42e7b3634f1de1d11529e197c58ebb2"
+        },
+        {
+          "path": "notes/linuxaudio-setup-stop-lab.md",
+          "last_revision": "25e6e548643cc06dcd032c2913c199036b41b5d0",
+          "blob": "ae8e6295573eb0ff2c56df7c44fc972bd0f56dd9"
+        },
+        {
+          "path": "analysis/linuxaudio-setup-stop-lab/generate.py",
+          "last_revision": "25e6e548643cc06dcd032c2913c199036b41b5d0",
+          "blob": "e975a51b841ea3c511cead1b7cf44e2477fb8cca"
+        },
+        {
+          "path": "analysis/linuxaudio-setup-stop-lab/test.c",
+          "last_revision": "25e6e548643cc06dcd032c2913c199036b41b5d0",
+          "blob": "2d3e5c7937c545521fbf0806aa610d21fd967613"
+        },
+        {
+          "path": "analysis/linuxaudio-setup-stop-lab/run.sh",
+          "last_revision": "25e6e548643cc06dcd032c2913c199036b41b5d0",
+          "blob": "10937f1b28c2ad55495c7c26c440f795842223f3"
+        },
+        {
+          "path": "analysis/linuxaudio-setup-stop-lab/integration.sh",
+          "last_revision": "25e6e548643cc06dcd032c2913c199036b41b5d0",
+          "blob": "409718512ae666d158d13de6bcc83ed820652072"
+        }
+      ]
+    },
+    {
+      "id": "early-linuxaudio-worker-stop-and-overflow",
+      "date": "2026-11-09",
+      "name": "Worker STOP and full-queue race with follow-on atomic ordering",
+      "evidence_kind": "synthetic queue, isolated graph and fake HID",
+      "archive": "SERVICE-RECOVERY.md#shutdown-and-output-admission",
+      "provenance": [
+        {
+          "path": "notes/linuxaudio-worker-stop-race-review.md",
+          "last_revision": "39f5b9d15b3e38a2be31009e860e9e1a91d0d199",
+          "blob": "50a1819a37097e17103ca3d45bc0ba313e28df4e"
+        },
+        {
+          "path": "notes/linuxaudio-worker-candidate.md",
+          "last_revision": "d53fc92f90a17a672a66c292205d4acf637b9d0d",
+          "blob": "ac090bf0321df253d37338d01087e2203ff601ca"
+        },
+        {
+          "path": "analysis/linuxaudio-worker-audit/stop_during_push.c",
+          "last_revision": "39f5b9d15b3e38a2be31009e860e9e1a91d0d199",
+          "blob": "f61c80f4eb1e866f8fef8769d917ed42d302a97f"
+        },
+        {
+          "path": "analysis/linuxaudio-worker-audit/run.sh",
+          "last_revision": "39f5b9d15b3e38a2be31009e860e9e1a91d0d199",
+          "blob": "cec2763427475bc94b634ebfd8a69aa5343fc750"
+        },
+        {
+          "path": "analysis/linuxaudio-worker-stopfix-lab/generate.py",
+          "last_revision": "39f5b9d15b3e38a2be31009e860e9e1a91d0d199",
+          "blob": "2cb444df211fb48c1261d93e518f78c3b052a697"
+        },
+        {
+          "path": "analysis/linuxaudio-worker-stopfix-lab/make_test.py",
+          "last_revision": "39f5b9d15b3e38a2be31009e860e9e1a91d0d199",
+          "blob": "0a43c4ec7df4dc55f248a2324ab6f662b812f10e"
+        },
+        {
+          "path": "analysis/linuxaudio-worker-stopfix-lab/run.sh",
+          "last_revision": "39f5b9d15b3e38a2be31009e860e9e1a91d0d199",
+          "blob": "d0522654bc217ef2b616cf6607622b3db43ec3e6"
+        }
+      ]
+    },
+    {
+      "id": "early-linuxaudio-signal-quit",
+      "date": "2026-11-09",
+      "name": "Injected loop quit error and STOP versus setup collision",
+      "evidence_kind": "isolated signal and fake graph controls",
+      "archive": "SERVICE-RECOVERY.md#shutdown-and-output-admission",
+      "provenance": [
+        {
+          "path": "notes/linuxaudio-signal-quit-review.md",
+          "last_revision": "33055c8cc506fda90c6a98c93313103b1b22d9a2",
+          "blob": "733338e88cdfe688325f93d5db330ffa74a0d7b7"
+        },
+        {
+          "path": "notes/linuxaudio-signal-quit-lab.md",
+          "last_revision": "fb31055bc3ed28ae0495d2b10bed59bd0c7e50b2",
+          "blob": "3e032e0e9ab3508df5b7de7d403b0231b6be9ac2"
+        },
+        {
+          "path": "analysis/linuxaudio-signal-quit-lab/generate.py",
+          "last_revision": "fb31055bc3ed28ae0495d2b10bed59bd0c7e50b2",
+          "blob": "96f1b17815e626432d9d2430120d14a3f7f2b595"
+        },
+        {
+          "path": "analysis/linuxaudio-signal-quit-lab/quit_test.c",
+          "last_revision": "fb31055bc3ed28ae0495d2b10bed59bd0c7e50b2",
+          "blob": "9fd065418baf35141771a5b056904e02efe69aa0"
+        },
+        {
+          "path": "analysis/linuxaudio-signal-quit-lab/race_test.c",
+          "last_revision": "fb31055bc3ed28ae0495d2b10bed59bd0c7e50b2",
+          "blob": "6254da0b66ca73b30ed8052ce2328c948461c1ea"
+        },
+        {
+          "path": "analysis/linuxaudio-signal-quit-lab/integration.sh",
+          "last_revision": "fb31055bc3ed28ae0495d2b10bed59bd0c7e50b2",
+          "blob": "7ebc5ca1535cc2ce1356ac2b2857744bb772d566"
+        }
+      ]
+    },
+    {
+      "id": "early-linuxaudio-supervisor-parent-death",
+      "date": "2026-11-09",
+      "name": "Direct child behavior following supervisor exit",
+      "evidence_kind": "isolated process and synthetic PipeWire graph",
+      "archive": "SERVICE-RECOVERY.md#process-ownership-and-graph-observations",
+      "provenance": [
+        {
+          "path": "notes/linuxaudio-parent-death-independent-review.md",
+          "last_revision": "3476d2737345ea4ddf788d69b312a15f7c6f77af",
+          "blob": "ade15f85b72f216951ffe610eec8853b45fb41db"
+        },
+        {
+          "path": "notes/linuxaudio-parent-death-private-lab.md",
+          "last_revision": "bd45db45e3555a0167fc4d1d2d95d01dae37f102",
+          "blob": "6ee0ecfd04cd50dc78325055b83a015664f51406"
+        },
+        {
+          "path": "analysis/linuxaudio-parent-death-private-lab/pdeath_exec.c",
+          "last_revision": "bd45db45e3555a0167fc4d1d2d95d01dae37f102",
+          "blob": "2f9045b4942d7833663c2a899346e5a568cf1da5",
+          "exact_copy": "archive/analysis/linuxaudio-parent-death-private-lab/pdeath_exec.c"
+        },
+        {
+          "path": "analysis/linuxaudio-parent-death-private-lab/test_parent_death.py",
+          "last_revision": "bd45db45e3555a0167fc4d1d2d95d01dae37f102",
+          "blob": "406dc01406dd1a7a2ccf32b38586e83f1d98bf12"
+        },
+        {
+          "path": "analysis/linuxaudio-parent-death-private-lab/run.sh",
+          "last_revision": "bd45db45e3555a0167fc4d1d2d95d01dae37f102",
+          "blob": "499820cc22f5cf0eab3ef5f5c15662ae249f2439"
+        },
+        {
+          "path": "analysis/linuxaudio-parent-death-independent-review/race_control.py",
+          "last_revision": "3476d2737345ea4ddf788d69b312a15f7c6f77af",
+          "blob": "077bf1e48ce042638fb946d33419a006e87797ee"
+        }
+      ]
+    },
+    {
+      "id": "early-linuxaudio-watchdog-observation-deadline",
+      "date": "2026-11-09",
+      "name": "Late observations rejected by the strict watchdog",
+      "evidence_kind": "synthetic observer and harmless child process",
+      "archive": "SERVICE-RECOVERY.md#process-ownership-and-graph-observations",
+      "provenance": [
+        {
+          "path": "notes/linuxaudio-watchdog-strict-independent-review.md",
+          "last_revision": "b594aa8dbd5234f9cc1a81ef762bffb9cbfcde61",
+          "blob": "a22228dcedaf4df4099d9c59fbced1a260253255"
+        },
+        {
+          "path": "analysis/linuxaudio-watchdog-strict-lab/prepare.py",
+          "last_revision": "3f69477674171af1cf7a98633493d47b447c5498",
+          "blob": "c45490b042c1d2fe55105512ade30827aff8bfeb"
+        },
+        {
+          "path": "analysis/linuxaudio-watchdog-strict-lab/test_correction.py",
+          "last_revision": "3f69477674171af1cf7a98633493d47b447c5498",
+          "blob": "2e2872a1f6ba2ed8edf2fe6f7a88b001156bd0f4"
+        },
+        {
+          "path": "analysis/linuxaudio-watchdog-strict-lab/run.sh",
+          "last_revision": "3f69477674171af1cf7a98633493d47b447c5498",
+          "blob": "dd3a659a599bbf7a3c446c6f8d9d3a0744cb6290"
+        },
+        {
+          "path": "analysis/linuxaudio-watchdog-strict-review/counterexamples.py",
+          "last_revision": "b594aa8dbd5234f9cc1a81ef762bffb9cbfcde61",
+          "blob": "7669a180ca1c0c3fd28df6b3e0969a5132ee386b"
+        }
+      ]
+    },
+    {
+      "id": "early-linuxaudio-supervisor-unknown-graph",
+      "date": "2026-11-09",
+      "name": "Retained child handle and three-state graph observation",
+      "evidence_kind": "mock graph queries and fake worker cleanup",
+      "archive": "SERVICE-RECOVERY.md#process-ownership-and-graph-observations",
+      "provenance": [
+        {
+          "path": "notes/linuxaudio-supervisor-conservative-fake-followup.md",
+          "last_revision": "6abed7e00f3b9761c5db8c6750637a78c16c8c6f",
+          "blob": "dba0dda4ebc97d996ec6d27c8089cfeaa96e3254"
+        },
+        {
+          "path": "notes/linuxaudio-supervisor-independent-review.md",
+          "last_revision": "1274fbbceea8fc96b87197b947010e046eb3140b",
+          "blob": "e194393ca545e07a93bd67e348b0dd567c84b2ce"
+        },
+        {
+          "path": "analysis/linuxaudio-supervisor-conservative-lab/graph_observer.py",
+          "last_revision": "6abed7e00f3b9761c5db8c6750637a78c16c8c6f",
+          "blob": "e9c162639b1e42f805990cb730b95f20f9e5d8e7",
+          "exact_copy": "archive/analysis/linuxaudio-supervisor-conservative-lab/graph_observer.py"
+        },
+        {
+          "path": "analysis/linuxaudio-supervisor-conservative-lab/test_conservative.py",
+          "last_revision": "6abed7e00f3b9761c5db8c6750637a78c16c8c6f",
+          "blob": "dad223b170eb1dab6c509330eea438fd5424c1b6"
+        },
+        {
+          "path": "analysis/linuxaudio-supervisor-conservative-lab/run.py",
+          "last_revision": "6abed7e00f3b9761c5db8c6750637a78c16c8c6f",
+          "blob": "08293863c45b1423e4794fa550317254a9a5d4de"
+        }
+      ]
     }
   ]
 }

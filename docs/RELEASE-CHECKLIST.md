@@ -3,6 +3,14 @@
 The current branch stages the first usable headphone workflow and a new
 settings interface. The milestones below are part of the same release project.
 
+Use one package revision for the whole verification record. Start with the
+archive receipt and the clean SteamOS install. Then qualify continuous
+headphone playback and check one local game and one Remote Play stream.
+Use the detailed checks for recovery, tuning and optional modes before
+publishing. Keep results tied to the exact build and feature exercised.
+
+[Package and archive](#complete-the-package-and-archive) · [Detailed verification](#verify-when-the-hardware-rig-is-available) · [Headphone and gameplay qualification](#qualify-the-default-headphone-profile) · [Publication](#publish)
+
 ## Complete the package and archive
 
 - Review the staged lab controls for speaker, bass vibration, microphone,
