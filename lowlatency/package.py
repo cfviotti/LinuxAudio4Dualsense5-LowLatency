@@ -76,6 +76,7 @@ def snapshot(revision, destination, *, env=None):
 def elf_dependencies(binary):
     env = dict(os.environ, LC_ALL="C")
     env.pop("LD_PRELOAD", None)
+    env.pop("LD_LIBRARY_PATH", None)
     dynamic = subprocess.check_output(["readelf", "--dynamic", "--wide", str(binary)],
                                       env=env, text=True)
     versions = subprocess.check_output(["readelf", "--version-info", "--wide", str(binary)],
