@@ -53,6 +53,9 @@ recovery and tuning behavior.
   copies to verify that a different source revision, broken checksum,
   unexpected archive entry, or altered source is detected. The verifier
   runs independently of the installer and playback.
+- Compare the qualification method digests in the verified archive receipt.
+  Try qualifying a disposable export with a changed scorer file and verify
+  the command rejects the mismatch before scoring.
 - In a disposable archive, change the recorded glibc requirement for a
   binary and update the manifest and archive checksums to match. Verify
   that the release verifier still rejects the dependency mismatch. Check
@@ -189,6 +192,10 @@ recovery and tuning behavior.
   reference starts a new stream even when its settings match the active
   sender, each arm records a new acknowledged stream, and cancellation
   returns playback to the saved profile.
+- Change pacing from phase to fixed spacing in a sweep with a custom
+  phase margin on the base. Confirm Preview and Start agree, the inherited
+  margin becomes inactive, and a reference repeat retains the original
+  values. Include a variant that explicitly assigns an incompatible value.
 - Preview and start a custom sequence with two different multi-setting arms
   and a repeated reference between them. Check exact order and count in the
   panel and receipt. Repeat through the local API and verify that the panel

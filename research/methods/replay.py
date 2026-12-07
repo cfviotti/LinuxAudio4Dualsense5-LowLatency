@@ -8,10 +8,23 @@ from pathlib import Path
 import wave
 
 from channel_calibration import calibration_probe, channel_check
-from qualification import qualify
-from score import scored
-from waveform import normalize_options, probe
+import qualification
+import score
+import waveform
 from wav_capture import match_wav
+
+
+def qualification_sources(verification):
+    expected = verification.get("research_method_sha256") if isinstance(verification, dict) else None
+    if not isinstance(expected, dict):
+        raise ValueError("Generate an archive verification receipt that records the qualification source hashes.")
+    # Check the modules actually imported by this process.
+    paths = {"replay.py": __file__, "qualification.py": qualification.__file__,
+             "score.py": score.__file__, "waveform.py": waveform.__file__}
+    actual = {name: sha256(Path(path).read_bytes()).hexdigest() for name, path in paths.items()}
+    if any(expected.get(name) != digest for name, digest in actual.items()):
+        raise ValueError("Qualification source differs from the verified package. Run its extracted copy.")
+    return actual
 
 
 def write_wav(path, pcm):
@@ -54,7 +67,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.action == "probe":
-            _, _, pcm = probe(normalize_options({"probe": args.probe, "level_db": args.level_db}))
+            _, _, pcm = waveform.probe(waveform.normalize_options({"probe": args.probe, "level_db": args.level_db}))
             write_wav(args.output, pcm)
             return
         if args.action == "calibration-probe":
@@ -67,10 +80,12 @@ def main():
             raw = args.input.read_bytes()
             verification_raw = args.verification.read_bytes()
             verification = json.loads(verification_raw)
-            _, _, pcm = probe(normalize_options({"probe": "program", "level_db": -30}))
-            result = qualify(json.loads(raw), verification, sha256(pcm).hexdigest())
+            methods = qualification_sources(verification)
+            _, _, pcm = waveform.probe(waveform.normalize_options({"probe": "program", "level_db": -30}))
+            result = qualification.qualify(json.loads(raw), verification, sha256(pcm).hexdigest())
             print(json.dumps(result | {"window_export_sha256": sha256(raw).hexdigest(),
-                                       "verification_receipt_sha256": sha256(verification_raw).hexdigest()}, indent=2))
+                                       "verification_receipt_sha256": sha256(verification_raw).hexdigest(),
+                                       "qualification_method_sha256": methods}, indent=2))
             return 0 if result["checks_met"] else 1
         if args.action == "match":
             data = match_wav(args.input, settings={"probe": args.probe, "level_db": args.level_db,
@@ -95,7 +110,7 @@ def main():
         settle = args.settle if args.action == "score" else 0
         if not isfinite(settle) or settle < 0:
             raise ValueError("The settling allowance must be a finite, non-negative number.")
-        result = scored(rows, settle_s=settle, duration_s=duration)
+        result = score.scored(rows, settle_s=settle, duration_s=duration)
         result["export_duration_seconds"] = data["duration_seconds"]
         if context is not None:
             result["capture_context"] = context

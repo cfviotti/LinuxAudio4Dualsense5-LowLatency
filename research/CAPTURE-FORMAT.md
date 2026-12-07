@@ -145,8 +145,11 @@ release evidence. It matches the observed executed sender, manifest and
 probe against the verified archive and checks the captured interval for
 the expected mode, observed scan state, inactive scan experiment and
 paired coverage. Qualification waits up to two seconds for a confirmed
-paired window. The result records digests for the window export and the
-archive verification receipt so a later review can use the same inputs.
+paired window. Run the qualification from the extracted candidate or
+from matching source files. It checks the loaded probe and scoring code
+against the archive verifier receipt before scoring. The result records
+those source digests, the window export digest and the archive
+verification receipt digest so a review can use the same inputs.
 [Release qualification procedure](../docs/RELEASE-CHECKLIST.md#qualify-the-default-headphone-profile)
 
 **Sweeps → Save sweep data** exports the selected run's recorded arms,

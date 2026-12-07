@@ -128,9 +128,12 @@ def verify(archive, checksum, ref):
                 if name in sources and (actual, item.mode) != sources[name]:
                     raise ValueError(f"Archived file differs from Git: {name}.")
             verify_dependencies(bundle, files, build.get("elf_dependencies"))
+    method_hashes = {Path(name).name: hashes[name] for name in sorted(sources)
+                     if Path(name).parent == Path("research/methods") and Path(name).suffix == ".py"}
     return identity | {"archive_sha256": digest, "manifest_sha256": manifest_digest,
                        "sender_sha256": hashes["bin/sender-bin"], "source_files_verified": len(sources),
-                       "payload_files_verified": len(files), "elf_dependencies_verified": len(BINARIES)}
+                       "payload_files_verified": len(files), "elf_dependencies_verified": len(BINARIES),
+                       "research_method_sha256": method_hashes}
 
 
 if __name__ == "__main__":

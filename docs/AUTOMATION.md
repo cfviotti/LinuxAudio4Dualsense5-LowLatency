@@ -52,6 +52,13 @@ tries all combinations and deduplicates equivalent recipes. The API allows
 `/api/options` for allowed types and dependencies. The reference and all
 candidates use the Bluetooth headphone route.
 
+When a variant changes which settings apply, the service resets any
+inherited settings that become inactive. For example, a variant can
+select `spacing` from a `phase` reference and set `min_spacing_ms`
+without carrying over the reference's phase margin. Explicit values for
+inactive settings must still equal their defaults. Use a custom sequence
+when different branches need different dependent settings.
+
 `harness.one_pass` gives the probe value, required capture duration and
 maximum scored duration for PRBS. Its 30-second capture scores up to
 16 seconds of probe audio. Both the manual form and the Sweep preview use

@@ -16,7 +16,7 @@ import time
 
 from sender_state import atomic_write
 from session import capture_settings, recorder
-from settings import FIELDS, SCHEMA, validate
+from settings import FIELDS, SCHEMA, editable, validate
 
 
 MAX_ARMS = 256
@@ -103,6 +103,15 @@ def result_page(run, rows, before=None):
             "earlier_before": start + 1 if start else None}
 
 
+def candidate_recipe(base, changes):
+    recipe = base | changes
+    inherited_defaults = {
+        key: field["default"] for key, field in FIELDS.items()
+        if key not in changes and editable(field, base) and not editable(field, recipe)
+    }
+    return validate(recipe | inherited_defaults)
+
+
 def plan(request):
     required = {"base", "axes", "capture"}
     ordered = isinstance(request, dict) and "variants" in request
@@ -126,7 +135,7 @@ def plan(request):
             if not isinstance(changes, dict) or changes.keys() - (FIELDS.keys() - {"route"}):
                 raise ValueError(f"Arm {number} must contain only playback settings other than route.")
             try:
-                points.append(validate(base | changes))
+                points.append(candidate_recipe(base, changes))
             except ValueError as error:
                 raise ValueError(f"Arm {number}: {error}") from error
         return points, capture, restart_each, "ordered"
@@ -144,7 +153,7 @@ def plan(request):
         if combinations > MAX_ARMS:
             raise ValueError(f"Reduce the number of combinations to {MAX_ARMS} or fewer.")
     for values in product(*axes.values()):
-        recipe = validate(base | dict(zip(axes, values)))
+        recipe = candidate_recipe(base, dict(zip(axes, values)))
         if recipe not in points:
             points.append(recipe)
     if len(points) > MAX_ARMS:
