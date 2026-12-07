@@ -75,6 +75,15 @@ The [historical aggregate JSON](examples/fe21-send-margin-sweep.json)
 preserves the arm order and selected measurements. It is not an export
 in the current sweep schema.
 
+## A lower FE28 result failed to repeat
+
+Changing a compact report byte next to FE produced one clean eight-minute
+run at 10.38 ms p90 over the wired Deck jack. A fresh start measured
+10.00 ms p90 over its partial recording and stopped after two detected
+Edge mutes near 51 seconds. The measurements leave the cause open and
+rule out a simple model where a fixed 10 ms output frame goes uncorrected
+at the observed report rate. [Paired brackets and timing analysis](PREFIX-ASSAY.md)
+
 ## Silent pre-roll improved the opening waveform but added wait
 
 An earlier FE29 test re-primed playback without reopening the Bluetooth

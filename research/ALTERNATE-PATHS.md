@@ -35,6 +35,11 @@ vDS integration, input, stereo, mic and reconnect open.
 
 ## The first integrated Neo service
 
+An earlier FE48 trial used the Deck microphones with a headset placed
+over them. Its offsets include that acoustic path. The portable graph
+and feeder controls document how the later runner verified its links
+before releasing the probe. [Early Neo measurements](NEO-EARLY-MEASUREMENTS.md)
+
 The integration work added an exclusive writer lease, a supervised child
 and a user-level audio output. In source-only checks, a fabricated
 cgroup and disposable processes exercised checks for late exits,

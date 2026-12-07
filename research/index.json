@@ -3030,6 +3030,179 @@
           "exact_copy": "archive/analysis/edge-buffer-byte-assay/test_diagnose_writes.py"
         }
       ]
+    },
+    {
+      "id": "fe28-prefix8-independent-starts",
+      "date": "2026-11-27",
+      "name": "FE28 adjacent audio header byte and independent endurance starts",
+      "evidence_kind": "physical paired jack timing with same-sender brackets",
+      "archive": "PREFIX-ASSAY.md#short-screens-and-sustained-starts",
+      "fe28_neighbor_byte8_order": [
+        28,
+        24,
+        32,
+        28
+      ],
+      "fe28_neighbor_p90_ms": [
+        11.38,
+        12.12,
+        9.75,
+        12.38
+      ],
+      "byte32_contiguous_seconds": [
+        484.5,
+        51.25,
+        455.5
+      ],
+      "byte32_fixed_480_seconds_p90_ms": 10.38,
+      "byte32_second_start_detected_mutes": 2,
+      "fe29_p90_ms": [
+        12.0,
+        11.75,
+        12.0
+      ],
+      "provenance": [
+        {
+          "path": "analysis/fe28-prefix8/README.md",
+          "last_revision": "264006ebab5ccdf3b7a8a420dba9cb34030533af",
+          "blob": "e2e5fd2090dee081f50c3ab38e5983edf22d34c2"
+        },
+        {
+          "path": "analysis/fe28-prefix8/NEIGHBOR.md",
+          "last_revision": "4a3d90d267be28778ce31cc582e037ef4ff8090c",
+          "blob": "0048bd064ee63b2db68e2eafb3d79fd2c67ae71b"
+        },
+        {
+          "path": "analysis/fe28-prefix8/FE29-COMBO.md",
+          "last_revision": "80d9ebdc917c936be4a564320d0277ac8d330e38",
+          "blob": "a67b6ceb38792625284a6f2dd0955f5d3e877bdb"
+        },
+        {
+          "path": "analysis/fe28-prefix8/prepare.py",
+          "last_revision": "ac9a644dbb2c5cbdc4467cdd2b35d399c0475c74",
+          "blob": "7edea9f8d9badc34819c92105d80c092b3a5c0dd",
+          "exact_copy": "archive/analysis/fe28-prefix8/prepare.py"
+        },
+        {
+          "path": "analysis/fe28-prefix8/prepare_neighbor.py",
+          "last_revision": "9595102c4bcf04eb99acc1c5e3c4f5542d0af193",
+          "blob": "eb96de164dd44e9ecb0354c246ca14e461ad164c",
+          "exact_copy": "archive/analysis/fe28-prefix8/prepare_neighbor.py"
+        },
+        {
+          "path": "analysis/fe28-prefix8/prepare_fe29.py",
+          "last_revision": "f8f83bd612a2a0e4d0cbcbc2a1f7e8d26a83dfe2",
+          "blob": "17da01f61105601443ed014cf3fd27b37c420639",
+          "exact_copy": "archive/analysis/fe28-prefix8/prepare_fe29.py"
+        }
+      ]
+    },
+    {
+      "id": "fe28-prefix8-mute-and-pitch-replay",
+      "date": "2026-11-27",
+      "name": "FE28 slow timing recurrence and pitch controls around the partial mute run",
+      "evidence_kind": "offline replay of physical captures and synthetic pitch fixture",
+      "archive": "PREFIX-ASSAY.md#test-the-51-second-explanation-against-the-measurements",
+      "minimum_clean_five_second_medians_ms": {
+        "partial_recheck": 6.5,
+        "interrupted": 8.38
+      },
+      "provenance": [
+        {
+          "path": "analysis/fe28-prefix8/NEIGHBOR.md",
+          "last_revision": "4a3d90d267be28778ce31cc582e037ef4ff8090c",
+          "blob": "0048bd064ee63b2db68e2eafb3d79fd2c67ae71b"
+        },
+        {
+          "path": "analysis/fe28-prefix8/PROGRAM-PITCH.md",
+          "last_revision": "828ad2b99995eb6bbdaba4744bfa699070a39157",
+          "blob": "3c7d8232b5e502925c19e945c8e6d79fe4931aa1"
+        },
+        {
+          "path": "analysis/fe28-prefix8/compare_delay_period.py",
+          "last_revision": "4a3d90d267be28778ce31cc582e037ef4ff8090c",
+          "blob": "91537eba49de62b582260ec9750e3f19f9b2d94a",
+          "exact_copy": "archive/analysis/fe28-prefix8/compare_delay_period.py"
+        },
+        {
+          "path": "analysis/fe28-prefix8/program_pitch.py",
+          "last_revision": "673d5b3b4127e066a1bfe69948fa4fd9bc629c81",
+          "blob": "595ef50801e29ef5808c900b213fd4884f52aef7",
+          "exact_copy": "archive/analysis/fe28-prefix8/program_pitch.py"
+        },
+        {
+          "path": "analysis/fe28-prefix8/test_program_pitch.py",
+          "last_revision": "673d5b3b4127e066a1bfe69948fa4fd9bc629c81",
+          "blob": "7e5fe08e29aa97b8b3460a06c5f011e1913e380b",
+          "exact_copy": "archive/analysis/fe28-prefix8/test_program_pitch.py"
+        }
+      ]
+    },
+    {
+      "id": "neo-fe48-early-acoustic-reference",
+      "date": "2026-11-09",
+      "name": "Early Neo FE48 stereo headset to Deck microphone reference",
+      "evidence_kind": "physical acoustic and host monitor",
+      "archive": "NEO-EARLY-MEASUREMENTS.md#physical-acoustic-reference",
+      "capture_seconds": 25,
+      "neo_requested_host_buffer_ms": 30,
+      "neo_requested_volume": 140,
+      "monitor_to_microphone_medians_ms": [
+        107.51,
+        107.521
+      ],
+      "provenance": [
+        {
+          "path": "notes/neo-single-real-reference-20261109.md",
+          "last_revision": "f3f9a25998d380081d03b0544962450deaac77c9",
+          "blob": "ffb63995bbf02813e333e9356b176341fc83c12f"
+        }
+      ]
+    },
+    {
+      "id": "neo-held-route-and-feeder-controls",
+      "date": "2026-11-09",
+      "name": "Neo held stimulus, prepared graph binding and generated feeder controls",
+      "evidence_kind": "synthetic graph, fake HID and generated wave fixtures",
+      "archive": "NEO-EARLY-MEASUREMENTS.md#replay-the-portable-controls",
+      "private_graph_fake_reports": 2927,
+      "provenance": [
+        {
+          "path": "notes/neo-single-fe48-prepared-runner.md",
+          "last_revision": "efbdec082efe807a38ae1ca714086997d9793490",
+          "blob": "5d53594a0e43ef6d08c690bca3f150d9c60ca361"
+        },
+        {
+          "path": "analysis/neo-single-fe48-physical/single_graph.py",
+          "last_revision": "97eef28b6c78f05e7d01ef3ba27f0aeb5848840d",
+          "blob": "c07f3942a662d29b7179986e1a99145a8c28c647",
+          "exact_copy": "archive/analysis/neo-single-fe48-physical/single_graph.py"
+        },
+        {
+          "path": "analysis/neo-single-fe48-physical/test_single_graph.py",
+          "last_revision": "939670ac5388ebf6b60cf9af0f6189a6ef605d6f",
+          "blob": "7ea34029bbcc8115a979f60d2c6c55a51a479a5b",
+          "exact_copy": "archive/analysis/neo-single-fe48-physical/test_single_graph.py"
+        },
+        {
+          "path": "analysis/neo-single-fe48-physical/held_feed.py",
+          "last_revision": "68cbefb5cb55804690dcbab011957dd248ea2d7a",
+          "blob": "606cc892442244c38e670a6030f6f0d049db9c8c",
+          "exact_copy": "archive/analysis/neo-single-fe48-physical/held_feed.py"
+        },
+        {
+          "path": "analysis/neo-single-fe48-physical/test_held_feed.py",
+          "last_revision": "ee6485862bd834438e707c16cb9358dd1335bd5d",
+          "blob": "403039bc52274926a9d2b0995dcc6f322c19a1c5",
+          "exact_copy": "archive/analysis/neo-single-fe48-physical/test_held_feed.py"
+        },
+        {
+          "path": "analysis/live-session-prep/graph_check.py",
+          "last_revision": "832447e87528759dcb1d5b7ba2ce05d95a8c09c4",
+          "blob": "484bd275b6d8591f3810c74b3d324690f1a02726",
+          "exact_copy": "archive/analysis/live-session-prep/graph_check.py"
+        }
+      ]
     }
   ]
 }
