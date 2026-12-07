@@ -584,6 +584,65 @@
       "example": "examples/fe24-game-transitions.json"
     },
     {
+      "id": "three-sender-generated-decoded-output",
+      "date": "2026-11-09",
+      "name": "Generated LinuxAudio, Neo and vDS handler decoded-output and loss-screen comparison",
+      "archive": "ALTERNATE-PATHS.md#generated-decoded-audio-across-linuxaudio-neo-and-vds",
+      "evidence_kind": "generated private software graphs and independent mocked parser controls",
+      "capture_seconds_per_case": 25,
+      "matched_windows_per_channel_in_each_ordinary_case": 86,
+      "zero_substituted_reports_per_loss_case": 24,
+      "flagged_intervals_seconds": {
+        "linuxaudio": [4.05, 4.28],
+        "neo": [3.69, 3.92],
+        "vds_protocol_handler": [4.72, 4.95]
+      },
+      "provenance": [
+        {
+          "path": "notes/three-decoded-comparison-independent-review.md",
+          "last_revision": "8727d72f11a3ef78d4cf5ccf761348fcae66de5a",
+          "blob": "93b43b968f6fc6d6968176d8f8dde7aef8900aab"
+        },
+        {
+          "path": "notes/three-decoded-bridge-comparison.md",
+          "last_revision": "9b7b8238c175558728e57570972fdce5ccdf95d4",
+          "blob": "21570d9fdc1c2b46c7bab4a26218aea910c06e53"
+        },
+        {
+          "path": "analysis/three-decoded-bridge-comparison/compare.py",
+          "last_revision": "1f159968bd2dec08a9df0719d0a773ac0660879f",
+          "blob": "d18b2a005cf06d44c9adf52e91c77c91e7052b00"
+        },
+        {
+          "path": "analysis/linuxaudio-decoded-capture-lab/forward.py",
+          "last_revision": "ea5b2289b184853d3c0282aad16677066b7bc78a",
+          "blob": "a9959c93ce7ab90ecd7290bc3bc990817c12f094"
+        },
+        {
+          "path": "analysis/neo-decoded-capture-lab/forward.py",
+          "last_revision": "ec2b8786dca41721c56680ee8cfd4e101baf19e4",
+          "blob": "94b053df1327680706181f75eeae5aedb145bff7"
+        },
+        {
+          "path": "analysis/vds-decoded-capture-lab/forward.py",
+          "last_revision": "42409baee444b12bd960f37507fea629a0bbf53b",
+          "blob": "061b4dc0eb90c937941869793a20562cbaff6971"
+        },
+        {
+          "path": "analysis/three-decoded-bridge-comparison/compare.py",
+          "last_revision": "7689e169e732d21147c99bfb80b16aed6be7604d",
+          "blob": "9f295b3ecf3cd2158195be5c8f2d293d55608c90",
+          "exact_copy": "archive/analysis/three-decoded-bridge-comparison/compare.py"
+        },
+        {
+          "path": "analysis/three-decoded-bridge-comparison/test_compare.py",
+          "last_revision": "7689e169e732d21147c99bfb80b16aed6be7604d",
+          "blob": "25c21e34f12c3194896644130d1e349388f2b148",
+          "exact_copy": "archive/analysis/three-decoded-bridge-comparison/test_compare.py"
+        }
+      ]
+    },
+    {
       "id": "vds-audio-feed-drain-phase",
       "date": "2026-11-10",
       "name": "vDS drain and phase pacing physical bracket",

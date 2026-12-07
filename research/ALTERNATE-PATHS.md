@@ -98,6 +98,49 @@ selected the fallback itself. This tested output recreation. Its lookup
 still relied on the sink name, and persistent listing errors could delay
 recovery indefinitely.
 
+## Generated decoded audio across LinuxAudio, Neo and vDS
+
+On November 9, an independent rerun recorded six generated-signal
+cases, with an ordinary run and a deliberate loss run for each sender.
+LinuxAudio and Neo used research senders with fake peers. The vDS
+case exercised only its protocol handler. The graphs shared the probe
+and analyzer but differed in startup, buffering and output topology.
+For each of 24 selected reports, the fixture supplied 512 zero PCM
+frames to stand in for its decoded audio and preserve the test clock.
+
+| Software fixture | Matched windows per channel in ordinary run | Flagged interval in the loss run |
+|---|---:|---:|
+| LinuxAudio | 86/86 | 4.05–4.28 s |
+| Neo | 86/86 | 3.69–3.92 s |
+| vDS protocol handler | 86/86 | 4.72–4.95 s |
+
+Each case captured 25 seconds at 48 kHz. The ordinary runs preserved
+left and right channel identity with zero near-silence flags. Each loss
+run flagged both channels. All six had zero underflows in the sampled
+bridge counters. The intervals show where the detector found the
+deliberately impaired signal in each recording. An artificial 480-to-512
+frame adapter and different graph starts prevent using those positions
+to compare device latency. The detector's broad acceptance interval
+could also flag an unrelated mute. [Run provenance](index.json)
+
+### Replay the generated summary checks
+
+The independent graph rerun used wrapper revision `1f15996`. The
+archived [wrapper](archive/analysis/three-decoded-bridge-comparison/compare.py)
+is the later `7689e16` version. Its parser rejects inconsistent pipe
+accounting, refuses zero-duration intervals as evidence of loss, and
+marks excessively nested output inconclusive. Historical mocked controls
+also check timeout and nonzero-exit reporting. They use the Python
+standard library and do not start audio graphs.
+
+```sh
+python3 -I -B -m unittest discover -s research/archive/analysis/three-decoded-bridge-comparison -p test_compare.py
+```
+
+Re-running all six graphs requires the original fixture runners and
+their local build images. The archived parser checks exercise generated
+summaries, while the table records the earlier complete graph rerun.
+
 ## Experimental LinuxAudio between two Neo controls
 
 On November 11, three captures played the same known waveform through
