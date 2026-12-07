@@ -31,6 +31,33 @@ with coverage and unknowns, and keep listening observations separate.
 The final FE24 measurements refer to the reviewed signal and scorer.
 [Capture procedure and replay](CAPTURE-FORMAT.md)
 
+## Moving the probe feeder out of the matcher process
+
+A November 26 experiment checked whether the Python waveform matcher
+could be delaying probe delivery. A clean FE60 run at 256 frames
+checked the wiring and probe. Three FE28 runs then used the same
+temporary sender with 512-frame callbacks, low-delay Opus and a 400 µs
+send-phase margin. The middle run fed the same probe to the same
+player from a separate process with its own Python interpreter lock.
+Each arm scored 15 seconds with 117–119 of 119 timing windows matched.
+
+| Arm | Edge minus Deck median / p90 | Edge quiet gap | Edge-only / shared source / unresolved candidate windows |
+|---|---:|---:|---:|
+| FE60 reference | 47.25 / 47.88 ms | None flagged | 0 / 0 / 0 |
+| FE28, threaded feeder | 9.88 / 10.75 ms | 45 ms | 11 / 0 / 7 |
+| FE28, separate feeder process | 9.88 / 10.50 ms | 43 ms | 8 / 0 / 3 |
+| FE28, threaded feeder again | 9.62 / 9.62 ms | 47 ms | 12 / 0 / 2 |
+
+An Edge-only label required matching, intact Deck waveform at the
+corresponding source interval. The wired branch had zero gap flags
+across 119 checked windows in each arm. The Edge gap persisted with
+the separate feeder, which weakened the case for a shared probe stall
+caused by the matcher's Python work. The sender restarted in each FE28
+arm, and the candidate counts describe overlapping windows within each
+start. The result narrowed the investigation to Edge-specific paths,
+where routing, encoding, transport, playback and capture remained possible
+contributors. [Run provenance](index.json)
+
 ## Reproduce the early synthetic controls
 
 These archived scripts operate on generated audio in memory. Run from

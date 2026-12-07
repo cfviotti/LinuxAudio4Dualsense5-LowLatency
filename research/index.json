@@ -1319,6 +1319,38 @@
       ]
     },
     {
+      "id": "fe28-independent-probe-feeder-control",
+      "date": "2026-11-26",
+      "name": "FE28 Edge quiet gaps with threaded and separate-process probe feeders",
+      "evidence_kind": "physical paired analog with source-aligned waveform classification",
+      "archive": "DETECTOR-CONTROLS.md#moving-the-probe-feeder-out-of-the-matcher-process",
+      "scored_seconds_per_arm": 15,
+      "fe28_edge_quiet_gaps_ms": [45, 43, 47],
+      "wired_gap_flags_per_arm": [0, 0, 0, 0],
+      "provenance": [
+        {
+          "path": "notes/local-fe28-branch-feeder-bracket-20261126.md",
+          "last_revision": "d4327c0650a8c0579a68030a00f103b5f19be7e1",
+          "blob": "6fea89f13e60dc486ee305f240a2d5c416ca74d1"
+        },
+        {
+          "path": "notes/local-branch-gap-comparison-20261126.md",
+          "last_revision": "ab5b92e26f49e2bf45a4a131efc7fa13b4aa3b20",
+          "blob": "750d9b0d844a0f9ddd6cd1cf54c0eb4e64d543d7"
+        },
+        {
+          "path": "analysis/edge-probe-process-feeder/README.md",
+          "last_revision": "3b3915ca6e971d71c7e7afc9a53e20ba5b1b2f84",
+          "blob": "09a8d2ffc4d2cec2ec0cd3417d27eedc61cf898c"
+        },
+        {
+          "path": "analysis/edge-probe-process-feeder/feed.py",
+          "last_revision": "6784c32a2adfbe280ef69942a872e948971a4dc9",
+          "blob": "69da423cbd0a97fa4931c0d62ff30f8a871275c3"
+        }
+      ]
+    },
+    {
       "id": "fe30-quiet-jack-neo-positive-control",
       "date": "2026-11-12",
       "name": "FE30 silent jack with a working Neo positive control",
