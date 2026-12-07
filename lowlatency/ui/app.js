@@ -45,10 +45,14 @@ function label(recipe) {
   return recipe ? options.modes[recipe.mode] + " · FE " + recipe.fe : "No sender active";
 }
 
-function editable(field, recipe) {
-  return field.modes.includes(recipe.mode) && (!field.route || field.route === recipe.route)
+function settingApplies(field, recipe) {
+  return (!field.route || field.route === recipe.route)
     && (!field.requires || recipe[field.requires])
     && Object.entries(field.when || {}).every(([key, value]) => recipe[key] === value);
+}
+
+function editable(field, recipe) {
+  return field.modes.includes(recipe.mode) && settingApplies(field, recipe);
 }
 
 function fieldValue(id, field) {
@@ -178,7 +182,8 @@ function drawEvents(entries) {
   }));
 }
 
-function formatSetting(field, value) {
+function formatSetting(field, value, active) {
+  if (!active) return "Inactive";
   if (value === undefined) return "Unconfirmed";
   if (field.type === "boolean") return value ? "On" : "Off";
   return field.choices?.[value] ?? value;
@@ -189,7 +194,7 @@ function drawSettings(saved, playback) {
   const reported = playback.confirmed_settings;
   const status = el("readback-source");
   const note = playback.running_trial ? "Temporary sweep recipe. Saved values stay separate."
-    : requested ? "Requested values were sent to the active sender. Confirmed values come from fresh telemetry."
+    : requested ? "Requested shows the active sender’s recipe. Confirmed values come from fresh telemetry."
     : "Waiting for an active sender. Saved values are available below.";
   if (status.textContent !== note) status.textContent = note;
   const key = JSON.stringify([saved, requested, reported]);
@@ -201,13 +206,18 @@ function drawSettings(saved, playback) {
     title.scope = "row";
     title.textContent = field.label;
     row.append(title);
-    for (const value of [formatSetting(field, saved[id]), requested ? formatSetting(field, requested[id]) : "—",
-      requested ? formatSetting(field, reported[id]) : "—"]) {
+    const senderUsesSetting = requested && settingApplies(field, requested);
+    const columns = [
+      formatSetting(field, saved[id], settingApplies(field, saved)),
+      requested ? formatSetting(field, requested[id], senderUsesSetting) : "—",
+      requested ? formatSetting(field, reported[id], senderUsesSetting) : "—",
+    ];
+    for (const value of columns) {
       const cell = document.createElement("td");
       cell.textContent = value;
       row.append(cell);
     }
-    if (requested && reported[id] !== undefined && reported[id] !== requested[id]) row.classList.add("setting-diff");
+    if (senderUsesSetting && reported[id] !== undefined && reported[id] !== requested[id]) row.classList.add("setting-diff");
     return row;
   }));
 }
