@@ -75,6 +75,41 @@ The [historical aggregate JSON](examples/fe21-send-margin-sweep.json)
 preserves the arm order and selected measurements. It is not an export
 in the current sweep schema.
 
+## Silent pre-roll improved the opening waveform but added wait
+
+An earlier FE29 test re-primed playback without reopening the Bluetooth
+link. The change in paired delay was 3.76 ms lower than a matched no-op
+at 2–8 seconds and 3.38 ms lower at 8–16 seconds. An Edge-only mute and
+skip cluster followed about 32 seconds after the reset. The follow-up
+asked whether the reset could finish before the Program signal began.
+
+The startup comparison used a fresh sender for each arm, the Deck's
+built-in Bluetooth adapter and ordinary Classic page scan. The warm-up
+fed zeros to the normal startup path. It waited for a successful silent
+report before the re-prime, another successful report after completion,
+and verified probe links before releasing the original Program waveform.
+The analyzer used the wired onset ramp to select the same probe repeat
+on both jacks. The first matching 25 ms block is an offset within that
+opening waveform, not a measurement of time from launch to audible sound.
+
+| Profile | Startup | First matching block offset, Edge / Deck | Settled Edge minus Deck p90 | Continuity observation |
+|---|---|---:|---:|---|
+| Installed FE29 | Direct Program | 25 / 0 ms | 12.88 ms | No confirmed Edge-only cluster, one unresolved annotation |
+| Installed FE29 | Silent pre-roll | 0 / 0 ms | 11.88 ms | No confirmed Edge-only cluster, one unresolved annotation |
+| Temporary FE28 | Direct Program | 25 / 0 ms | 10.75 ms | None detected |
+| Temporary FE28 | Silent pre-roll | 0 / 0 ms | 11.00 ms | One unresolved mute annotation |
+
+Both FE29 arms had 58 seconds of contiguous waveform coverage. Each
+warm-up queued 44,032 zero frames, about 917 ms at 48 kHz. The FE29
+wired Program start also landed 921.875 ms later than in its direct
+arm on the recorder timeline. That comparison includes harness timing
+and does not predict how much wait a production implementation would
+add. The pre-roll recovered the first analyzed block in both trials.
+It did not improve FE28's settled p90 or meet its strict sub-11 ms
+continuity gate. One fresh start per condition does not establish a
+lasting latency change or justify enabling a silent pre-roll by default.
+[Historical aggregates](examples/fe28-fe29-silent-startup.json)
+
 ## Startup drift can resemble a game-induced delay
 
 The 512-frame private driver removed one source of stale samples when a

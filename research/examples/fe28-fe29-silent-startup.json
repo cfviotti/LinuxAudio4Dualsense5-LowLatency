@@ -1,0 +1,37 @@
+{
+  "kind": "historical_aggregate",
+  "scope": "Four fresh sender starts. Block offsets are within the first Program waveform, not launch-to-sound latency. This is not a waveform replay.",
+  "date": "2026-11-27",
+  "classic_page_scan": "ordinary",
+  "radio": "built_in",
+  "waveform_block_ms": 25,
+  "silent_pre_roll": {
+    "zero_frames_per_arm": 44032,
+    "feed_rate_hz": 48000,
+    "fe29_wired_program_onset_later_than_direct_ms": 921.875
+  },
+  "arms": [
+    {
+      "fe": 29, "mode": "direct_program", "settled_edge_minus_deck_p90_ms": 12.88,
+      "first_matching_block_offset_ms": {"edge": 25, "deck": 0},
+      "contiguous_waveform_seconds": 58,
+      "continuity_observation": "No confirmed Edge-only cluster, one unresolved annotation"
+    },
+    {
+      "fe": 29, "mode": "silent_pre_roll", "settled_edge_minus_deck_p90_ms": 11.88,
+      "first_matching_block_offset_ms": {"edge": 0, "deck": 0},
+      "contiguous_waveform_seconds": 58,
+      "continuity_observation": "No confirmed Edge-only cluster, one unresolved annotation"
+    },
+    {
+      "fe": 28, "mode": "direct_program", "settled_edge_minus_deck_p90_ms": 10.75,
+      "first_matching_block_offset_ms": {"edge": 25, "deck": 0},
+      "continuity_observation": "None detected"
+    },
+    {
+      "fe": 28, "mode": "silent_pre_roll", "settled_edge_minus_deck_p90_ms": 11.00,
+      "first_matching_block_offset_ms": {"edge": 0, "deck": 0},
+      "continuity_observation": "One unresolved mute annotation"
+    }
+  ]
+}

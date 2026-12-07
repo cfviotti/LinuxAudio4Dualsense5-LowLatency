@@ -1030,6 +1030,41 @@
       ]
     },
     {
+      "id": "fe28-fe29-silent-startup-waveform",
+      "date": "2026-11-27",
+      "name": "FE28 and FE29 silent pre-roll opening waveform and wait tradeoff",
+      "evidence_kind": "physical paired analog using fresh sender starts and offline onset matching",
+      "archive": "FAILED-CANDIDATES.md#silent-pre-roll-improved-the-opening-waveform-but-added-wait",
+      "example": "examples/fe28-fe29-silent-startup.json",
+      "provenance": [
+        {
+          "path": "notes/fe29-silent-startup-trial-20261127.md",
+          "last_revision": "59d37f0e1640b4658fdbd6c313d2b0e1111654f7",
+          "blob": "4cef1bde32fda30068fdd5d9c78467ddeada8afc"
+        },
+        {
+          "path": "notes/fe29-same-link-reprime-diagnostic-20261127.md",
+          "last_revision": "41835190cf42622082249da7098a6e4e8acc06d5",
+          "blob": "910d4cb6ac88ff4a4ee21045bb3c78d847aa5d45"
+        },
+        {
+          "path": "analysis/fe32-gameplay-profile/run_fe29_startup_silence.py",
+          "last_revision": "b4361706d5955e4597a07cbf9f61fd19dc67f0b2",
+          "blob": "6e31f01be55d70a115c727a62e98b46bea25d78c"
+        },
+        {
+          "path": "analysis/fe32-gameplay-profile/run_quality_trace.py",
+          "last_revision": "b4361706d5955e4597a07cbf9f61fd19dc67f0b2",
+          "blob": "8c1b60de48b782eb31a8b1aa3e2a31e0fcdbfa89"
+        },
+        {
+          "path": "analysis/fe32-gameplay-profile/measure_program_onset.py",
+          "last_revision": "d2e0e936776e8e93dcf3404dbfc333b4cc4ad049",
+          "blob": "68f30f02aeb46c00510a7c8c597b4675cbc885f6"
+        }
+      ]
+    },
+    {
       "id": "edge-update-container-leads",
       "date": "2026-11-10",
       "name": "Pinned Edge container and bounded public plaintext audit",
