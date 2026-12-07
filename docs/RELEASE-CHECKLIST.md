@@ -153,6 +153,10 @@ recovery and tuning behavior.
   Remove the execute bit from one lab sender in an extracted package and
   then in an existing staged version. Check that neither can be activated
   and that the current service continues using its previous package.
+- With LowLatency absent or stopped, occupy its loopback port from an
+  unrelated process. Verify Check and Install report the port and leave
+  the install files and services alone. Close that process, then verify
+  Check can proceed and Update accepts a running LowLatency service.
 - In an isolated account, compare the read-only dependency report with the
   verified package receipt. Check a missing playback library and a missing
   recorder library independently. Verify that the playback dependency

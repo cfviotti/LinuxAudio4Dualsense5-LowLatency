@@ -3,6 +3,7 @@
 import argparse
 import ast
 import ctypes
+import errno
 import fcntl
 from hashlib import sha256
 import json
@@ -11,6 +12,7 @@ from pathlib import Path
 import platform
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -19,7 +21,8 @@ import tempfile
 NAME = "dualsense-edge-lowlatency"
 UNIT = NAME + ".service"
 LAUNCHER = NAME + ".desktop"
-PANEL_URL = "http://127.0.0.1:43131/"
+PANEL_ADDRESS = ("127.0.0.1", 43131)
+PANEL_URL = f"http://{PANEL_ADDRESS[0]}:{PANEL_ADDRESS[1]}/"
 UPSTREAM_UNIT = "ds5-membrane-sink.service"
 ROOT = Path.home() / ".local/share" / NAME
 ACTIVATION = ROOT / "pending-activation.json"
@@ -188,6 +191,19 @@ def check_upstream_inactive():
                            "Switch between senders using the existing-install section in docs/INSTALL.md.")
 
 
+def check_panel_port():
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as port:
+        port.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            port.bind(PANEL_ADDRESS)
+        except OSError as error:
+            if error.errno == errno.EADDRINUSE:
+                raise RuntimeError(
+                    f"Another program uses the panel address {PANEL_URL}. Close it and retry."
+                ) from error
+            raise RuntimeError(f"Could not reserve the local panel address {PANEL_URL}. {error.strerror}.") from error
+
+
 def library_missing(names):
     missing = []
     for soname in names:
@@ -313,6 +329,9 @@ def preflight(directory, *, report=False):
     if not readable:
         raise RuntimeError("The SteamOS session could not report output details through pactl. Retry after audio is ready.")
     check_upstream_inactive()
+    unit = resolved_unit()
+    if unit is None or (unit["ActiveState"] in STOPPED and not unit["Job"]):
+        check_panel_port()
     if report:
         print("Package checksums, x86-64 senders, user service manager and audio dependencies are ready.")
         print(f"Host C library: {runtime or 'unavailable'}. Playback requirement: "
@@ -537,6 +556,8 @@ def activate(target):
     former_rollback = installed("previous")
     enabled, active = unit_state() if before is not None else ("disabled", False)
     check_upstream_inactive()
+    if not active:
+        check_panel_port()
     save_activation(target, previous, former_rollback, before, enabled, active)
     try:
         if target != previous or before != desired:

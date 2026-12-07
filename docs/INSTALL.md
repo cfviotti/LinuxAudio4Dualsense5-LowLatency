@@ -28,6 +28,9 @@ probe binary, libraries and SSH tools. The check reports missing recorder
 requirements separately. The installer repeats the playback checks before
 staging files or switching the service. If extracting the archive lost
 execute permissions, extract it again on the Deck before installing.
+When LowLatency is stopped or absent, the check also looks for another
+program using the panel's local port 43131. Close that program before
+retrying. A running LowLatency service already uses this port.
 
 ```sh
 python3 -B install.py install
