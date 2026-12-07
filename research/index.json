@@ -3943,6 +3943,89 @@
       ]
     },
     {
+      "id": "linuxaudio-queue-age-cutoff",
+      "date": "2026-11-09",
+      "name": "LinuxAudio queue age cutoff and independent fake-peer rerun",
+      "evidence_kind": "generated stereo through an instrumented worker and fake HID peer",
+      "archive": "QUEUE-AND-CONTINUITY.md#queue-age-and-a-stalled-write",
+      "cutoff_ms": 14,
+      "injected_hold_ms": 45,
+      "provenance": [
+        {
+          "path": "notes/linuxaudio-freshness-actual-worker-ab.md",
+          "last_revision": "16026bc6931236d8fa989f358f201f90b270dc6a",
+          "blob": "d1a3cb7c1aa69059be9b71368e748e2cbed7c54a"
+        },
+        {
+          "path": "notes/linuxaudio-freshness-ab-independent-review.md",
+          "last_revision": "75f373aaef4d892a5caac4f6c7a40f4c890852be",
+          "blob": "3e607eb84a179e305cac90ba33aa72364d91b729"
+        },
+        {
+          "path": "analysis/linuxaudio-freshness-ab/generate.py",
+          "last_revision": "16026bc6931236d8fa989f358f201f90b270dc6a",
+          "blob": "8973bc6d871a7caa0406715d01f2775d9816c746"
+        },
+        {
+          "path": "analysis/linuxaudio-freshness-ab/check.py",
+          "last_revision": "16026bc6931236d8fa989f358f201f90b270dc6a",
+          "blob": "c8847ee6767502c2d14a44560d833c184aadb96d"
+        }
+      ]
+    },
+    {
+      "id": "linuxaudio-tone-phase-omission-control",
+      "date": "2026-11-09",
+      "name": "Generated tone phase can miss omitted source blocks",
+      "evidence_kind": "generated mathematical control without Opus or an actual queue",
+      "archive": "QUEUE-AND-CONTINUITY.md#why-two-tones-missed-some-constructed-gaps",
+      "provenance": [
+        {
+          "path": "notes/linuxaudio-freshness-ab-independent-review.md",
+          "last_revision": "75f373aaef4d892a5caac4f6c7a40f4c890852be",
+          "blob": "3e607eb84a179e305cac90ba33aa72364d91b729"
+        },
+        {
+          "path": "analysis/linuxaudio-freshness-independent-review/phase_alias.py",
+          "last_revision": "75f373aaef4d892a5caac4f6c7a40f4c890852be",
+          "blob": "585285d9be346f61f615548214def45e49e24b89",
+          "exact_copy": "archive/analysis/linuxaudio-freshness-independent-review/phase_alias.py"
+        }
+      ]
+    },
+    {
+      "id": "linuxaudio-post-drop-splice",
+      "date": "2026-11-09",
+      "name": "LinuxAudio stereo splice after a dropped block",
+      "evidence_kind": "generated worker trial and standalone PCM boundary control",
+      "archive": "QUEUE-AND-CONTINUITY.md#smoothing-the-first-sample-after-a-drop",
+      "blend_samples": 96,
+      "provenance": [
+        {
+          "path": "notes/linuxaudio-postdrop-splice-candidate.md",
+          "last_revision": "02313187dcf71831ae68aba3217f96ade991aeaf",
+          "blob": "9d2e8d1fd7a1661a01cd4a2552c5796f0d0466d5"
+        },
+        {
+          "path": "analysis/linuxaudio-splice-candidate/generate.py",
+          "last_revision": "02313187dcf71831ae68aba3217f96ade991aeaf",
+          "blob": "2ee4b42c6e73b91139daca6b48e486eb8acce4ea"
+        },
+        {
+          "path": "analysis/linuxaudio-splice-candidate/splice.h",
+          "last_revision": "02313187dcf71831ae68aba3217f96ade991aeaf",
+          "blob": "1b235a16f19e814c407b1c9aa297e1e086ab5f92",
+          "exact_copy": "archive/analysis/linuxaudio-splice-candidate/splice.h"
+        },
+        {
+          "path": "analysis/linuxaudio-splice-candidate/test_splice.c",
+          "last_revision": "02313187dcf71831ae68aba3217f96ade991aeaf",
+          "blob": "41dbcca096d06cb94275c4ffeb4f60c51a7bfc55",
+          "exact_copy": "archive/analysis/linuxaudio-splice-candidate/test_splice.c"
+        }
+      ]
+    },
+    {
       "id": "linuxaudio-neo-early-battery-electrical-comparison",
       "date": "2026-11-10",
       "name": "Early LinuxAudio and Neo battery-powered two-jack comparison",
