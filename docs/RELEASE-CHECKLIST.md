@@ -228,6 +228,12 @@ recovery and tuning behavior.
 - Compare Playback's reported headset jack, available Edge output and SteamOS
   default with the physical jack and audio menu. Cover unplugged headphones,
   the optional speaker profile and selection of a different SteamOS output.
+- In the isolated graph, select a same-named output that belongs to a
+  different sender. Confirm Bluetooth Harness setup stops before it opens
+  the recorder. Replace the owned sink during a run and confirm it ends
+  with its earlier windows preserved. Confirm native USB capture still works
+  with the Bluetooth sender stopped, and a sweep uses the owned Bluetooth
+  sink regardless of the SteamOS default output.
 - Review the historical catalog in Tuning. Check that copying a compact
   recipe changes only the draft, that unsupported historical engines stay
   read-only, and that the sealed FE24 recipe remains available directly.

@@ -210,6 +210,13 @@ class Playback:
     def controller_id(self, address):
         return blake2s(address.encode("ascii"), key=self.controller_key, digest_size=12).hexdigest()
 
+    def headphone_instance(self):
+        with self.lock:
+            running = self.info["running"]
+            if self.info["output_ready"] and running and running["route"] == "jack":
+                return self.info.get("sender_instance")
+        return None
+
     def onboard_headphones(self):
         with self.lock:
             active = self.info["running"]

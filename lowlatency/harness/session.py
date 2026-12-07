@@ -3,6 +3,7 @@
 from collections import deque
 from contextlib import ExitStack, contextmanager
 import fcntl
+from functools import partial
 from hashlib import sha256
 import json
 import os
@@ -18,7 +19,7 @@ import time
 
 from clock_alignment import deck_bounds
 from clock_echo import capture as clock_capture
-from graph import targets
+from graph import targets, verify_sender_output
 from provenance import running_binary
 from resample_stream import StereoResampler
 from score import continuity_screen
@@ -567,7 +568,9 @@ class Harness:
         try:
             if self.cancel.is_set():
                 raise InterruptedError("Capture cancelled before setup.")
-            wired, output = targets(OUTPUT, bluetooth_only=expected_profile is not None)
+            instance = self.playback.headphone_instance()
+            wired, output = targets(OUTPUT, sender_instance=instance, bluetooth_only=expected_profile is not None)
+            check_output = partial(verify_sender_output, name=output, instance=instance) if output == OUTPUT else None
             with self.lock:
                 self.route = "Bluetooth" if output == OUTPUT else "Native USB"
             if self.route == "Bluetooth" and page_timing is not None and not self.cancel.is_set():
@@ -577,7 +580,7 @@ class Harness:
             scratch = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "dualsense-edge-lowlatency"
             scratch.mkdir(mode=0o700, exist_ok=True)
             with TemporaryDirectory(prefix="harness-", dir=scratch) as work:
-                self._collect(settings, endpoint, wired, output, Path(work), scan_readback, expected_profile)
+                self._collect(settings, endpoint, wired, output, Path(work), scan_readback, expected_profile, check_output)
             state, message = "idle", "Measurement complete. The chart retains the results."
         except InterruptedError as error:
             if self.cancel.is_set():
@@ -606,7 +609,7 @@ class Harness:
                     os.close(self.capture_fd)
                     self.capture_fd = None
 
-    def _collect(self, settings, endpoint, wired, output, work, scan_readback, expected_profile):
+    def _collect(self, settings, endpoint, wired, output, work, scan_readback, expected_profile, check_output):
         ssh, friendly_name = endpoint
         seconds = settings["duration_s"] + 12
         echoes, pending, spans = deque(maxlen=20), deque(maxlen=100), deque()
@@ -644,7 +647,7 @@ class Harness:
                     self.recorder_source_hash = capture.source_sha256
                 source = stack.enter_context(ProbeSource(
                     pcm, output=work, cancel=self.cancel, wired_sink=wired, edge_sink=output,
-                    repeat=mode != "prbs"))
+                    repeat=mode != "prbs", graph_check=check_output))
                 build = running_binary(source.proc, "continuous-probe", self.playback.manifest,
                                        self.playback.manifest_sha256)
                 with self.lock:

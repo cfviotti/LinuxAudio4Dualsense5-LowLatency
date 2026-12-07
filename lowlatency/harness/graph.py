@@ -5,6 +5,8 @@ import re
 import subprocess
 import time
 
+from device import SENDER_INSTANCE
+
 
 DECK_JACK = re.compile(r"alsa_output\.[A-Za-z0-9_.-]+\.HiFi__Headphones__sink\Z")
 USB_EDGE = "alsa_output.usb-Sony_Interactive_Entertainment_DualSense_Edge_Wireless_Controller-"
@@ -58,7 +60,13 @@ def stop(proc):
         proc.wait(timeout=1)
 
 
-def targets(bluetooth_sink, *, bluetooth_only=False):
+def verify_sender_output(rows, name, instance):
+    target = node(rows, name)
+    if instance is None or target is None or target["info"]["props"].get(SENDER_INSTANCE) != instance:
+        raise RuntimeError("The LowLatency Bluetooth output changed during probe setup or playback.")
+
+
+def targets(bluetooth_sink, *, sender_instance=None, bluetooth_only=False):
     sinks = json.loads(command("pactl", "-f", "json", "list", "sinks"))
     candidates = [sink["name"] for sink in sinks if DECK_JACK.fullmatch(sink.get("name", ""))
                   and any(port.get("name") == sink.get("active_port") and port.get("availability") == "available"
@@ -68,6 +76,11 @@ def targets(bluetooth_sink, *, bluetooth_only=False):
     output = bluetooth_sink if bluetooth_only else command("pactl", "get-default-sink")
     if output != bluetooth_sink and not output.startswith(USB_EDGE):
         raise ValueError("Select the Edge headphone output in SteamOS before starting the probe.")
-    if output not in {sink["name"] for sink in sinks}:
+    matches = [sink for sink in sinks if sink["name"] == output]
+    if len(matches) != 1:
         raise ValueError("The selected Edge output disappeared.")
+    if output == bluetooth_sink:
+        properties = matches[0].get("properties")
+        if sender_instance is None or not isinstance(properties, dict) or properties.get(SENDER_INSTANCE) != sender_instance:
+            raise ValueError("Wait for Playback to confirm the LowLatency Bluetooth headphone output, then start the probe again.")
     return candidates[0], output

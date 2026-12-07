@@ -47,7 +47,11 @@ The endpoint must match one active Windows recording device by exact
 name. The recorder verifies its Windows device ID before opening a
 bounded stereo stream. The user chooses the USB or Bluetooth Edge
 headphone output in SteamOS before starting. The player links its two
-source channels directly to the two exact sinks.
+source channels directly to those sinks. For Bluetooth, wait until
+Playback shows the LowLatency headphone output. The Harness checks that
+the output belongs to the current sender before opening the recorder. If
+the sender or its probe links change during measurement, the Harness
+ends that run and keeps the windows it already captured.
 
 ## Read the chart
 
