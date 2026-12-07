@@ -104,8 +104,14 @@ recovery and tuning behavior.
   Only the former should pass the absence check.
 - Queue a job for the disabled upstream sender while staging and again
   immediately before LowLatency starts. Confirm that setup detects each
-  job and restores its prior state if activation already began. Change the
-  LowLatency unit during staging and verify that setup preserves the edit.
+  job. If the previous LowLatency service was active or enabled, check
+  that recovery restores the files and waits for the conflicting job or
+  upstream enablement to clear before restoring playback or boot start.
+  Confirm `status` reports pending recovery and returns a nonzero code.
+  Clear the conflict in the verification account and retry `recover`.
+  Repeat for a first install and confirm the partial service is removed.
+  Change the LowLatency unit during staging and verify that setup preserves
+  the edit.
 - Start LowLatency while the old research sender holds the controller lock.
   Stop the research sender normally and confirm LowLatency connects without
   a service restart. In a disposable runtime directory, retain its cleanup

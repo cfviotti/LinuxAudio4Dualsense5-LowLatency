@@ -89,6 +89,12 @@ If the installer process was interrupted and `status` shows a pending
 activation, run `python3 -B install.py recover` from the extracted package
 before retrying. Recovery returns to the install state before the attempt and
 keeps saved recipes. On a first install, it removes the partial activation.
+While recovery is pending, `status` exits unsuccessfully even when
+systemd reports a running service. If the upstream Bluetooth service
+becomes active or enabled during an update, recovery can restore the
+LowLatency files and wait to re-enable or start the old service. The
+installer reports the conflict. Resolve it using the existing-install
+section below, then retry `recover`.
 If uninstall was interrupted, run uninstall again from the extracted package
 to finish removing the remaining verified files.
 Confirm playback after connecting an Edge and headset. [Build details](BUILD.md)
@@ -178,7 +184,8 @@ unit is running, enabled for automatic start, or has a job waiting in
 systemd. The installer keeps the upstream files and settings in your home
 directory. If systemd cannot confirm that the upstream unit is absent or
 stopped and disabled, setup stops. If LowLatency activation had already
-begun, setup restores its prior service state. Inspect the upstream unit's `LoadState`,
+begun, setup attempts to restore its prior service state after verifying
+the upstream service is inactive. Inspect the upstream unit's `LoadState`,
 `ActiveState`, `UnitFileState` and `Job` using `systemctl --user show ds5-membrane-sink.service`.
 [Systemd unit states and jobs](https://www.freedesktop.org/software/systemd/man/latest/org.freedesktop.systemd1.html)
 

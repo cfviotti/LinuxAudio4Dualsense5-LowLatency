@@ -400,7 +400,7 @@ def restore_activation(before, current, rollback, enabled, active):
                 verify_launch(UNIT_PATH.read_bytes())
                 systemctl("stop", UNIT)
             if state["UnitFileState"] != "disabled":
-                systemctl("disable", UNIT)
+                systemctl("disable", *(["--runtime"] if state["UnitFileState"] == "enabled-runtime" else []), UNIT)
     elif state is not None and (state["ActiveState"] not in STOPPED or state["Job"]):
         raise RuntimeError("The LowLatency service is running or has a scheduled job without its installed unit file.")
     set_link("current", current)
@@ -412,11 +412,21 @@ def restore_activation(before, current, rollback, enabled, active):
         raise RuntimeError("Systemd still resolves the service after first-install recovery.")
     if before is not None and (enabled != "disabled" or active):
         verify_launch(before)
+        # Rollback can follow an upstream activation race. Leave the
+        # journal pending instead of restoring a second sender at login.
+        check_upstream_inactive()
+    enable_scope = ("--runtime",) if enabled == "enabled-runtime" else ()
     if enabled != "disabled":
-        systemctl("enable", *(["--runtime"] if enabled == "enabled-runtime" else []), UNIT)
+        systemctl("enable", *enable_scope, UNIT)
     if active:
         resolved_unit(required=True)
         verify_launch(before)
+        try:
+            check_upstream_inactive()
+        except RuntimeError:
+            if enabled != "disabled":
+                systemctl("disable", *enable_scope, UNIT)
+            raise
         systemctl("start", UNIT)
     if before is not None and unit_state() != (enabled, active):
         raise RuntimeError("The prior service state did not return.")
@@ -515,11 +525,17 @@ def activate(target):
         if state["UnitFileState"] != "enabled" or state["ActiveState"] != "active":
             raise RuntimeError("Systemd did not confirm the LowLatency service is enabled and running.")
         verify_launch(desired)
-    except (OSError, RuntimeError, subprocess.SubprocessError, KeyboardInterrupt):
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, KeyboardInterrupt) as activation_error:
         try:
             recover_activation()
-        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
-            raise RuntimeError("Activation failed and restoration could not be confirmed. Run install.py recover to retry.") from error
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as recovery_error:
+            failure = str(activation_error) or "interrupted"
+            reason = str(recovery_error)
+            detail = f"Activation failed ({failure}). " if failure != reason else "Activation failed. "
+            raise RuntimeError(
+                f"{detail}Recovery is pending. {reason} Run python3 -B install.py recover to retry."
+            ) from recovery_error
+        print("Restored the LowLatency state from before activation.", file=sys.stderr)
         raise
     ACTIVATION.unlink()
 
@@ -641,9 +657,11 @@ def main():
     parser.add_argument("action", choices=["check", "install", "update", "rollback", "recover", "status", "uninstall"])
     args = parser.parse_args()
     if args.action == "status":
-        if os.path.lexists(ACTIVATION):
-            print("An activation is pending. If the installer stopped, run install.py recover.", flush=True)
-        return systemctl("status", UNIT, check=False).returncode
+        pending = os.path.lexists(ACTIVATION)
+        if pending:
+            print("Activation recovery is pending. If the installer stopped, run python3 -B install.py recover.", flush=True)
+        status = systemctl("status", UNIT, check=False).returncode
+        return (status or 1) if pending else status
     if os.geteuid() == 0:
         raise SystemExit("Run as your regular SteamOS user.")
     if sys.version_info < (3, 10):
@@ -689,5 +707,8 @@ def main():
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
+    except KeyboardInterrupt:
+        print("LowLatency setup interrupted.", file=sys.stderr)
+        raise SystemExit(130) from None
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         raise SystemExit(f"LowLatency setup could not finish: {error}") from None
