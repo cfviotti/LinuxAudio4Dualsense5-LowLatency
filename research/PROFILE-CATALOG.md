@@ -26,11 +26,11 @@ one-off executables outside this menu. [Timed recipes and source hashes](archive
 
 | Historical picker choices | Executable hash prefix | Source and release mapping |
 |---|---|---|
-| Original | `7deb9c25` preferred, `03ddcbaa` fallback | Editable legacy sender with a conditional same-sink re-prime executable. The exact source-to-binary pair remains open. The release compact lab provides current tuning. |
+| Original | `7deb9c25` preferred, `03ddcbaa` fallback | Historical editable sender with a conditional same-sink re-prime executable. [Trace both branches](#trace-the-original-picker-senders) |
 | FE38 gameplay | `e281a67d` | Historical phase-paced 0x36 sender and read-only research profile. [Trace the phase/re-prime build](#trace-the-fe38-gameplay-build) |
 | FE35 low latency | `9bb06e41` | Historical 0x35 sender with a 60 ms startup quiet interval. The catalog keeps it as a read-only profile. [Reconstruct the sender source](#reconstruct-the-fe35-sender-source) |
 | LinuxAudio stock baseline (Edge) | `65660791` | Legacy picker adapter. The later source-documented [upstream control](ALTERNATE-PATHS.md#upstream-with-a-single-control-byte-change) was a separate binary. |
-| FE33 compact | `45946318` | Historical upper-range 0x34 sender. The compact lab can draft the recorded FE and other compatible values. |
+| FE33 compact | `45946318` | Historical upper-range 0x34 sender. [Recover its source and read the paired measurements](#reconstruct-the-fe33-compact-source) |
 | FE31 and FE29 compact | `021d0f35` | Two recipes for the same historical 0x34 sender. Use the saved FE to distinguish them. |
 | Experimental FE0 through FE28, plus FE26 opt-in hold | `0cf398ef` | Exact [common generated C](archive/senders/compact-fe0-28.c). The FE26 hold was a separate policy. A draft leaves radio controls to the current system. |
 | FE24 label candidate | `e8787cf1` | Historical label-only change on the common experimental lineage. Its exact generated file remains open. |
@@ -71,6 +71,58 @@ single offline exit and compiling `candidate.c` with the archived flags
 in the recorded compiler image. Confirming that physical build still
 requires the original edited `candidate.c` and its build receipt, or a
 rebuild matching the picker ELF hash. [Original fixture runner](archive/analysis/linuxaudio-phase-reprime-offline/run.sh) · [Git provenance](index.json)
+
+## Trace the Original picker senders
+
+Both retained Original senders match the executable hashes in the
+catalog and record GCC 16.2.1. The preferred executable is
+`7deb9c25…` with compilation unit `candidate.c`. The fallback is
+`03ddcbaa…` with compilation unit `fe30-live.c`. The fallback
+records the same source filename as an earlier, different executable.
+The filename alone cannot tie the fallback to the archived source bytes.
+
+The [same-sink re-prime generator](archive/analysis/linuxaudio-reprime-offline/prepare.py)
+uses the [pinned FE30 input](archive/senders/fe30-live.c). Its
+[original runner](archive/analysis/linuxaudio-reprime-offline/run.sh)
+compiles a simulated sender and checks that the pause drops stale PCM
+without changing the sink, handle or sequence counters. The historical
+fixture recorded two successful resumes after deliberate pauses of about
+62 ms. It measures host behavior under generated input.
+
+The physical build recipe uses the same compilation flags with
+`candidate.c` as the compilation unit and its fixture-only early exit
+removed. The exact edited production file and a matching build receipt
+remain open for the preferred branch. The fallback also needs a source
+receipt or a matching rebuild. [Full executable hashes and source pins](index.json)
+
+## Reconstruct the FE33 compact source
+
+The FE33 catalog sender matches the original upper-range trial ELF,
+SHA-256 `459463189d3eb10a29c83e0d0060b757e49b1de74ebe387a5d3873809f885868`.
+The original [runner](archive/analysis/linuxaudio-neo34-offline/run.sh)
+builds that guarded trial from the pinned FE30 input. Its closed fixture
+checked 9,252 simulated writes across FE28–36, two codec settings and two
+report lengths. It verified CRCs, counter wraps and the bytes common to
+both formats.
+
+The code below produces the generated trial source in a fresh directory.
+The original runner uses a pinned local compiler image, which is outside
+this archive. Comparing a fresh build against the retained ELF remains
+open.
+
+```sh
+mkdir -p dist/research
+fe33_source=$(mktemp -d "$PWD/dist/research/fe33-source.XXXXXX")
+python3 -I -B research/archive/analysis/linuxaudio-neo34-offline/prepare.py \
+  research/archive/senders/fe30-live.c "$fe33_source/trial.c" --isolated-trial
+```
+
+The FE33 270-byte `0x34` sender used observed 512-frame callbacks and
+a 400 µs pacing margin. One 30-second run measured 16.38 ms median and
+17.62 ms p90 over wired, with 239 matched windows and zero detected cuts.
+A fresh start retained all 239 matches at 18.50 ms p90 and had a 55 ms
+Edge gap. Both runs belong in the record of the attempted sub-20 ms
+qualification. [Git provenance and measurements](index.json)
 
 ## Reconstruct the FE35 sender source
 

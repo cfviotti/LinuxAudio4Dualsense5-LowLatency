@@ -67,9 +67,25 @@ path for the transformed file. The expected input SHA-256 is
 `f2bb54ca264c5ccc2be9d52752c5537e11d67532fbf5f211ef34661dc025fdc0`.
 The historical target had SHA-256
 `3a0ed826670c63de832593d47d1929bc3b114616ce5e2476e30bb422f0ebaed2`.
-The pinned input belongs to a separately retained experimental vDS
-checkout and is not required to build this release. The generator by itself
-cannot reproduce the whole daemon or the guest environment.
+The archive includes the [exact uninstrumented input](analysis/vds-daemon-snapshot/src/platform/linux/vdsd.cc)
+and its [MIT license](analysis/vds-daemon-snapshot/LICENSE). It comes
+from the local combined vDS candidate based on
+[hurryman2212/vds at `ec531599`](https://github.com/hurryman2212/vds/tree/ec531599dfdd02e14ce68efd8c0d2dcb439894a5).
+Use a fresh destination for the generated source.
+
+```sh
+mkdir -p dist/research
+vds_source=$(mktemp -d "$PWD/dist/research/vds-queue-timing.XXXXXX")
+python3 -I -B research/archive/analysis/vds-combined-queue-age/prepare.py \
+  research/archive/analysis/vds-daemon-snapshot/src/platform/linux/vdsd.cc \
+  "$vds_source/vdsd.cc"
+sha256sum "$vds_source/vdsd.cc"
+```
+
+The source transformation needs only these two files and Python.
+Compiling the historical daemon or repeating its guest fixture still
+requires the remaining files from the local combined vDS candidate,
+the original toolchain and the guest fixture.
 [Instrumentation methods and limits](../VDS-LIFECYCLE.md#full-daemon-queue-timing)
 
 ## Neo route restore decision

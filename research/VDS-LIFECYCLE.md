@@ -75,5 +75,6 @@ still untested.
 The measurement starts after PCM extraction and Opus encoding and ends at
 local acceptance. It excludes the radio, Edge playback and ADC. It is a
 tool for locating a sender backlog during a simultaneous recording.
-The [original generator](archive/README.md#vds-combined-queue-timing) pins
-the experimental source separately from the upstream daemon.
+The archive pairs the original generator with the exact combined vDS
+source so readers can reproduce the source transformation.
+[Inputs and expected output hash](archive/README.md#vds-combined-queue-timing)
