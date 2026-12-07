@@ -153,6 +153,12 @@ recovery and tuning behavior.
 - Check live readback in multiple browser windows, reconnects, mode changes,
   invalid imports, and an unsuccessful apply. Check keyboard, touch and
   controller navigation at Deck and desktop widths.
+- Open Playback before any sound reaches the Edge. Check that SteamOS can
+  show the output while **Startup reset** still waits. In the isolated
+  sender harness, supply a different callback size, then a matching
+  report at 512 frames. Confirm the panel describes each wait and reports
+  completion only after the current sender acknowledges the reset.
+  Check that a report from a different stream gives no confirmed values.
 - After confirming a working profile in the isolated sender harness,
   apply a profile whose sender fails before readback. Exercise failures
   before and after the first state refresh. Confirm restoration links

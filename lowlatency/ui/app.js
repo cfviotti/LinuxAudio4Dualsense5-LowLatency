@@ -21,6 +21,14 @@ let readbackKey;
 const profileSaves = new Map();
 const groups = new Map();
 const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: "medium" });
+const startupResetLabels = {
+  waiting_for_telemetry: "Waiting for sender data",
+  waiting_for_audio: "Waiting for playback",
+  callback_mismatch: "Waiting for 512-frame callbacks",
+  waiting_for_profile: "Waiting for the sender to report the requested settings",
+  waiting_for_acknowledgment: "Waiting for the sender to resume",
+  confirmed: "Confirmed by sender",
+};
 
 function list(element, entries) {
   const fields = Object.entries(entries);
@@ -390,6 +398,8 @@ function draw() {
   el("verified").textContent = audioActive
     ? "FE " + packet.fe + " · " + packet.block_observed + " frames"
     : stateAvailable ? "Waiting for playback data" : "Unavailable";
+  const startupReset = startupResetLabels[playback.startup_prime_status];
+  el("startup-reset").textContent = stateAvailable && !playback.running ? "Sender stopped" : startupReset ?? "Unavailable";
   const build = playback.sender_build;
   const digest = build?.executable_sha256;
   const buildStatus = el("sender-build");

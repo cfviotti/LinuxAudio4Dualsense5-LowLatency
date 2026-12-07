@@ -134,7 +134,7 @@ class Playback:
         self.stop = threading.Event()
         self.lock = threading.Lock()
         self.info = {"status": "Starting", "running": None, "output_ready": False, "startup_primed": False,
-                     "running_trial": False}
+                     "startup_prime_status": None, "running_trial": False}
         self.events = deque(maxlen=50)
         self.controller_key = secrets.token_bytes(16)
         self.discovery = ControllerDiscovery()
@@ -144,11 +144,12 @@ class Playback:
         self.inflight_reprime = None
 
     def report(self, status, running=None, *, ready=False, primed=False, sender_generation=None,
-               trial=False, sender_instance=None, sender_stream=None, sender_build=None):
+               trial=False, sender_instance=None, sender_stream=None, sender_build=None, prime_status=None):
         with self.lock:
             if status != self.info["status"]:
                 self.events.append({"timestamp_ms": time.time_ns() // 1_000_000, "status": status})
             self.info = {"status": status, "running": running, "output_ready": ready, "startup_primed": primed,
+                         "startup_prime_status": prime_status,
                          "sender_generation": sender_generation, "running_trial": trial,
                          "sender_instance": sender_instance, "sender_stream": sender_stream,
                          "sender_build": sender_build}
@@ -162,7 +163,7 @@ class Playback:
             busy = self.pending_reprime is not None or self.inflight_reprime is not None
         result["controller"] = result_controller
         instance = result.pop("sender_instance", None)
-        result.pop("sender_stream", None)
+        stream = result.pop("sender_stream", None)
         running = result["running"]
         microphone = microphone_status(instance) if running and running["mic"] and instance else None
         packet = packet_snapshot(self.stats) if result["running"] else {}
@@ -170,6 +171,8 @@ class Playback:
             if self.info.get("sender_instance") != instance:
                 packet = {}
                 microphone = None
+            elif self.info.get("sender_stream") != stream or (stream is not None and packet.get("stream") != stream):
+                packet = {}
         stamp = packet.get("sample_ms")
         now = time.monotonic_ns() // 1_000_000
         age = now - stamp if type(stamp) is int else None
@@ -512,7 +515,7 @@ class Playback:
                     self.report(status[output], active["settings"], ready=output is True, primed=prime.done,
                                 sender_generation=active["sender_generation"], trial=active["trial"],
                                 sender_instance=instance, sender_stream=prime.expected[0] if prime.expected else None,
-                                sender_build=build)
+                                sender_build=build, prime_status=prime.status)
                 elif controller_unknown:
                     self.report("Could not verify the Bluetooth controller connection. Retrying.")
                 elif now >= retry_at:
@@ -537,7 +540,8 @@ class Playback:
                         continue
                     active = state
                     self.report("Starting audio output", recipe, sender_generation=active["sender_generation"],
-                                trial=active["trial"], sender_instance=instance, sender_build=build)
+                                trial=active["trial"], sender_instance=instance, sender_build=build,
+                                prime_status=prime.status)
                     startup_deadline = time.monotonic() + 12
                     next_check = 0
         finally:

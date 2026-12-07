@@ -51,6 +51,12 @@ If Bluetooth discovery briefly becomes unavailable, Playback shows
 **Incomplete · checking again**. An open headset stream can keep playing
 while SteamOS confirms the connection.
 
+**Startup reset** shows whether the sender has finished its automatic
+re-prime. The output can be visible in SteamOS before the sender has
+received playback, seen the expected 512-frame callbacks and confirmed
+that it resumed. This is sender feedback. Use Harness to measure the
+audio at the jack.
+
 If the Edge is connected and Playback says **Waiting for jack report**,
 wake the controller and check that the headphone plug is fully seated.
 If the output is available and SteamOS uses another default, select
