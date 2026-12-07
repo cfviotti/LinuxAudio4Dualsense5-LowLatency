@@ -232,6 +232,17 @@
           </form>
           <p id="sweep-status" role="status"></p>
           <p id="sweep-recorder-busy" role="status" hidden>A standalone capture owns the recorder.</p>
+          <div class="tuning-capture">
+            <h2>Current sweep capture</h2>
+            <p id="sweep-capture-status" role="status">Checking for a sweep capture…</p>
+            <div id="sweep-capture-readout" hidden>
+              <p id="sweep-capture-reading"></p>
+              <canvas id="sweep-latency-plot" class="compact-plot" role="img" aria-label="Deck jack, Edge jack and paired latency in milliseconds over the last 60 seconds of this comparison"></canvas>
+              <ul class="legend" aria-label="Sweep jack latency series">
+                <li class="deck-line">Deck jack</li><li class="edge-line">Edge jack</li><li class="delta-line">Edge minus Deck</li>
+              </ul>
+            </div>
+          </div>
         </article>
         <article class="card">
           <h2>Sweep results</h2>

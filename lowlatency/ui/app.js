@@ -424,8 +424,9 @@ function renderPlot() {
   const values = rows.flatMap((row) => traceSeries.map(([key]) => row[key]).filter(Number.isFinite));
   const min = 10 * Math.floor(Math.min(0, ...values) / 10);
   const max = 10 * Math.ceil(Math.max(10, ...values) / 10);
-  drawChart(el("latency-plot"), rows, traceSeries, { from, until, min, max });
-  drawChart(el("tuning-latency-plot"), rows, traceSeries, { from, until, min, max });
+  for (const id of ["latency-plot", "tuning-latency-plot", "sweep-latency-plot"]) {
+    drawChart(el(id), rows, traceSeries, { from, until, min, max });
+  }
 }
 
 function renderPacketPlot() {
@@ -536,6 +537,20 @@ function continuityLabel(screen) {
     + (screen.unresolved_windows ? " · " + screen.unresolved_windows + " unresolved windows" : "");
 }
 
+function drawSweepCapture(state, reading) {
+  const active = state?.sweep_owned && isActive(state.state);
+  const status = el("sweep-capture-status");
+  let message = "Could not read the sweep capture status.";
+  if (state) {
+    if (!state.sweep_owned) message = "No sweep capture is running.";
+    else if (active || state.state === "error") message = state.message;
+    else message = "Waiting for the next sweep capture.";
+  }
+  if (status.textContent !== message) status.textContent = message;
+  el("sweep-capture-readout").hidden = !active || !state.samples.length;
+  el("sweep-capture-reading").textContent = reading ?? "";
+}
+
 function drawCapture(state) {
   captureSnapshot = state;
   const running = isActive(state.state);
@@ -603,6 +618,7 @@ function drawCapture(state) {
     : state.sweep_owned ? "Sweep owns the recorder · " + reading : reading;
   el("tuning-latency-plot").hidden = !latest;
   el("tuning-latency-legend").hidden = !latest;
+  drawSweepCapture(state, reading);
   renderPlot();
 }
 
@@ -662,9 +678,12 @@ function setupCapture() {
   window.addEventListener("hashchange", renderPlot);
   async function pollCapture() {
     try {
-      if (!document.hidden && (!el("harness").hidden || !el("tuning").hidden)) drawCapture(await request("/api/harness"));
+      if (!document.hidden && ["harness", "tuning", "sweeps"].some((id) => !el(id).hidden)) {
+        drawCapture(await request("/api/harness"));
+      }
     } catch {
       el("capture-status").textContent = "Could not read the measurement status";
+      drawSweepCapture();
     } finally {
       setTimeout(pollCapture, 900);
     }

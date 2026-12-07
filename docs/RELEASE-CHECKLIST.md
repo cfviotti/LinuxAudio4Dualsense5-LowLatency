@@ -70,7 +70,8 @@ settings interface. The milestones below are part of the same release project.
   each from an owned service and leaves the other unit alone. Check the
   resolved path after reload and the enabled and active states after
   activation. Include recovery after writing the unit but before its first
-  reload, and a conflicting unit that appears during an interrupted update.
+  reload, recovery when the manager cannot find the installed directory,
+  and a conflicting unit that appears during an interrupted update.
 - On a verification system, terminate the installer during first install and
   update after the links change and before startup completes. Confirm `status`
   reports the pending activation. Run `recover`, verify the old package links,
@@ -133,6 +134,10 @@ settings interface. The milestones below are part of the same release project.
   panel and receipt. Repeat through the local API and verify that the panel
   follows that run live. Check that preview leaves the current sender alone
   and that malformed rows or an incompatible setting never start a sweep.
+- Stay on Sweeps during an API-started run. Check that its live chart shows
+  the same three jack series and most recent paired reading as Harness
+  for the current arm. Check the starting state, the gap between arms, a
+  recorder error, and a standalone or manual capture following the sweep.
 - In a sweep with more than 50 arms, verify numeric ranges, earlier arm
   pages, and returning to Follow latest while an earlier request is
   pending. Check restored pages after the service restarts and that a new

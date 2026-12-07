@@ -284,9 +284,10 @@ def restore_activation(before, current, rollback, enabled, active):
         if state is None:
             # The installer may have stopped before the first daemon reload.
             systemctl("daemon-reload")
-            resolved_unit(required=True)
-        systemctl("stop", UNIT)
-        systemctl("disable", UNIT)
+            state = resolved_unit()
+        if state is not None:
+            systemctl("stop", UNIT)
+            systemctl("disable", UNIT)
     elif state is not None and state["ActiveState"] not in {"inactive", "failed"}:
         raise RuntimeError("The LowLatency service is still running without its installed unit file.")
     set_link("current", current)
@@ -402,11 +403,13 @@ def activate(target):
 def uninstall():
     reload_needed = UNIT_PATH.exists() or installed("current") is not None or installed("previous") is not None
     if UNIT_PATH.exists():
-        if resolved_unit() is None:
+        state = resolved_unit()
+        if state is None:
             systemctl("daemon-reload")
-            resolved_unit(required=True)
-        systemctl("stop", UNIT)
-        systemctl("disable", UNIT)
+            state = resolved_unit()
+        if state is not None:
+            systemctl("stop", UNIT)
+            systemctl("disable", UNIT)
         UNIT_PATH.unlink()
     if reload_needed:
         systemctl("daemon-reload")
