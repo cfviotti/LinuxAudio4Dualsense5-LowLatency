@@ -435,7 +435,9 @@ recovery and tuning behavior.
    the saved capture. It should match `bin/sender-bin` in the verified
    manifest. Check the probe executable against `bin/continuous-probe`.
    Check that observations spanning the scored interval refer
-   to the same sender launch and stream. Cross-check the hash by reading
+   to the same sender launch, stream and completed re-prime. Each scored
+   window must fit within the recorded bounds of its sender and scan
+   observation. Cross-check the hash by reading
    `/proc/<sender-pid>/exe` while the sender is running. The commands
    below list its PID and name without printing its device arguments.
    [Package verification](BUILD.md#verify-a-package-against-its-source)
@@ -507,6 +509,10 @@ probe or recorder digest in a disposable copy of a qualification export.
 Verify the qualifier reports the corresponding evidence gap. Change one
 recorder input in a disposable checkout and confirm qualification stops
 before generating the recorder digest.
+Repeat with a window labeled with a scan observation after it was replaced
+by another one, a reordered observation list and an additional completed
+re-prime in the scored span. Check that a final observation recorded after
+the scored span leaves its earlier windows eligible.
 
 Call the **sub-11 ms ordinary-scan endurance result** qualified only if
 this run has continuous verified waveform coverage for 480 seconds in

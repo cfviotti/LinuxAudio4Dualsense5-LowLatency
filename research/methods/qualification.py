@@ -41,24 +41,32 @@ def fe24_launch(context, identity):
     if not isinstance(settings, dict):
         return None
     launch, stream = sender.get("launch"), sender.get("stream_started_monotonic_ms")
+    prime = sender.get("reprime_completed")
     if (sender.get("mode") != "final" or settings.get("fe") != 24 or settings.get("codec") != "low_delay"
             or sender.get("frames") != 512 or sender.get("requested_frames") != 512
             or sender.get("report_id") != 0x34 or sender.get("startup_primed") is not True
-            or not isinstance(launch, str) or not launch or type(stream) is not int or stream <= 0):
+            or not isinstance(launch, str) or not launch or type(stream) is not int or stream <= 0
+            or type(prime) is not int or prime <= 0):
         return None
     if not matches_binary(sender.get("build"), identity, "sender-bin", "sender_sha256"):
         return None
-    return launch, stream
+    return launch, stream, prime
 
 
 def capture_contexts(capture):
     changes = capture.get("capture_context")
-    if (capture.get("capture_context_truncated") is not False or not isinstance(changes, list)
-            or not all(isinstance(row, dict) and type(row.get("id")) is int for row in changes)):
+    if capture.get("capture_context_truncated") is not False or not isinstance(changes, list):
         return {}
-    contexts = {row["id"]: row for row in changes}
-    if len(contexts) != len(changes) or sorted(contexts) != list(range(1, len(contexts) + 1)):
-        return {}
+    contexts = {}
+    previous = 0
+    for expected, row in enumerate(changes, 1):
+        if not isinstance(row, dict) or type(row.get("id")) is not int or row["id"] != expected:
+            return {}
+        frame = row.get("observed_after_adc_frame")
+        if type(frame) is not int or frame < previous:
+            return {}
+        contexts[expected] = row
+        previous = frame
     return contexts
 
 
@@ -76,18 +84,27 @@ def scored_windows(rows, first):
             yield row
 
 
+def window_context(contexts, row):
+    context_id = row.get("capture_context_id")
+    width = row["window_frames"]
+    if (row.get("capture_context_boundary") is True or type(context_id) is not int
+            or context_id not in contexts or width != WINDOW_MS * RATE // 1000):
+        return None
+    end = row["anchor"]["adc_frame_end"]
+    current = contexts[context_id]
+    following = contexts.get(context_id + 1)
+    if current["observed_after_adc_frame"] > end - width:
+        return None
+    if following is not None and end > following["observed_after_adc_frame"]:
+        return None
+    return current
+
+
 def scored_contexts(contexts, selected):
-    ids = set()
-    for row in selected:
-        context_id = row.get("capture_context_id")
-        width = row["window_frames"]
-        if (row.get("capture_context_boundary") is True or type(context_id) is not int
-                or context_id not in contexts or width != WINDOW_MS * RATE // 1000):
-            return []
-        observed_after = contexts[context_id].get("observed_after_adc_frame")
-        if type(observed_after) is not int or not 0 <= observed_after <= row["anchor"]["adc_frame_end"] - width:
-            return []
-        ids.add(context_id)
+    observed = [window_context(contexts, row) for row in selected]
+    if any(context is None for context in observed):
+        return []
+    ids = {context["id"] for context in observed}
     return [contexts[context_id] for context_id in range(min(ids), max(ids) + 1)] if ids else []
 
 
@@ -121,14 +138,8 @@ def qualify(capture, verification, *, expected_probe, expected_recorder):
     contexts = capture_contexts(capture)
 
     def start_ready(row):
-        context_id = row.get("capture_context_id")
-        if type(context_id) is not int or context_id not in contexts or row.get("capture_context_boundary") is True:
-            return False
-        first = row["anchor"]["adc_frame_end"] - row["window_frames"]
-        observed_after = contexts[context_id].get("observed_after_adc_frame")
-        return (type(observed_after) is int and 0 <= observed_after <= first
-                and row["window_frames"] == WINDOW_MS * RATE // 1000
-                and fe24_launch(contexts[context_id], identity) is not None)
+        context = window_context(contexts, row)
+        return context is not None and fe24_launch(context, identity) is not None
 
     try:
         summary = scored(rows, settle_s=SETTLE, duration_s=DURATION, start_ready=start_ready)
@@ -161,7 +172,7 @@ def qualify(capture, verification, *, expected_probe, expected_recorder):
     contexts = scored_contexts(contexts, selected)
     launches = {fe24_launch(context, identity) for context in contexts}
     if len(launches) != 1 or None in launches:
-        issues.append("The scored interval needs one confirmed FE24 sender launch matching the archive and scan-on readback.")
+        issues.append("Every scored window needs current scan-on readback and the same confirmed FE24 launch, stream and re-prime.")
 
     if not summary["full_matched_coverage"] or summary.get("unanchored_windows"):
         issues.append("The export lacks 480 continuous seconds of verified paired waveform coverage.")

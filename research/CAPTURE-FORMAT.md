@@ -165,6 +165,12 @@ experiment status. The save includes the
 first and up to 128 most recent observations. Missing or stale readback is
 `null`. Native USB captures have no Bluetooth sender or scan context.
 
+For release qualification, a window must start at or after its context's
+recorded boundary and end by the next context boundary. The scored
+interval must keep one confirmed sender launch, stream and completed
+re-prime generation. This ties each scored window to the recorder's
+observations. The boundaries express when the host observed a state.
+
 `page_scan_timing` holds one read of the onboard adapter's programmed
 interval and window before the probe plays. Its timestamp is separate
 from the scan enablement observations. Each slot is 0.625 ms. With
