@@ -22,7 +22,6 @@ from graph import targets
 from resample_stream import StereoResampler
 from score import continuity_screen
 from stimulus import ProbeSource
-from sender_state import packet_snapshot
 from wasapi_stream import MAX_CAPTURE_SECONDS, WasapiStream
 from waveform import Matcher, normalize_options, probe, RATE, PERIOD, PRBS_ANALYSIS_FRAMES
 
@@ -34,6 +33,7 @@ CHOICES = {"probe": ("program", "soft", "reference", "pilot", "prbs"),
 OUTPUT = "DualSense Edge headphones (BT-LL)"
 CHART_LIMIT = 128 * 1024
 STANDALONE_ACTIVE = {"starting", "waiting", "measuring", "stopping"}
+TIMING_BASIS = "Common ADC positions and, where aligned, bounded Deck and Windows clocks."
 
 
 class SweepUnconfirmed(ValueError):
@@ -205,6 +205,7 @@ class Harness:
         self.route = None
         self.recording_id = None
         self.first_context = None
+        self.last_observation = None
         self.context = deque(maxlen=128)
         self.input_rate = None
         self.probe_hash = None
@@ -267,6 +268,7 @@ class Harness:
             self.route = None
             self.recording_id = secrets.token_hex(8)
             self.first_context = None
+            self.last_observation = None
             self.input_rate = None
             self.probe_hash = None
             self.cancel.clear()
@@ -301,6 +303,14 @@ class Harness:
             self.worker.join(timeout=timeout)
         return not self.worker or not self.worker.is_alive()
 
+    def _capture_format(self):
+        return {"input_sample_rate": self.input_rate, "analysis_rate": RATE,
+                "source_pcm_sha256": self.probe_hash,
+                "recorder_mode": "wasapi_shared" if self.input_rate is not None else None,
+                "timing_basis": TIMING_BASIS,
+                "duration_seconds": (PRBS_ANALYSIS_FRAMES // RATE if self.settings["probe"] == "prbs"
+                                     else self.settings["duration_s"])}
+
     def status(self):
         with self.lock:
             snapshot = [row.copy() for row in self.samples]
@@ -309,6 +319,8 @@ class Harness:
             continuity = self.continuity
             other_playback = self.other_playback
             context = {"first": self.first_context, "latest": self.context[-1] if self.context else None}
+            observation = self.last_observation
+            capture_format = self._capture_format()
         try:
             recorder()
             available = True
@@ -331,6 +343,7 @@ class Harness:
                 "other_playback": other_playback,
                 "latest_window": latest,
                 "sender_at_start": context["first"]["sender"] if context["first"] else None,
+                "last_sender_observation": observation, "capture_format": capture_format,
                 "context": context}
 
     def panel_status(self):
@@ -364,14 +377,11 @@ class Harness:
             if truncated:
                 context.insert(0, self.first_context)
             return {"recording": self.recording_id, "route": self.route, "state": self.state,
-                    "capture_settings": self.settings.copy(), "input_sample_rate": self.input_rate,
-                    "analysis_rate": RATE, "source_pcm_sha256": self.probe_hash,
-                    "duration_seconds": (PRBS_ANALYSIS_FRAMES // RATE if self.settings["probe"] == "prbs"
-                                         else self.settings["duration_s"]),
+                    "capture_settings": self.settings.copy(), **self._capture_format(),
                     "sender_at_start": self.first_context["sender"] if self.first_context else None,
+                    "last_sender_observation": self.last_observation,
                     "other_playback": self.other_playback,
                     "capture_context": context, "capture_context_truncated": truncated,
-                    "timing_basis": "Common ADC positions and, where aligned, bounded Deck and Windows clocks.",
                     "windows": [row.copy() for row in self.samples]}
 
     def _set_state(self, state, message):
@@ -381,13 +391,15 @@ class Harness:
     def _observe_context(self, sender, page_scan, elapsed_s):
         with self.lock:
             previous = self.context[-1] if self.context else None
+            latest = {"host_elapsed_s": round(elapsed_s, 3), "sender": sender, "page_scan": page_scan}
             if previous is None or previous["sender"] != sender or previous["page_scan"] != page_scan:
-                current = {"id": 1 if previous is None else previous["id"] + 1,
-                           "host_elapsed_s": round(elapsed_s, 3), "sender": sender, "page_scan": page_scan}
+                current = {"id": 1 if previous is None else previous["id"] + 1, **latest}
                 self.context.append(current)
                 if previous is None:
                     self.first_context = current
-            return self.context[-1]["id"]
+            context_id = self.context[-1]["id"]
+            self.last_observation = {"id": context_id, **latest}
+            return context_id
 
     def _run(self, settings, endpoint, scan_readback, expected_profile):
         try:
@@ -494,10 +506,10 @@ class Harness:
                 next_route = now + .8
             marker = identity
             if self.route == "Bluetooth" and now >= next_sender:
-                tx = packet_snapshot(self.playback.stats)
-                marker = (tx.get("stream"), tx.get("fe"), tx.get("reprime_resumed"))
+                tx, sender = self.playback.capture_readback()
+                marker = (sender["launch"] if sender else None, tx.get("stream"), tx.get("fe"),
+                          tx.get("reprime_resumed"))
                 next_sender = now + .125
-                sender = self.playback.capture_readback(tx)
                 page_scan = scan_readback()
                 if expected_profile is not None:
                     readback = self.playback.sweep_readback(tx, expected_profile, sender)

@@ -263,6 +263,14 @@ function draw() {
   el("verified").textContent = audioActive
     ? "FE " + packet.fe + " · " + packet.block_observed + " frames"
     : "Waiting for playback data";
+  const build = playback.sender_build;
+  const digest = build?.executable_sha256;
+  const buildStatus = el("sender-build");
+  const comparison = build?.package_digest_match === true ? " · Matches package"
+    : build?.package_digest_match === false ? " · Differs from package" : "";
+  buildStatus.textContent = digest ? digest.slice(0, 12) + comparison
+    : playback.running ? "Executable hash unavailable" : "Waiting for playback";
+  buildStatus.title = digest || "";
   list(el("telemetry"), audioActive ? {
     "FE byte": packet.fe,
     "Observed callback": packet.block_observed + " frames",

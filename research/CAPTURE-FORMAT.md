@@ -102,13 +102,23 @@ onboard adapter's observed Classic page scan state. The save includes the
 first and up to 128 most recent observations. Missing or stale readback is
 `null`. Native USB captures have no Bluetooth sender or scan context.
 
+The sender observation includes a per-launch ID and, once the sender's
+telemetry stream is bound to that launch, the SHA-256 read from its
+running executable. The build record keeps the manifest's declared
+executable hash, source revision and manifest digest separate. The
+comparison is `null` when either executable hash is unavailable.
+[Linux executable readback](https://man7.org/linux/man-pages/man5/proc_pid_exe.5.html)
+
 Each window's `capture_context_id` identifies the latest observed context
 when the Deck processed that window. `host_elapsed_s` uses the Deck's
 monotonic clock from the start of processing. ADC positions use the Windows
 capture clock. Changes can occur between polls or inside a correlation
 window. Use a guard interval around changes before attributing timing to a
 particular sender or scan setting. The live summary combines all matched
-windows, including windows across changes.
+windows, including windows across changes. `last_sender_observation`
+records the last actual poll and its host time even when the context did
+not change. It describes the sender at that observation, which may precede
+the final captured sample.
 
 ```sh
 python3 -B research/methods/replay.py score exported-windows.json --context 2
@@ -132,11 +142,13 @@ python3 -B research/methods/replay.py score exported-windows.json --duration 480
 including those older than the 50 rows shown in the panel. A saved
 checkpoint may have an interrupted status even if every planned arm
 was written. Each arm records the requested
-profile and its first and latest observations. If page scan changes during
-an arm, the panel marks that arm unconfirmed. If the scan state differs from
-the reference arm, the JSON retains observed timing under `observed_summary`
-and the comparison table leaves timing blank for that arm. When unavailable
-throughout, page scan remains explicitly unverified for the comparison.
+profile, sender observations and `capture_format` with recorder mode,
+input and analysis rates, probe PCM digest, and timing basis. If page
+scan changes during an arm, the panel marks that arm unconfirmed. If the
+scan state, capture format or probe differs from the reference, the JSON
+retains observed timing under `observed_summary`. The comparison table
+leaves timing blank for that arm. When unavailable throughout, page scan
+remains explicitly unverified for the comparison.
 
 For Program and Reference, a finished arm includes `continuity` in its
 summary. `assessed_seconds` is the union of windows with an accepted pair

@@ -17,6 +17,7 @@ import zlib
 
 from descriptor import report_shapes
 from device import SENDER_INSTANCE, connected_devices, known_competing_writer, sink_status, sinks, stop_child
+from provenance import read_manifest, running_sender
 from sender_state import StartupPrime, atomic_write, packet_snapshot
 from settings import BASS_FIELDS, FEATURES, FIELDS, MODES, TUNING_FIELDS, RevisionMismatch, Settings, editable, report_id
 
@@ -118,6 +119,7 @@ class Playback:
     def __init__(self, config, runtime):
         self.config = config
         self.runtime = runtime
+        self.manifest, self.manifest_sha256 = read_manifest(ROOT)
         self.stats = runtime / "packets.json"
         self.reprime = runtime / "reprime-command"
         self.tuning = runtime / "audio-tuning"
@@ -137,13 +139,14 @@ class Playback:
         self.inflight_reprime = None
 
     def report(self, status, running=None, *, ready=False, primed=False, sender_generation=None,
-               trial=False, sender_instance=None):
+               trial=False, sender_instance=None, sender_stream=None, sender_build=None):
         with self.lock:
             if status != self.info["status"]:
                 self.events.append({"timestamp_ms": time.time_ns() // 1_000_000, "status": status})
             self.info = {"status": status, "running": running, "output_ready": ready, "startup_primed": primed,
                          "sender_generation": sender_generation, "running_trial": trial,
-                         "sender_instance": sender_instance}
+                         "sender_instance": sender_instance, "sender_stream": sender_stream,
+                         "sender_build": sender_build}
 
     def state(self):
         result_controller = self.controller_status()
@@ -154,6 +157,7 @@ class Playback:
             busy = self.pending_reprime is not None or self.inflight_reprime is not None
         result["controller"] = result_controller
         instance = result.pop("sender_instance", None)
+        result.pop("sender_stream", None)
         packet = packet_snapshot(self.stats) if result["running"] else {}
         with self.lock:
             if self.info.get("sender_instance") != instance:
@@ -218,26 +222,37 @@ class Playback:
                 return
         raise ValueError("That DualSense Edge is no longer available. Choose a connected controller.")
 
-    def capture_readback(self, packet):
+    def capture_readback(self):
+        with self.lock:
+            instance = self.info.get("sender_instance")
+        packet = packet_snapshot(self.stats) if instance is not None else {}
         stamp = packet.get("sample_ms")
         if (type(stamp) is not int or not 0 <= time.monotonic_ns() // 1_000_000 - stamp <= 2500
                 or type(packet.get("stream")) is not int or not packet.get("sent")):
-            return None
+            return {}, None
         with self.lock:
+            if instance != self.info.get("sender_instance"):
+                return {}, None
             running = self.info["running"]
             if not self.info["output_ready"] or not running or running["route"] != "jack":
-                return None
+                return packet, None
             primed = self.info["startup_primed"]
-        return {"settings": confirmed_settings(packet), "mode": running["mode"],
-                "frames": packet.get("block_observed"), "requested_frames": packet.get("block_requested"),
-                "report_id": packet.get("headset_report_id"), "stream_started_monotonic_ms": packet["stream"],
-                "reprime_completed": packet.get("reprime_resumed"), "startup_primed": primed}
+            bound = self.info.get("sender_stream") == packet["stream"]
+            if primed and not bound:
+                return {}, None
+            build = self.info.get("sender_build") if bound else None
+        return packet, {"settings": confirmed_settings(packet), "mode": running["mode"],
+                        "frames": packet.get("block_observed"), "requested_frames": packet.get("block_requested"),
+                        "report_id": packet.get("headset_report_id"), "stream_started_monotonic_ms": packet["stream"],
+                        "reprime_completed": packet.get("reprime_resumed"), "startup_primed": primed,
+                        "launch": instance, "build": build}
 
     def sweep_readback(self, packet, recipe, observed):
         if observed is None or not observed["startup_primed"] or not self.reprime_available(packet):
             return None
         with self.lock:
-            if self.info["running"] != recipe:
+            if (self.info["running"] != recipe or self.info.get("sender_instance") != observed["launch"]
+                    or self.info.get("sender_stream") != packet["stream"] or not self.info["output_ready"]):
                 return None
         fixed = {"block_observed": 512, "block_requested": 512,
                  "headset_report_id": report_id(recipe), "fe": recipe["fe"],
@@ -362,7 +377,8 @@ class Playback:
                                   "/dev/" + device, "--controller-address", address,
                                   "--headphone-volume", str(recipe["gain"]), "--volume-only-state"],
                                  env=env, stdin=subprocess.DEVNULL)
-        return child, prime, instance
+        build = running_sender(child, executable.name, self.manifest, self.manifest_sha256)
+        return child, prime, instance, build
 
     def rollback(self, failed, previous):
         if failed["trial"] or previous is None or failed["settings"] == previous:
@@ -389,7 +405,7 @@ class Playback:
         seen_output = False
         missing_checks = 0
         startup_deadline = 0
-        child = prime = instance = active = jack = last_ready = None
+        child = prime = instance = build = active = jack = last_ready = None
         try:
             while not self.stop.is_set():
                 now = time.monotonic()
@@ -436,7 +452,7 @@ class Playback:
                         restored = not (changed or restart or needs_jack) and self.rollback(active, last_ready)
                         self.report("Audio output failed. Restored the last working profile." if restored else
                                     "Audio output failed to start or stopped. Retrying.")
-                    child = prime = instance = active = None
+                    child = prime = instance = build = active = None
                     output = None
                     seen_output = False
                     missing_checks = 0
@@ -453,7 +469,8 @@ class Playback:
                               False: "Checking for the missing Edge output" if seen_output else "Starting audio output"}
                     self.report(status[output], active["settings"], ready=output is True, primed=prime.done,
                                 sender_generation=active["sender_generation"], trial=active["trial"],
-                                sender_instance=instance)
+                                sender_instance=instance, sender_stream=prime.expected[0] if prime.expected else None,
+                                sender_build=build)
                 elif now >= retry_at:
                     if (report, (269 if report == 0x34 else 397) * 8) not in reports:
                         if self.rollback(state, last_ready):
@@ -466,15 +483,16 @@ class Playback:
                         self.report("Another DualSense audio service is running")
                         retry_at = now + 2
                         continue
-                    child, prime, instance = self.launch(device, address, recipe)
+                    child, prime, instance, build = self.launch(device, address, recipe)
                     active = state
                     self.report("Starting audio output", recipe, sender_generation=active["sender_generation"],
-                                trial=active["trial"], sender_instance=instance)
+                                trial=active["trial"], sender_instance=instance, sender_build=build)
                     startup_deadline = time.monotonic() + 12
                     next_check = 0
         finally:
             try:
                 if child:
+                    self.report("Closing the audio stream")
                     stop_child(child)
             finally:
                 os.close(reader)

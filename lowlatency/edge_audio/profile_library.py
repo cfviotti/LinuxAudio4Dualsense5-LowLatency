@@ -5,6 +5,7 @@ import re
 import secrets
 from threading import Lock
 
+from provenance import declared_sender, read_manifest
 from sender_state import atomic_write
 from settings import DEFAULT, MODES, SCHEMA, RevisionMismatch, normalize_profile, validate
 
@@ -27,19 +28,10 @@ class ProfileLibrary:
     def __init__(self, path, package_dir):
         self.path = path
         self.lock = Lock()
-        try:
-            manifest = json.loads((package_dir / "MANIFEST.json").read_bytes())
-        except (OSError, ValueError):
-            manifest = {}
-        self.manifest = manifest if isinstance(manifest, dict) else {}
+        self.manifest, _ = read_manifest(package_dir)
 
     def package(self, recipe):
-        revision = self.manifest.get("source_revision")
-        hashes = self.manifest.get("sha256")
-        binary = MODES[recipe["mode"]]["binary"]
-        digest = hashes.get(f"bin/{binary}") if isinstance(hashes, dict) else None
-        return {"source_revision": revision if isinstance(revision, str) and re.fullmatch(r"[a-f0-9]{40}", revision) else None,
-                "executable_sha256": digest if isinstance(digest, str) and re.fullmatch(r"[a-f0-9]{64}", digest) else None}
+        return declared_sender(self.manifest, MODES[recipe["mode"]]["binary"])
 
     def _read(self):
         try:

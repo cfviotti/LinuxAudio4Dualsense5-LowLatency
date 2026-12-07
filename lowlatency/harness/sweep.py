@@ -334,6 +334,7 @@ class Sweep:
                 self.harness.stop()
         result = self.harness.status()
         receipt = {key: result[key] for key in ("id", "state", "message", "route", "sender_at_start",
+                                                "last_sender_observation", "capture_format",
                                                 "context", "other_playback")}
         if self.cancel.is_set():
             receipt.update(state="cancelled", message="Cancelled before the sweep arm finished.")
@@ -362,14 +363,21 @@ class Sweep:
                 except (OSError, ValueError) as error:
                     result = {"state": "error", "message": str(error)}
                 if result.get("summary", {}).get("delay_ms"):
-                    context = result["context"]["first"]
+                    page_scan = result["context"]["first"]["page_scan"]
+                    capture_format = result["capture_format"]
                     if index == 1:
-                        reference = context
-                    elif reference is None or context["page_scan"] != reference["page_scan"]:
-                        reason = ("Reference arm has no matched timing." if reference is None else
-                                  "Observed page scan state differs from the reference arm.")
-                        result["observed_summary"] = result.pop("summary")
-                        result.update(state="unconfirmed", message=reason)
+                        reference = page_scan, capture_format
+                    else:
+                        reason = None
+                        if reference is None:
+                            reason = "Reference arm has no matched timing."
+                        elif page_scan != reference[0]:
+                            reason = "Observed page scan state differs from the reference arm."
+                        elif capture_format != reference[1]:
+                            reason = "Recorder format or probe differs from the reference arm."
+                        if reason is not None:
+                            result["observed_summary"] = result.pop("summary")
+                            result.update(state="unconfirmed", message=reason)
                 changes = {key: value for key, value in profile.items() if profiles[0][key] != value}
                 row = {"number": index, "profile": profile, "changes": changes, "capture": result}
                 all_rows.append(row)

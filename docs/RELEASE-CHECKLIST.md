@@ -168,6 +168,11 @@ recovery and tuning behavior.
   ADC frame. Check the unavailable readback case and verify that the sweep
   flags a scan transition or a mismatch against the reference arm. Save the
   sweep from the UI and compare its full arm list with the disk receipt.
+- Compare the captured executable hash with a separate read of the running
+  sender. Restart the sender and check that each observation stays bound
+  to its own launch and telemetry stream. Check the last observation time
+  on a stable run, and verify that a sweep arm with a different input rate
+  or probe digest retains its timing only as an unconfirmed comparison.
 - Follow an external recorder from both Harness and Tuning. Check a
   paired-only feed, a three-series feed, an expired feed while the recorder
   still holds the lock, and a retained finished chart. Verify ownership
@@ -208,15 +213,15 @@ recovery and tuning behavior.
 ## Qualify the default headphone profile
 
 1. **Identify the running candidate.** Save the output of the archive
-   verifier and the extracted `BUILD.json` and `MANIFEST.json`. With
-   the headset plugged in and the regular player running, get the user
-   service's main PID and list its child processes. Identify the
-   `sender-bin` child and hash `/proc/<sender-pid>/exe` while it is
-   still running. Compare that digest with `bin/sender-bin` in the
-   verified manifest. Record the actual sender hash at the start and
-   end of each qualification run. A sender stream change starts a new
-   epoch. The following commands list child process IDs and names
-   without printing their device arguments. [Package verification](BUILD.md#verify-a-package-against-its-source)
+   verifier and the extracted `BUILD.json` and `MANIFEST.json`. Start
+   the regular player with the headset plugged in. Check the running
+   executable digest in **Current setup** and retain the full digest in
+   the saved capture. It should match `bin/sender-bin` in the verified
+   manifest. Check that observations spanning the scored interval refer
+   to the same sender launch and stream. Cross-check the hash by reading
+   `/proc/<sender-pid>/exe` while the sender is running. The commands
+   below list its PID and name without printing its device arguments.
+   [Package verification](BUILD.md#verify-a-package-against-its-source)
 
    ```sh
    player_pid=$(systemctl --user show -p MainPID --value dualsense-edge-lowlatency.service)
