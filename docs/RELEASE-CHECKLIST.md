@@ -71,7 +71,8 @@ settings interface. The milestones below are part of the same release project.
   resolved path after reload and the enabled and active states after
   activation. Include recovery after writing the unit but before its first
   reload, recovery when the manager cannot find the installed directory,
-  and a conflicting unit that appears during an interrupted update.
+  a failed first start with a stale runtime record, and a conflicting unit
+  that appears during an interrupted update.
 - On a verification system, terminate the installer during first install and
   update after the links change and before startup completes. Confirm `status`
   reports the pending activation. Run `recover`, verify the old package links,

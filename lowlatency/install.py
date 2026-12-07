@@ -27,6 +27,7 @@ HERE = Path(__file__).resolve().parent
 PLAYBACK_LIBS = ("libpipewire-0.3.so.0", "libopus.so.0", "libz.so.1")
 HARNESS_LIBS = ("libsamplerate.so.0", "libfftw3.so.3")
 ENABLEMENT = {"enabled", "enabled-runtime", "disabled"}
+STOPPED = {"inactive", "failed"}
 
 
 def systemctl(*args, check=True):
@@ -65,7 +66,7 @@ def check_ownership():
         else:
             raise RuntimeError("The existing user unit does not match an installed LowLatency package.")
     state = resolved_unit()
-    if content is None and state is not None and state["ActiveState"] not in {"inactive", "failed"}:
+    if content is None and state is not None and state["ActiveState"] not in STOPPED:
         raise RuntimeError("The LowLatency service is still running without its installed unit file.")
 
 
@@ -260,7 +261,9 @@ def resolved_unit(*, required=False):
     if not {"Id", "LoadState", "FragmentPath", "UnitFileState", "ActiveState"} <= fields.keys():
         raise RuntimeError("The SteamOS user service manager could not report which LowLatency unit it uses.")
     load, fragment, active = fields["LoadState"], fields["FragmentPath"], fields["ActiveState"]
-    if load == "not-found" and not fragment and active == "inactive":
+    # Systemd can retain a failed runtime record after its unit file is removed.
+    if (fields["Id"] == UNIT and load == "not-found" and not fragment
+            and not fields["UnitFileState"] and active in STOPPED):
         if required:
             raise RuntimeError("Systemd did not load the installed LowLatency service.")
         return None
@@ -273,9 +276,10 @@ def resolved_unit(*, required=False):
 def unit_state():
     state = resolved_unit(required=True)
     enabled, active = state["UnitFileState"], state["ActiveState"]
-    if enabled not in ENABLEMENT or active not in {"inactive", "failed", "active", "activating", "reloading"}:
+    running = {"active", "activating", "reloading"}
+    if enabled not in ENABLEMENT or active not in STOPPED | running:
         raise RuntimeError("The existing service's enablement or runtime state could not be saved.")
-    return enabled, active in {"active", "activating", "reloading"}
+    return enabled, active in running
 
 
 def restore_activation(before, current, rollback, enabled, active):
@@ -288,7 +292,7 @@ def restore_activation(before, current, rollback, enabled, active):
         if state is not None:
             systemctl("stop", UNIT)
             systemctl("disable", UNIT)
-    elif state is not None and state["ActiveState"] not in {"inactive", "failed"}:
+    elif state is not None and state["ActiveState"] not in STOPPED:
         raise RuntimeError("The LowLatency service is still running without its installed unit file.")
     set_link("current", current)
     set_link("previous", rollback)
