@@ -1356,12 +1356,13 @@ function drawSweepPage() {
   savedStatus.textContent = savedSweepId ? page?.message ?? "" : "";
   el("sweep-earlier").disabled = !page?.earlier_before || !!sweepPageRequest;
   el("sweep-latest").disabled = !loadedSweepBefore && !sweepPageRequest && !(savedSweepId && !page);
-  el("export-sweep").disabled = !page?.recent.length || !!sweepPageRequest || !!resultRun?.active;
+  el("export-sweep").disabled = !page?.receipt_available || !!sweepPageRequest || !!resultRun?.active;
   const rows = page?.recent || [];
   const range = rows.length ? "Arms " + rows.at(-1).number + "–" + rows[0].number
     + " of " + resultRun.completed + " recorded"
     + (resultRun.completed < resultRun.total ? " · " + resultRun.total + " planned." : ".")
-    : "No recorded arms yet.";
+    : resultRun?.receipt_available && !resultRun.active ? "No recorded arms. The saved receipt includes the plan."
+      : "No recorded arms yet.";
   const message = sweepPageRequest ? "Loading sweep results…" : sweepPageError || range;
   if (el("sweep-page-status").textContent !== message) el("sweep-page-status").textContent = message;
   const pageKey = [page?.run, rows[0]?.number, rows.at(-1)?.number].join("/");

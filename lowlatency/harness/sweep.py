@@ -83,7 +83,9 @@ def saved_details(receipt):
     if not isinstance(receipt, dict):
         raise ValueError("Invalid sweep receipt.")
     rows = receipt.get("arms")
-    if not isinstance(rows, list) or not 0 < len(rows) <= MAX_ARMS:
+    request = receipt.get("plan")
+    variants = receipt.get("planned_variants")
+    if not isinstance(rows, list) or len(rows) > MAX_ARMS or (not rows and request is None):
         raise ValueError("Invalid sweep arms.")
     if not all(valid_saved_arm(row, number) for number, row in enumerate(rows, 1)):
         raise ValueError("Invalid sweep arm metadata.")
@@ -91,10 +93,15 @@ def saved_details(receipt):
     design = receipt.get("design", "grid")
     message = receipt.get("message")
     status = receipt.get("status")
-    if (type(total) is not int or not len(rows) <= total <= MAX_ARMS or design not in ("grid", "ordered")
+    if (type(total) is not int or not max(1, len(rows)) <= total <= MAX_ARMS or design not in ("grid", "ordered")
             or message is not None and (not isinstance(message, str) or len(message) > 4096)
             or status is not None and (not isinstance(status, str) or status not in SAVED_STATUSES)):
         raise ValueError("Invalid sweep receipt metadata.")
+    if request is not None:
+        if (not isinstance(request, dict) or not isinstance(request.get("base"), dict)
+                or not isinstance(variants, list) or len(variants) != total - 1
+                or any(not isinstance(variant, dict) for variant in variants)):
+            raise ValueError("Invalid saved sweep plan.")
     if not message:
         status, message = "interrupted", INTERRUPTED_MESSAGE
     elif status is None:
@@ -116,7 +123,8 @@ def saved_details(receipt):
             "capture_settings": capture if isinstance(capture, dict) else None,
             "restart_each": restart_each if type(restart_each) is bool else None,
             "keep_windows": receipt.get("keep_windows") is True,
-            "profile_schema": profile_schema if type(profile_schema) is int else None}
+            "profile_schema": profile_schema if type(profile_schema) is int else None,
+            "receipt_available": True}
 
 
 def result_page(run, rows, before=None):
@@ -208,6 +216,7 @@ class Sweep:
         self.restart_each = None
         self.keep_windows = False
         self.profile_schema = None
+        self.receipt_available = False
         self.rows = []
         self.message = "Ready for a profile sweep"
         self.run_status = "idle"
@@ -286,6 +295,7 @@ class Sweep:
             self.restart_each = details["restart_each"]
             self.keep_windows = details["keep_windows"]
             self.profile_schema = details["profile_schema"]
+            self.receipt_available = True
             self.rows = receipt["arms"]
             self.index = len(self.rows)
             self.total = details["total"]
@@ -318,15 +328,26 @@ class Sweep:
                 self.restart_each = restart_each
                 self.keep_windows = keep_windows
                 self.profile_schema = SCHEMA
+                self.receipt_available = False
                 self.message = "Starting the sweep"
                 self.run_status = "running"
-                self.worker = threading.Thread(target=self._run, args=(profiles, measure, reservation, restart_each, endpoint),
+                base = profiles[0]
+                variants = [{key: value for key, value in recipe.items() if base[key] != value}
+                            for recipe in profiles[1:]]
+                receipt = {"run": self.run, "capture_settings": measure, "total": len(profiles),
+                           "restart_each": restart_each, "design": design, "profile_schema": SCHEMA,
+                           "keep_windows": keep_windows, "plan": request, "planned_variants": variants,
+                           "arms": [], "status": "interrupted"}
+                save_receipt(self.out / (self.run + ".json"), receipt)
+                self.receipt_available = True
+                self.worker = threading.Thread(target=self._run, args=(profiles, reservation, endpoint, receipt),
                                                daemon=True)
                 self.worker.start()
             except BaseException:
                 self.harness.release_sweep(reservation)
                 self.worker = None
-                self.message = "Could not start the sweep worker."
+                self.message = ("Could not start the sweep worker." if self.receipt_available
+                                else "Could not save the sweep plan.")
                 self.run_status = "error"
                 raise
 
@@ -356,6 +377,7 @@ class Sweep:
                 "capture_settings": self.capture_settings, "restart_each": self.restart_each,
                 "keep_windows": self.keep_windows,
                 "profile_schema": self.profile_schema,
+                "receipt_available": self.receipt_available,
                 **result_page(self.run, self.rows, before)}
 
     def page(self, run, before=None):
@@ -480,13 +502,11 @@ class Sweep:
             receipt["observed_summary"] = result["summary"]
         return receipt
 
-    def _run(self, profiles, options, reservation, restart_each, endpoint):
-        all_rows = []
-        receipt = {"capture_settings": options, "total": len(profiles), "restart_each": restart_each,
-                   "design": self.design, "profile_schema": self.profile_schema, "keep_windows": self.keep_windows,
-                   "arms": all_rows, "status": "interrupted"}
+    def _run(self, profiles, reservation, endpoint, receipt):
+        all_rows = receipt["arms"]
+        variants = receipt["planned_variants"]
         status, message = "interrupted", INTERRUPTED_MESSAGE
-        path = self.out / (self.run + ".json")
+        path = self.out / (receipt["run"] + ".json")
         reference = None
         try:
             for index, profile in enumerate(profiles, 1):
@@ -496,8 +516,8 @@ class Sweep:
                     self.index = index
                     self.message = f"Measuring profile {index} of {len(profiles)}"
                 try:
-                    result = self._measure(profile, options, reservation, restart_each, endpoint,
-                                           {"run": self.run, "number": index})
+                    result = self._measure(profile, receipt["capture_settings"], reservation, receipt["restart_each"],
+                                           endpoint, {"run": self.run, "number": index})
                 except (OSError, ValueError) as error:
                     result = {"state": "error", "message": str(error)}
                 if result.get("summary", {}).get("delay_ms"):
@@ -521,7 +541,7 @@ class Sweep:
                         if reason is not None:
                             result["observed_summary"] = result.pop("summary")
                             result.update(state="unconfirmed", message=reason)
-                changes = {key: value for key, value in profile.items() if profiles[0][key] != value}
+                changes = variants[index - 2] if index > 1 else {}
                 row = {"number": index, "profile": profile, "changes": changes, "capture": result}
                 all_rows.append(row)
                 if self.keep_windows:
@@ -550,13 +570,12 @@ class Sweep:
             try:
                 self.settings.set_trial()
                 saved_final = False
-                if all_rows:
-                    try:
-                        save_receipt(path, receipt | {"status": status, "message": message})
-                        saved_final = True
-                    except OSError:
-                        status = "error"
-                        message = "Could not save the final sweep receipt. Returning to the saved profile."
+                try:
+                    save_receipt(path, receipt | {"status": status, "message": message})
+                    saved_final = True
+                except OSError:
+                    status = "error"
+                    message = "Could not save the final sweep receipt. Returning to the saved profile."
                 with self.lock:
                     if saved_final:
                         self.rows = all_rows.copy()

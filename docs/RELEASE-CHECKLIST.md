@@ -367,6 +367,12 @@ recovery and tuning behavior.
   panel and receipt. Repeat through the local API and verify that the panel
   follows that run live. Check that preview leaves the current sender alone
   and that malformed rows or an incompatible setting never start a sweep.
+- Cancel a sweep before its first arm completes, then repeat with a service
+  interruption before the first arm checkpoint. Confirm the saved receipt
+  opens and downloads with the complete plan. Pass that plan to Preview
+  and compare every resolved recipe and capture setting with the original.
+  Include an ordered reference repeat and a grid that deduplicates to one arm.
+  Check that failure to write the initial plan leaves the saved sender active.
 - Stay on Sweeps during an API-started run. Check that its live chart shows
   the same three jack series and most recent paired reading as Harness
   for the current arm. Check the starting state, the gap between arms, a

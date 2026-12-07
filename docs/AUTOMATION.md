@@ -114,6 +114,15 @@ arm has been recorded. `capture_settings`, `restart_each` and
 `profile_schema` describe the selected run. Older receipts may have
 `null` for fields they did not record.
 
+The service saves the original request under `plan` before the first
+arm. Pass it to `/api/sweep/preview` to check it against the current
+version before running it again. `planned_variants` records the exact arm
+order after validation and any grid deduplication. It records changes
+relative to `plan.base` and leaves the automatic reference implicit.
+`arms` holds the outcomes collected so far. A cancelled or interrupted
+run can have a plan and zero outcomes. Older receipts may only contain
+the arms that ran.
+
 The run keeps recipes temporary. When it ends, the service requests the
 saved profile again. Poll `/api/state` to see the saved `settings`,
 `playback.running`, `playback.output_ready`, and `playback.confirmed_settings`.

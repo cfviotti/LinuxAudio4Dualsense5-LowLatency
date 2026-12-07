@@ -104,7 +104,9 @@ to open a saved run while another sweep is active. **Earlier results**
 steps back through the selected run, and **Latest arms** returns to its
 newest 50 arms. Select **Follow current sweep** to return to the live results.
 **Save sweep data** exports the selected saved receipt, including retained
-arms from an interrupted run. **Older saved runs** pages through the list.
+arms from an interrupted run. A new receipt includes the full planned
+sequence even if playback stopped before an arm finished.
+**Older saved runs** pages through the list.
 
 The reference result stays visible while you page through the selected
 run. Select an arm number or **Inspect reference** to see its full
