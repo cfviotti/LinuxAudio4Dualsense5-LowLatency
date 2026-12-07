@@ -38,6 +38,8 @@ class StartupPrime:
                       'reprime_available': 1}
         if self.spec['report'] != 0x36:
             self.match['headset_report_id'] = self.spec['report']
+        if self.spec['report'] == 0x34:
+            self.match['compact_prefix8'] = self.spec['compact_prefix8']
         self.stats = stats
         self.command = command
         self.old_stream = packet_snapshot(stats).get('stream')

@@ -430,6 +430,7 @@ class Playback:
         phase_pacing = recipe["pacing"] == "phase"
         prime = StartupPrime(self.stats, self.reprime,
                              {"fe": recipe["fe"], "frames": 512, "report": report_id(recipe),
+                              "compact_prefix8": int(recipe["compact_prefix8"]),
                               "codec_applied": int(recipe["codec"] == "low_delay"),
                               "phase_pacing": int(phase_pacing),
                               "phase_margin_us": recipe["phase_margin_us"] if phase_pacing else 0})

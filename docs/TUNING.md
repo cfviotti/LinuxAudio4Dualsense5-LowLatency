@@ -25,7 +25,7 @@ the interface or settings schema, the tab pauses its controls and offers
 
 | Control | Scope |
 |---|---|
-| FE byte, compact byte 8 and headphone gain | Set when the compact sender starts. FE and byte 8 are controller report values with empirical effects. |
+| FE byte, compact byte 8 and headphone gain | Set when the compact sender starts. The lab accepts FE 0–255 and byte 8 values 24, 28, 32, 33 and 34. The compact sender confirms byte 8 before the startup reset. The reference profile uses 32. |
 | Opus mode | Selects restricted low delay or audio encoding. The sender can change encoders during playback. |
 | Packet timing | Choose cadence relative to the incoming source block, or enforce a fixed minimum spacing between writes. Switching timing policy restarts audio. |
 | Phase margin and worker polling | Apply in phase pacing mode. Polling at 250 µs occurs close to the expected source block. The worker uses a 1,000 µs interval outside that region. |
@@ -40,6 +40,10 @@ sample conversion. Its format is compact report 0x34. The optional
 playback and mic lab has different report requirements. Profiles verify
 their mode and the settings available to it before applying. Exports
 include the full recipe and schema version.
+
+Byte 8 values 33 and 34 were used in earlier experiments. They need
+their own latency and continuity measurements with this release sender.
+[Historical byte-8 build checks](../research/archive/senders/README.md#how-the-timed-candidates-were-prepared)
 
 Turning off bass vibration resets its level, cutoff and gain in the
 draft. Save a bass-enabled recipe first if you want to recall those values.

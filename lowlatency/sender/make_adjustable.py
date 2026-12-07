@@ -16,6 +16,9 @@ EDITS = {
         'worker_poll_policy(getenv("EDGE_AUDIO_WORKER_POLL_US")) <= 0',
     "    d.worker_poll_us = 250;":
         '    d.worker_poll_us = (unsigned)worker_poll_policy(getenv("EDGE_AUDIO_WORKER_POLL_US"));',
+    '                 strcmp(prefix8, "32"))) return 2;':
+        '                 strcmp(prefix8, "32") && strcmp(prefix8, "33") &&\n'
+        '                 strcmp(prefix8, "34"))) return 2;',
     "d.neo_headset_fe != 24 ||\n            d.compact_prefix8 != 32 || tuning.frames != 512 || tuning.low_delay != 1 ||\n            !d.phase_pacing || d.phase_margin_us != 400":
         "d.neo_headset_fe != (unsigned)slot || tuning.frames != 512",
     "    int feedback_ppm;":

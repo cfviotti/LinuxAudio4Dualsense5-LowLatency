@@ -50,7 +50,7 @@ FIELDS.update({
               "choices": {"low_delay": "Restricted low delay", "audio": "Audio"},
               "modes": ["adjustable"], "apply": "live", "group": "Audio and packet format"},
     "compact_prefix8": {"label": "Compact byte 8", "type": "choice", "default": "32",
-                        "choices": {"24": "24", "28": "28", "32": "32"},
+                        "choices": {value: value for value in ("24", "28", "32", "33", "34")},
                         "description": "Raw controller report field. Its firmware meaning is unknown.",
                         "modes": ["adjustable"], "apply": "restart", "group": "Audio and packet format"},
     "pacing": {"label": "Packet timing", "type": "choice", "default": "phase",

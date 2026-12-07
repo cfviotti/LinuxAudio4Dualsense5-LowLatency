@@ -201,6 +201,11 @@ recovery and tuning behavior.
   output available and sends no duplicate request. Deliver a late matching
   report, then repeat with a report from a different sender stream.
   Verify that the manual re-prime route also requires the current stream.
+- In the compact lab, select byte 8 values 33 and 34, then restore the
+  tested FE24 recipe. Verify the requested and confirmed values in both
+  panels and the exact readback in a sweep. Give the startup supervisor a
+  compact report with the wrong byte value and confirm it waits for a match.
+  Record separate hardware results for the experimental values.
 - After successful playback, stop the probe or source and leave the sender
   open. Confirm that Playback reports no writes in the latest window when
   the sender reports zero, even with an earlier positive write count.
