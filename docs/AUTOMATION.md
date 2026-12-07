@@ -93,6 +93,7 @@ the same selected Harness settings.
 | `GET /api/sweeps` | Lists saved run IDs, newest first. Pass the returned `earlier_before` as `?before=<id>` for older saved runs. |
 | `GET /api/sweep?run=<id>` | Returns the newest arm page for a specific live or saved run. Add `&before=<earlier_before>` to get an earlier arm page for that same run. |
 | `GET /api/harness` | Returns recent live probe measurements and recorder ownership. A blank value indicates unavailable timing. |
+| `POST /api/harness/game-phase` | Send the active manual `recording` ID and `phase` set to `game_running` or `after_game`, in that order. The reply includes the marker and the per-phase window summaries. Capture exports retain both. |
 | `GET /api/harness/latest-windows` | Downloads the latest saved manual window export. It remains available after restarting the service. Add `?recording=<id>` to request a specific recording. The endpoint returns `409` if the latest file contains a different recording. |
 | `GET /api/harness/completed-windows` | Downloads the most recent manual capture that reached its scheduled end. A partial capture can replace the latest download and leaves this one available. It accepts the same optional `recording` ID. |
 | `POST /api/harness/recorder` | Saves `{"settings":{"ssh_host":"…","line_in":"…"},"revision":"…"}`. Use the revision from `GET /api/harness` → `recorder`. Hardware and endpoint checks occur when a probe starts. |

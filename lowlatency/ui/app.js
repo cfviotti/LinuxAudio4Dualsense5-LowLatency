@@ -513,6 +513,7 @@ const isActive = (state) => ["starting", "waiting", "measuring", "stopping"].inc
 const traceSeries = [
   ["deck_ms", "#88cbfa"], ["edge_ms", "#f4ac7e"], ["delay_ms", "#c4f477"],
 ];
+const gamePhaseNames = { before_game: "Before game", game_running: "Game running", after_game: "After closing game" };
 let captureSnapshot;
 let captureStateAvailable = false;
 let captureActionPending = false;
@@ -623,8 +624,10 @@ function renderPlot() {
   const values = rows.flatMap((row) => traceSeries.map(([key]) => row[key]).filter(Number.isFinite));
   const min = 10 * Math.floor(Math.min(0, ...values) / 10);
   const max = 10 * Math.ceil(Math.max(10, ...values) / 10);
+  const markers = (captureSnapshot.game_markers || []).map((mark) => mark.t_s)
+    .filter((time) => from <= time && time <= until);
   for (const id of ["latency-plot", "tuning-latency-plot", "sweep-latency-plot"]) {
-    drawChart(el(id), rows, traceSeries, { from, until, min, max });
+    drawChart(el(id), rows, traceSeries, { from, until, min, max, markers });
   }
 }
 
@@ -871,6 +874,7 @@ function drawCapture(state) {
   el("start-capture").disabled = captureActionPending || !state.available || running || !!state.sweep_owned || recorderSaving;
   drawSweepStart(state);
   el("stop-capture").disabled = captureActionPending || !running || state.state === "stopping" || !!state.external || !!state.sweep_owned;
+  drawGamePhases(state);
   el("export-capture").disabled = captureActionPending || !state.id || state.summary.windows === 0
     || running || !!state.external || !!state.sweep_owned;
   el("capture-archive").hidden = !state.archive_available;
@@ -937,6 +941,33 @@ function drawCapture(state) {
   renderPlot();
 }
 
+function drawGamePhases(state) {
+  const markers = state.game_markers || [];
+  const manual = !state.external && !state.sweep_owned && ["waiting", "measuring"].includes(state.state);
+  const ready = manual && captureStateAvailable && !captureActionPending && !!state.samples.length;
+  el("capture-game-controls").hidden = !manual;
+  el("mark-game-running").disabled = !ready || markers.length > 0;
+  el("mark-game-closed").disabled = !ready || markers.length !== 1 || state.samples.at(-1).t_s <= markers[0].t_s;
+  const phases = state.game_phases || [];
+  el("capture-game-results").hidden = phases.length === 0;
+  const timing = (value) => value ? value.median_ms.toFixed(2) + " / " + value.p90_ms.toFixed(2) : "—";
+  el("capture-game-rows").replaceChildren(...phases.map((phase) => {
+    const row = document.createElement("tr");
+    const header = document.createElement("th");
+    header.scope = "row";
+    header.textContent = gamePhaseNames[phase.phase] || phase.phase;
+    row.append(header);
+    const cells = [phase.start_s.toFixed(2) + " s", timing(phase.delay_ms), timing(phase.deck_ms), timing(phase.edge_ms),
+      (phase.delay_ms?.count ?? 0) + " of " + phase.windows, phase.flagged_edge_only_windows];
+    for (const value of cells) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.append(cell);
+    }
+    return row;
+  }));
+}
+
 function markCaptureUnavailable() {
   captureStateAvailable = false;
   const message = "Could not read the measurement status."
@@ -944,7 +975,9 @@ function markCaptureUnavailable() {
   el("capture-status").textContent = message;
   el("tuning-capture-status").textContent = message;
   el("capture-window").hidden = true;
-  for (const id of ["start-capture", "stop-capture", "export-capture"]) el(id).disabled = true;
+  for (const id of ["start-capture", "stop-capture", "export-capture", "mark-game-running", "mark-game-closed"]) {
+    el(id).disabled = true;
+  }
   recorderBusy = true;
   drawRecorderForm();
   drawSweepStart(null);
@@ -1028,6 +1061,13 @@ function setupCapture() {
     const recording = captureSnapshot?.id;
     if (recording) changeCapture("stop", { recording }, el("stop-capture"));
   });
+  for (const [id, phase] of [["mark-game-running", "game_running"], ["mark-game-closed", "after_game"]]) {
+    const button = el(id);
+    button.addEventListener("click", () => {
+      const recording = captureSnapshot?.id;
+      if (recording) changeCapture("game-phase", { recording, phase }, button);
+    });
+  }
   el("export-capture").addEventListener("click", async () => {
     const result = el("capture-export-result");
     const recording = captureSnapshot?.id;

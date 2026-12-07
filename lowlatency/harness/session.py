@@ -40,6 +40,7 @@ CHART_LIMIT = 128 * 1024
 ARCHIVE_LIMIT = 16 * 1024 * 1024
 STANDALONE_ACTIVE = {"starting", "waiting", "measuring", "stopping"}
 TIMING_BASIS = "Common ADC positions and, where aligned, bounded Deck and Windows clocks."
+GAME_PHASES = ("before_game", "game_running", "after_game")
 
 
 class SweepUnconfirmed(ValueError):
@@ -216,17 +217,37 @@ def quantiles(values):
             "p90_ms": values[round(.9 * (len(values) - 1))], "count": len(values)}
 
 
-def window_readback(rows):
-    summary = {key: quantiles([row[key] for row in rows if row.get(key) is not None])
-               for key in ("deck_ms", "edge_ms", "delay_ms")}
-    summary["windows"] = len(rows)
-    summary["flagged_edge_only_windows"] = sum(row.get("edge_only", False) for row in rows)
+def window_summary(rows):
+    return {key: quantiles([row[key] for row in rows if row.get(key) is not None])
+            for key in ("deck_ms", "edge_ms", "delay_ms")} | {
+        "windows": len(rows),
+        "flagged_edge_only_windows": sum(row.get("edge_only", False) for row in rows),
+    }
+
+
+def game_phase_readback(rows, markers):
+    if not markers:
+        return []
+    boundaries = [0, *(mark["adc_frame"] for mark in markers), None]
+    summaries = []
+    for phase, start, end in zip(GAME_PHASES, boundaries, boundaries[1:]):
+        selected = []
+        for row in rows:
+            last = row["anchor"]["adc_frame_end"]
+            if last - row["window_frames"] >= start and (end is None or last <= end):
+                selected.append(row)
+        summaries.append({"phase": phase, "start_s": round(start / RATE, 3), **window_summary(selected)})
+    return summaries
+
+
+def window_readback(rows, markers):
     # Keep only chartable scalar measurements in the real-time API.
     fields = ("t_s", "deck_ms", "edge_ms", "delay_ms", "uncertainty_ms", "edge_only", "epoch")
     samples = [{key: row[key] for key in fields if key in row} for row in rows[-480:]]
     latest = ({key: rows[-1].get(key) for key in ("t_s", "reason", "edge_db", "deck_db",
                                                 "edge_match", "deck_match", "edge_only")} if rows else None)
-    return {"summary": summary, "samples": samples, "latest_window": latest}
+    return {"summary": window_summary(rows), "samples": samples, "latest_window": latest,
+            "game_phases": game_phase_readback(rows, markers)}
 
 
 def elapsed(qpc, release, echoes):
@@ -288,6 +309,7 @@ class Harness:
         self.first_context = None
         self.last_observation = None
         self.context = deque(maxlen=128)
+        self.game_markers = []
         self.input_rate = None
         self.probe_hash = None
         self.probe_build = None
@@ -406,6 +428,7 @@ class Harness:
             if expected_profile is None:
                 self.archive_error = False
             self.context.clear()
+            self.game_markers.clear()
             self.route = None
             self.page_scan_timing = None
             self.recording_id = secrets.token_hex(8)
@@ -441,6 +464,26 @@ class Harness:
                 self.state = "stopping"
                 self.message = "Stopping the probe and Windows recorder"
 
+    def mark_game_phase(self, recording, phase):
+        if phase not in GAME_PHASES[1:]:
+            raise ValueError("Choose game running or after game.")
+        with self.lock:
+            if recording != self.recording_id:
+                raise RecorderBusy("The capture changed. Check the current chart before marking a phase.")
+            if self.sweep_fd is not None or self.state not in ("waiting", "measuring") or not self.samples:
+                raise RecorderBusy("Wait for a local manual capture with at least one window.")
+            if phase in (marker["phase"] for marker in self.game_markers):
+                raise RecorderBusy("That phase was already marked in this recording.")
+            if phase != GAME_PHASES[len(self.game_markers) + 1]:
+                raise ValueError("Mark the game as running before marking it closed.")
+            frame = self.samples[-1]["anchor"]["adc_frame_end"]
+            if self.game_markers and frame <= self.game_markers[-1]["adc_frame"]:
+                raise RecorderBusy("Wait for another measurement window before marking a new phase.")
+            marker = {"phase": phase, "adc_frame": frame, "t_s": round(frame / RATE, 3)}
+            self.game_markers.append(marker)
+            self.window_revision += 1
+            return marker
+
     def close(self):
         self.stop()
         if self.worker:
@@ -468,6 +511,7 @@ class Harness:
             state, message, route, settings = self.state, self.message, self.route, self.settings
             recording_id = self.recording_id
             page_scan_timing = self.page_scan_timing
+            game_markers = list(self.game_markers)
             sweep_arm = self.sweep_arm
             continuity = self.continuity
             other_playback = self.other_playback
@@ -480,7 +524,7 @@ class Harness:
         if snapshot is None:
             readback = cached[1]
         else:
-            readback = window_readback(snapshot)
+            readback = window_readback(snapshot, game_markers)
             with self.lock:
                 if self.window_revision == revision:
                     self.cached_readback = revision, readback
@@ -490,6 +534,7 @@ class Harness:
         return {"state": state, "message": message, "available": setup["settings"] is not None,
                 "recorder": setup, "route": route,
                 "settings": settings, **readback, "summary": summary, "id": recording_id,
+                "game_markers": game_markers,
                 "sweep_arm": sweep_arm, "page_scan_timing": page_scan_timing,
                 "other_playback": other_playback, "source_geometry": source_geometry,
                 "archive_available": archive is not None, "archive_error": archive_error,
@@ -536,6 +581,8 @@ class Harness:
                 context.insert(0, self.first_context)
             return {"recording": self.recording_id, "route": self.route, "state": self.state,
                     "sweep_arm": self.sweep_arm, "page_scan_timing": self.page_scan_timing,
+                    "game_markers": list(self.game_markers),
+                    "game_phases": game_phase_readback(self.samples, self.game_markers),
                     "capture_settings": self.settings.copy(), **self._capture_format(),
                     "sender_at_start": self.first_context["sender"] if self.first_context else None,
                     "last_sender_observation": self.last_observation,

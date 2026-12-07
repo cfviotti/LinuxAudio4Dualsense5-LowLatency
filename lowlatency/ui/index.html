@@ -213,6 +213,14 @@
           <p id="capture-status" role="status">Reading recorder setup</p>
           <p id="capture-action-result" class="action-result" role="status"></p>
           <p id="capture-sweep-link" hidden><a href="#sweeps">Open the active sweep</a></p>
+          <div id="capture-game-controls" class="tuning-capture" hidden>
+            <h3>Mark gameplay phases</h3>
+            <p class="muted">Start the probe before opening the game. Mark when it is running and again after closing it.</p>
+            <div class="actions">
+              <button id="mark-game-running" type="button" class="secondary" disabled>Game running</button>
+              <button id="mark-game-closed" type="button" class="secondary" disabled>Game closed</button>
+            </div>
+          </div>
         </article>
         <article class="card">
           <h2>Measurement summary</h2>
@@ -231,6 +239,16 @@
           </div>
         </article>
       </div>
+      <article id="capture-game-results" class="card event-card" hidden>
+        <h2>Gameplay comparison</h2>
+        <p class="muted">Values are median and p90 in ms. The markers use the latest analyzed window when clicked.</p>
+        <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable gameplay comparison">
+          <table aria-label="Jack timing by gameplay phase">
+            <thead><tr><th scope="col">Phase</th><th scope="col">From</th><th scope="col">Edge minus Deck</th><th scope="col">Deck</th><th scope="col">Edge</th><th scope="col">Matched</th><th scope="col">Flagged windows</th></tr></thead>
+            <tbody id="capture-game-rows"></tbody>
+          </table>
+        </div>
+      </article>
       <article class="card event-card">
         <h2>Jack latency</h2>
         <ul class="legend" aria-label="Latency series">

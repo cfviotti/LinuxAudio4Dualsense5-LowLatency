@@ -466,6 +466,11 @@ recovery and tuning behavior.
    audio, and jack reconnect in actual use. Preserve the game's volume
    and mute setting after the measurement. Record any audible issue
    alongside the exact phase and route.
+   Use Harness markers for a continuous recording when practical.
+   Confirm phase exports exclude windows that overlap either marker,
+   survive service restart in the saved manual capture, and reject
+   duplicate or stale recording IDs. Keep those markings separate
+   from independently observed launch and exit times.
 
 Run the qualifier from a fresh source checkout or newly extracted package.
 Use the saved Harness export and the separate verification receipt for

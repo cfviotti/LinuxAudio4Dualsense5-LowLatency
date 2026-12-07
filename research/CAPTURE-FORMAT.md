@@ -124,6 +124,22 @@ then request `GET /api/harness/windows?recording=<id>` or send
 replaced it, the service responds with `409`. Omitting the ID targets
 the current panel capture. Standalone captures have their own controls.
 
+For a gameplay comparison, start a manual capture before opening the game.
+Choose **Game running** after the game reaches the state you want to
+measure. Choose **Game closed** after you exit it. Keep the probe playing
+through all three phases. Harness shows each phase's timing and matched
+window count, and draws the chosen boundaries on the chart. Take a fresh
+capture for the next game. These labels are manual and do not detect the
+game's exact launch or exit time. They leave the game's audio settings alone.
+
+Exports with markers contain `game_markers` and `game_phases`. Each marker
+uses the most recent analyzed window's ending frame on the resampled ADC
+timeline, also reported as `t_s`. Phase summaries include only windows
+fully inside that phase. Windows that straddle a marker and startup data
+remain in the full export. Before the first marker the capture has the
+ordinary full-run summary. Phase timing is descriptive and does not issue
+a continuity or release qualification verdict.
+
 **Download latest saved manual capture** opens the most recent panel
 capture with windows, including after a service restart. The service
 also saves a capture that reaches its scheduled end as the last completed

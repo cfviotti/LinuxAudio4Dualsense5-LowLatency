@@ -181,7 +181,7 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                                      "error": "The control connection expired. Check the current state before trying again."})
                 return
             if self.path not in ("/api/profile", "/api/preview", "/api/harness/start", "/api/harness/stop",
-                                 "/api/harness/recorder",
+                                 "/api/harness/recorder", "/api/harness/game-phase",
                                  "/api/sweep/preview", "/api/sweep/start", "/api/sweep/stop", "/api/reprime", "/api/restart",
                                  "/api/controller", "/api/radio/classic-scan", "/api/packets/mark", "/api/catalog/draft",
                                  "/api/presets/save", "/api/presets/remove"):
@@ -274,6 +274,13 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
             if path == "/api/harness/start":
                 harness.start(payload, scan_readback=radio.capture_readback, page_timing=radio.capture_page_timing)
                 return 202, harness.status()
+            if path == "/api/harness/game-phase":
+                if (not isinstance(payload, dict) or payload.keys() != {"recording", "phase"}
+                        or not isinstance(payload["recording"], str) or not RECORDING_ID.fullmatch(payload["recording"])
+                        or not isinstance(payload["phase"], str)):
+                    raise ValueError("Include the current recording ID and gameplay phase.")
+                harness.mark_game_phase(payload["recording"], payload["phase"])
+                return 200, harness.status()
             if path == "/api/harness/stop":
                 if harness.external_capture_active():
                     raise RecorderBusy("The standalone recorder controls its own playback.")
