@@ -1665,6 +1665,81 @@
       ]
     },
     {
+      "id": "fe32-piecewise-short-loss-source-check",
+      "date": "2026-11-10",
+      "name": "Separate shifted source slices from bounded low-energy candidates",
+      "evidence_kind": "offline paired analog analysis and generated counterexamples",
+      "archive": "DETECTOR-CONTROLS.md#a-short-energy-dip-can-be-a-timing-shift",
+      "original_candidate_slices_by_capture": [0, 62, 0],
+      "original_flagged_intervals": 15,
+      "flagged_capture_slices": {
+        "recovered_at_another_lag": 34,
+        "low_energy_near_bounded_arrival": 7,
+        "uncertain": 21
+      },
+      "reversed_source_matches": 0,
+      "generated_source_relocation_ms": 35,
+      "provenance": [
+        {
+          "path": "notes/windows-wasapi-paired-b-piecewise-short-loss-20261110.md",
+          "last_revision": "40e59e94eb9454d78c503c7815d8f620e966a6ca",
+          "blob": "7a31065b8cde27b437dd1bef87c8f3ec3c0a3d43"
+        },
+        {
+          "path": "notes/windows-wasapi-paired-b-piecewise-independent-review-20261110.md",
+          "last_revision": "865e8477d6e6bddeb8bc11e3ae2dfb82b08c4385",
+          "blob": "31c911b82c4a25a9bf11f9633c7bfc48c181488e"
+        },
+        {
+          "path": "analysis/windows-wasapi-paired-b/piecewise_short_loss.py",
+          "last_revision": "392a3d73f8c0568a2bf2c6efa43edcf9b52398b5",
+          "blob": "b5df6c9204900d9c1b69ec0d189c8febd051ca40",
+          "exact_copy": "archive/analysis/windows-wasapi-paired-b/piecewise_short_loss.py"
+        },
+        {
+          "path": "analysis/windows-wasapi-paired-b/test_piecewise_short_loss.py",
+          "last_revision": "392a3d73f8c0568a2bf2c6efa43edcf9b52398b5",
+          "blob": "e406c2f4bab325b6bec8f103481c312517a52c4f",
+          "exact_copy": "archive/analysis/windows-wasapi-paired-b/test_piecewise_short_loss.py"
+        },
+        {
+          "path": "analysis/windows-wasapi-paired-b/test_piecewise_independent.py",
+          "last_revision": "8eb84b0f75a2fdc225da3d7074dd0a2203b83710",
+          "blob": "29015203e68feb5ad89f2263b62d9cb401e61375",
+          "exact_copy": "archive/analysis/windows-wasapi-paired-b/test_piecewise_independent.py"
+        },
+        {
+          "path": "analysis/windows-wasapi-paired-b/source_lineage.py",
+          "last_revision": "0aacd54460c8b60c7976cd6440e73b487151aa72",
+          "blob": "7c85771752daa2e0d7846f38fdad2a4c77975772",
+          "exact_copy": "archive/analysis/windows-wasapi-paired-b/source_lineage.py"
+        },
+        {
+          "path": "analysis/windows-wasapi-paired-b/host_source_lineage.py",
+          "last_revision": "0aacd54460c8b60c7976cd6440e73b487151aa72",
+          "blob": "7bc94dbfc8dc92129f967ef619fe356e22bcc9e3",
+          "exact_copy": "archive/analysis/windows-wasapi-paired-b/host_source_lineage.py"
+        },
+        {
+          "path": "analysis/windows-b-fanout/b_diagnostics.py",
+          "last_revision": "0aacd54460c8b60c7976cd6440e73b487151aa72",
+          "blob": "a1d519b739b7a3bf76919bf5b98eaeae3cd414f6",
+          "exact_copy": "archive/analysis/windows-b-fanout/b_diagnostics_native.py"
+        },
+        {
+          "path": "analysis/loopback-audio/loopback_audio.py",
+          "last_revision": "832447e87528759dcb1d5b7ba2ce05d95a8c09c4",
+          "blob": "815154886dc74041556ce71343807cc019e69007",
+          "exact_copy": "archive/analysis/loopback-audio/loopback_audio.py"
+        },
+        {
+          "path": "analysis/windows-wasapi-paired-b/piecewise_independent_review.py",
+          "last_revision": "6682f5df73a8c6c1efaf5577b0b418a9f19647c1",
+          "blob": "0507badff6be9aabf624c62759504989cb071f68"
+        }
+      ]
+    },
+    {
       "id": "fe24-optional-compact-short-comparison",
       "date": "2026-11-30",
       "name": "Reference and optional senders with compact playback and extras off",

@@ -49,3 +49,57 @@ The archived scripts implement the historical exploratory detectors.
 Use the [current replay guide](CAPTURE-FORMAT.md) to score release
 captures. The acoustic recordings are represented by their reviewed
 aggregate observations.
+
+## A short energy dip can be a timing shift
+
+An offline review of three FE32 paired Line In recordings found that the
+original 5 ms energy screen flagged nothing in two recordings and 62
+overlapping slices across 15 intervals in the other. The review matched
+each flagged source slice within 25 ms of its expected arrival.
+It recovered **34 slices at a different lag**, found **7 still low near
+their bounded expected arrival**, and left **21 uncertain**. The same
+source played backward matched none of the 62 flagged slices. The Deck
+branch matched the source in all 120 checked 100 ms windows, and both
+host monitors matched the full active source in the flagged recording.
+
+Nearby source matches bounded the expected arrival for the low slices.
+Allowing 2 ms beyond that bracket still left two roughly 10 ms low-energy
+cores. This is evidence about the recorded Edge-side signal, not proof
+that those source pieces disappeared. An independent search within
+100 ms of the expected arrival recovered none of the low or uncertain
+slices at the same correlation threshold. Farther shifts, changed
+waveforms and faults confined to one capture branch remained possible.
+Finding a slice at another lag does not make the shift benign. None
+of these checks identifies which component caused the changes.
+[Run provenance](index.json)
+
+### Reproduce the generated timing controls
+
+The [historical analyzer](archive/analysis/windows-wasapi-paired-b/piecewise_short_loss.py)
+ships with two sets of generated controls. One checks a clean signal,
+an inserted 12 ms mute, and a relocated slice. The other moves an
+exact 12 ms source segment 35 ms later. The narrow search misses it,
+while the wider source match recovers it and rejects the reversed
+slice. A separate control shows why widening an energy-only window can
+find unrelated audio without finding the missing source.
+
+Use Python 3 and NumPy from a source checkout. The commands stage the
+historical 44.1 kHz diagnostic under its original import name without
+replacing the [earlier 48 kHz variant](archive/analysis/windows-b-fanout/b_diagnostics.py).
+Both test scripts generate their own samples in memory.
+
+```sh
+archive="$PWD/research/archive/analysis"
+mkdir -p dist/research
+work=$(mktemp -d "$PWD/dist/research/wasapi-piecewise.XXXXXX")
+mkdir "$work/windows-wasapi-paired-b" "$work/windows-b-fanout" "$work/loopback-audio"
+cp "$archive"/windows-wasapi-paired-b/*.py "$work/windows-wasapi-paired-b/"
+cp "$archive/windows-b-fanout/b_diagnostics_native.py" "$work/windows-b-fanout/b_diagnostics.py"
+cp "$archive/loopback-audio/loopback_audio.py" "$work/loopback-audio/"
+python3 -I -B -m unittest discover -s "$work/windows-wasapi-paired-b" -p 'test_piecewise_*.py'
+```
+
+The checks reproduce the method's behavior on known inputs. They do not
+replay the physical results, which require the original private source,
+paired Line In recording and host-monitor WAVs. No audio device or
+Windows connection is needed for the generated controls.
