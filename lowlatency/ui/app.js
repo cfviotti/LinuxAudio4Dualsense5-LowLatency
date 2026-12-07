@@ -419,6 +419,7 @@ function draw() {
   drawController(playback.controller);
   drawClassicScan(snapshot.classic_scan);
   drawSettings(settings, playback);
+  drawSweepStart();
   if (stateAvailable) drawRestoration(snapshot);
   drawMicrophone(snapshot.playback, settings);
   const packet = playback.confirmed;
@@ -1166,9 +1167,16 @@ function sweepBase() {
 
 function drawSweepStart(capture = captureSnapshot) {
   el("sweep-recorder-setup").hidden = !capture || capture.available;
-  el("start-sweep").disabled = !sweepStateAvailable || !captureStateAvailable
+  if (snapshot) {
+    const base = "Base for a new sweep · " + label(sweepBase()) + (stateAvailable ? "" : " · Last read");
+    if (el("sweep-base").textContent !== base) el("sweep-base").textContent = base;
+  }
+  const canPreview = stateAvailable && sweepStateAvailable && !latestSweep?.active && !sweepActionPending;
+  el("preview-sweep").disabled = !canPreview;
+  el("start-sweep").disabled = !canPreview || !captureStateAvailable
     || !capture?.available || isActive(capture.state) || !!capture.sweep_owned
-    || recorderBusy || recorderSaving || !!latestSweep?.active || sweepActionPending || !sweepPreview || !!snapshot?.external_capture;
+    || recorderBusy || recorderSaving || !sweepPreview || !sameProfile(sweepPreview.base, sweepBase())
+    || !!snapshot?.external_capture;
 }
 
 function markSweepUnavailable(message) {
@@ -1191,14 +1199,12 @@ function drawSweep(sweep) {
   latestSweep = sweep;
   sweepStateAvailable = true;
   if (drawSweepCapture(captureStateAvailable ? captureSnapshot : undefined)) renderPlot();
-  el("sweep-base").textContent = "Base for a new sweep · " + label(sweepBase());
   for (const control of el("sweep-axes").querySelectorAll("input, select, button")) control.disabled = sweep.active;
   el("add-sweep-axis").disabled = sweep.active;
   el("sweep-design").disabled = sweep.active;
   el("sweep-variants").disabled = sweep.active;
   el("sweep-switch").disabled = sweep.active;
   el("sweep-keep-windows").disabled = sweep.active;
-  el("preview-sweep").disabled = sweep.active || sweepActionPending;
   drawSweepStart();
   el("stop-sweep").disabled = !sweep.active || sweep.stopping || sweepActionPending;
   el("sweep-recorder-busy").hidden = !snapshot.external_capture;
@@ -1482,6 +1488,7 @@ function setupSweeps() {
   let draftGeneration = 0;
   let actionGeneration = 0;
   const axes = el("sweep-axes");
+  const planStatus = el("sweep-plan-status");
   let editedBase;
   let savedListRevision;
   const refreshSavedSweeps = setupSavedSweeps();
@@ -1520,8 +1527,7 @@ function setupSweeps() {
     }
   });
 
-  function available() {
-    const base = sweepBase();
+  function available(base = sweepBase()) {
     return Object.entries(options.fields).filter(([id, field]) => id !== "route" && editable(field, base));
   }
 
@@ -1547,7 +1553,8 @@ function setupSweeps() {
   }
 
   function draft() {
-    const base = { base: sweepBase(), capture: { ...captureOptions(), probe_route: "bluetooth" },
+    const base = sweepBase();
+    const plan = { base, capture: { ...captureOptions(), probe_route: "bluetooth" },
       restart_each: el("sweep-switch").value === "restart",
       keep_windows: el("sweep-keep-windows").checked };
     if (el("sweep-design").value === "ordered") {
@@ -1557,24 +1564,60 @@ function setupSweeps() {
       } catch {
         throw new Error('Enter a JSON list of recipe changes, such as [{"fe":23}, {}].');
       }
-      return { ...base, variants };
+      return { ...plan, variants };
     }
     const matrix = {};
+    const choices = new Map(available(base));
     for (const row of axes.children) {
       const key = row.querySelector("select").value;
+      const field = choices.get(key);
+      if (!field) throw new Error(options.fields[key].label + " is unavailable for this base. Change or remove that setting.");
       if (key in matrix) throw new Error("Choose each sweep setting once.");
       const input = row.querySelector(".axis-values");
-      const values = valuesFor(input, options.fields[key]);
-      if (!values.length) throw new Error("Select a value for " + options.fields[key].label + ".");
+      const values = valuesFor(input, field);
+      if (!values.length) throw new Error("Select a value for " + field.label + ".");
       matrix[key] = [...new Set(values)];
     }
-    return { ...base, axes: matrix };
+    return { ...plan, axes: matrix };
   }
 
   function invalidate() {
     draftGeneration += 1;
     sweepPreview = undefined;
     el("start-sweep").disabled = true;
+    planStatus.textContent = "";
+  }
+
+  function setAxisChoices(select, key, choices) {
+    const items = choices.map(([id, field]) => new Option(field.label, id));
+    if (!choices.some(([id]) => id === key)) {
+      const unavailable = new Option(options.fields[key].label + " · Unavailable", key);
+      unavailable.disabled = true;
+      items.unshift(unavailable);
+    }
+    if (items.length === select.options.length && items.every((item, index) =>
+      item.value === select.options[index].value && item.text === select.options[index].text
+      && item.disabled === select.options[index].disabled)) return;
+    select.replaceChildren(...items);
+    select.value = key;
+  }
+
+  function syncBase() {
+    const base = sweepBase();
+    if (editedBase && sameProfile(editedBase, base)) return;
+    const prior = editedBase;
+    editedBase = { ...base };
+    invalidate();
+    if (!prior) {
+      if (base.mode === "adjustable") addAxis("fe", [23, 24, 25, 28]);
+      else addAxis();
+      return;
+    }
+    const choices = available(base);
+    for (const select of axes.querySelectorAll("fieldset > select")) {
+      setAxisChoices(select, select.value, choices);
+    }
+    planStatus.textContent = "The saved profile changed. Your entries are still here. Preview again to use the new base.";
   }
 
   function addAxis(key = undefined, initial = undefined) {
@@ -1587,8 +1630,7 @@ function setupSweeps() {
     title.textContent = "Setting " + (++rowNumber);
     const select = document.createElement("select");
     select.setAttribute("aria-label", title.textContent);
-    for (const [id, field] of choices) select.add(new Option(field.label, id));
-    select.value = selected;
+    setAxisChoices(select, selected, choices);
     const container = document.createElement("div");
     const remove = document.createElement("button");
     remove.type = "button";
@@ -1651,20 +1693,26 @@ function setupSweeps() {
     invalidate();
   });
   el("preview-sweep").addEventListener("click", async () => {
+    if (el("preview-sweep").disabled) return;
+    syncBase();
     const generation = draftGeneration;
     try {
       const requestBody = draft();
       const plan = await post("/api/sweep/preview", requestBody);
       if (generation !== draftGeneration) return;
+      if (!stateAvailable || !sameProfile(requestBody.base, sweepBase())) {
+        syncBase();
+        return;
+      }
       sweepPreview = requestBody;
-      el("sweep-status").textContent = plan.profiles + " comparisons at "
+      planStatus.textContent = plan.profiles + " comparisons at "
         + plan.capture.duration_s + " seconds each, plus recorder setup."
         + (plan.restart_each ? " The sender restarts before each arm." : "");
       drawSweepStart();
     } catch (error) {
       if (generation !== draftGeneration) return;
       invalidate();
-      el("sweep-status").textContent = error.message;
+      planStatus.textContent = error.message;
     }
   });
   async function sweepAction(path, body) {
@@ -1693,7 +1741,7 @@ function setupSweeps() {
     if (el("start-sweep").disabled || !sweepPreview) return;
     if (!sameProfile(sweepPreview.base, sweepBase())) {
       invalidate();
-      el("sweep-status").textContent = "Preview again using the new saved profile.";
+      planStatus.textContent = "Preview again using the new saved profile.";
       return;
     }
     await sweepAction("/api/sweep/start", sweepPreview);
@@ -1725,15 +1773,7 @@ function setupSweeps() {
       if (!document.hidden && !el("sweeps").hidden && !sweepActionPending) {
         const value = await request("/api/sweep");
         if (actionGeneration !== generation) return;
-        const base = sweepBase();
-        if (!editedBase || !sameProfile(editedBase, base)) {
-          axes.replaceChildren();
-          rowNumber = 0;
-          editedBase = { ...base };
-          if (base.mode === "adjustable") addAxis("fe", [23, 24, 25, 28]);
-          else addAxis();
-          invalidate();
-        }
+        if (stateAvailable) syncBase();
         drawSweep(value);
         const revision = (value.run || "") + "/" + Number(value.active);
         if ((savedListRevision === undefined || !value.active && revision !== savedListRevision)

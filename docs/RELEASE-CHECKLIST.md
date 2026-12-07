@@ -435,6 +435,12 @@ recovery and tuning behavior.
   panel and receipt. Repeat through the local API and verify that the panel
   follows that run live. Check that preview leaves the current sender alone
   and that malformed rows or an incompatible setting never start a sweep.
+- Enter several sweep settings, then change the saved profile in another
+  tab while a preview is pending. Verify that the grid preserves its
+  values, flags any incompatible settings and rejects the old preview.
+  Check the custom sequence too. Temporarily interrupt Playback state
+  while sweep status still responds. Confirm Preview and Run wait for a
+  current base and the panel keeps the draft.
 - Cancel a sweep before its first arm completes, then repeat with a service
   interruption before the first arm checkpoint. Confirm the saved receipt
   opens and downloads with the complete plan. Pass that plan to Preview

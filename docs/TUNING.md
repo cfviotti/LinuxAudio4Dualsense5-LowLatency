@@ -97,6 +97,8 @@ fresh sender session before every arm, including the reference. The
 default restarts only when the settings need it. Receipts record the
 choice and the sender stream observed during each arm. Enter individual
 numbers and inclusive ranges together, for example `23-26, 28`.
+If the saved profile changes, Sweeps keeps your entries. Change or remove
+any setting marked **Unavailable**, then preview again with the new base.
 To compare specific mixtures, choose **Run a custom sequence** and enter
 an ordered JSON list such as `[{"fe":23}, {}, {"fe":25,"phase_margin_us":700}]`
 with the compact lab as your base. The sweep plays the base first, then
