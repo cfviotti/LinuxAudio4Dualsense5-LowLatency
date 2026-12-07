@@ -66,19 +66,29 @@ def verify_sender_output(rows, name, instance):
         raise RuntimeError("The LowLatency Bluetooth output changed during probe setup or playback.")
 
 
-def targets(bluetooth_sink, *, sender_instance=None, bluetooth_only=False):
+def targets(bluetooth_sink, *, route, sender_instance=None):
     sinks = json.loads(command("pactl", "-f", "json", "list", "sinks"))
     candidates = [sink["name"] for sink in sinks if DECK_JACK.fullmatch(sink.get("name", ""))
                   and any(port.get("name") == sink.get("active_port") and port.get("availability") == "available"
                           for port in sink.get("ports", ()))]
     if len(candidates) != 1:
         raise ValueError("Connect the Deck branch to the Deck headphone jack.")
-    output = bluetooth_sink if bluetooth_only else command("pactl", "get-default-sink")
-    if output != bluetooth_sink and not output.startswith(USB_EDGE):
-        raise ValueError("Select the Edge headphone output in SteamOS before starting the probe.")
+    if route == "bluetooth":
+        output = bluetooth_sink
+    elif route == "usb":
+        usb_outputs = [sink["name"] for sink in sinks if sink.get("name", "").startswith(USB_EDGE)]
+        if not usb_outputs:
+            raise ValueError("Connect the Edge by USB and wait for the native Edge output to appear in SteamOS.")
+        output = usb_outputs[0] if len(usb_outputs) == 1 else command("pactl", "get-default-sink")
+        if output not in usb_outputs:
+            raise ValueError("More than one native Edge output is available. Select the intended one in SteamOS.")
+    else:
+        output = command("pactl", "get-default-sink")
+        if output != bluetooth_sink and not output.startswith(USB_EDGE):
+            raise ValueError("Choose a probe output in Harness or select an Edge headphone output in SteamOS.")
     matches = [sink for sink in sinks if sink["name"] == output]
     if len(matches) != 1:
-        raise ValueError("The selected Edge output disappeared.")
+        raise ValueError("The probe's Edge output is unavailable.")
     if output == bluetooth_sink:
         properties = matches[0].get("properties")
         if sender_instance is None or not isinstance(properties, dict) or properties.get(SENDER_INSTANCE) != sender_instance:

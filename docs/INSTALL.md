@@ -139,8 +139,9 @@ back to the qualified headphone configuration.
 [Feature evidence](COMPATIBILITY.md)
 
 Set up the optional Windows recorder in **Harness** using the Deck's SSH
-alias and the Windows Line In name. Harness measures native USB and
-Bluetooth headphone routes with the separate capture rig. [Recorder guide](../research/RECORDER.md)
+alias and the Windows Line In name. Select the Edge Bluetooth or native
+USB probe output in Harness to measure it with the separate capture rig.
+You can also follow the current SteamOS output. [Recorder guide](../research/RECORDER.md)
 
 ## Open the panel from another computer
 

@@ -1001,10 +1001,13 @@ function captureOptions() {
 function setupCapture() {
   el("recorder-setup").hidden = options.harness.recorder_setup !== true;
   setupRecorderForm();
-  const labels = { probe: "Probe sound", level_db: "Probe level (dBFS)",
+  const labels = { probe_route: "Probe output", probe: "Probe sound", level_db: "Probe level (dBFS)",
     window_ms: "Match window (ms)", duration_s: "Capture duration (s)" };
-  const probes = { program: "Program (music-like)", soft: "Soft noise", reference: "Reference",
-    pilot: "Pilot tones", prbs: "One-pass noise (PRBS)" };
+  const choiceLabels = {
+    probe_route: { steam_default: "Follow SteamOS output", bluetooth: "Edge Bluetooth", usb: "Edge native USB" },
+    probe: { program: "Program (music-like)", soft: "Soft noise", reference: "Reference",
+      pilot: "Pilot tones", prbs: "One-pass noise (PRBS)" },
+  };
   for (const [field, values] of Object.entries(options.harness.choices)) {
     const group = document.createElement("div");
     const label = document.createElement("label");
@@ -1013,12 +1016,13 @@ function setupCapture() {
     const input = document.createElement("select");
     input.id = label.htmlFor;
     input.name = field;
-    for (const value of values) input.add(new Option(field === "probe" ? probes[value] || value : String(value), value));
+    for (const value of values) input.add(new Option(choiceLabels[field]?.[value] ?? String(value), value));
     input.value = options.harness.defaults[field];
     group.append(label, input);
     el("capture-fields").append(group);
   }
   const captureForm = el("capture-form");
+  el("capture-probe_route").setAttribute("aria-describedby", "capture-route-note");
   const probe = el("capture-probe");
   const duration = el("capture-duration_s");
   let continuousDuration = duration.value;
@@ -1483,7 +1487,7 @@ function setupSweeps() {
   }
 
   function draft() {
-    const base = { base: sweepBase(), capture: captureOptions(),
+    const base = { base: sweepBase(), capture: { ...captureOptions(), probe_route: "bluetooth" },
       restart_each: el("sweep-switch").value === "restart",
       keep_windows: el("sweep-keep-windows").checked };
     if (el("sweep-design").value === "ordered") {
@@ -1569,7 +1573,9 @@ function setupSweeps() {
     inputs(initial);
   }
 
-  el("capture-form").addEventListener("change", invalidate);
+  el("capture-form").addEventListener("change", (event) => {
+    if (event.target.name !== "probe_route") invalidate();
+  });
   el("sweep-switch").addEventListener("change", invalidate);
   el("sweep-keep-windows").addEventListener("change", invalidate);
   el("sweep-design").addEventListener("change", () => {

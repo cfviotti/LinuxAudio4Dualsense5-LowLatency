@@ -153,6 +153,9 @@ def plan(request):
     if base["route"] != "jack":
         raise ValueError("This measurement requires the Edge headphone route.")
     capture = capture_settings(request["capture"])
+    if capture["probe_route"] == "usb":
+        raise ValueError("Sweeps measure Bluetooth headphones. Use Harness for a native USB capture.")
+    capture["probe_route"] = "bluetooth"
     if ordered:
         variants = request["variants"]
         if not isinstance(variants, list) or not 1 <= len(variants) < MAX_ARMS:

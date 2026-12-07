@@ -208,6 +208,7 @@
           </div>
           <form id="capture-form">
             <div class="capture-fields" id="capture-fields"></div>
+            <p id="capture-route-note" class="muted">The probe output applies to this measurement. Game audio keeps its SteamOS route.</p>
             <p id="capture-probe-note" class="muted" hidden></p>
             <div class="actions">
               <button id="start-capture" type="submit" disabled>Start probe</button>
@@ -272,7 +273,7 @@
               <option value="grid">Try every combination</option>
               <option value="ordered">Run a custom sequence</option>
             </select>
-            <p id="sweep-help">Each sweep measures the base recipe first and uses the same Harness probe settings for every arm.</p>
+            <p id="sweep-help">Each sweep measures the base recipe first over Bluetooth and uses the same Harness probe sound, level, window and duration for every arm.</p>
             <p id="sweep-probe-summary" class="muted"></p>
             <div id="sweep-grid">
               <div id="sweep-axes" aria-label="Settings to vary"></div>

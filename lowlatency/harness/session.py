@@ -30,8 +30,9 @@ from wasapi_stream import MAX_CAPTURE_SECONDS, WasapiStream
 from waveform import Matcher, normalize_options, probe, RATE, PERIOD, PRBS_ANALYSIS_FRAMES
 
 
-DEFAULT = {"probe": "program", "level_db": -30, "window_ms": 500, "duration_s": 60}
-CHOICES = {"probe": ("program", "soft", "reference", "pilot", "prbs"),
+DEFAULT = {"probe_route": "steam_default", "probe": "program", "level_db": -30, "window_ms": 500, "duration_s": 60}
+CHOICES = {"probe_route": ("steam_default", "bluetooth", "usb"),
+           "probe": ("program", "soft", "reference", "pilot", "prbs"),
            "level_db": (-34, -30, -26, -22), "window_ms": (250, 500, 750),
            "duration_s": (6, 30, 60, 180, 480, 488)}
 ONE_PASS = {"probe": "prbs", "duration_s": 30, "scored_seconds": PRBS_ANALYSIS_FRAMES // RATE}
@@ -203,7 +204,7 @@ def capture_settings(value):
     settings = DEFAULT | value
     if any(type(settings[key]) is not type(DEFAULT[key]) or settings[key] not in choices
            for key, choices in CHOICES.items()):
-        raise ValueError("Choose a supported probe, volume, window and duration.")
+        raise ValueError("Choose a supported probe output, sound, level, window and duration.")
     if settings["probe"] == ONE_PASS["probe"] and settings["duration_s"] != ONE_PASS["duration_s"]:
         raise ValueError(f"Use the {ONE_PASS['duration_s']}-second capture for the one-pass probe.")
     return settings
@@ -621,7 +622,7 @@ class Harness:
             if self.cancel.is_set():
                 raise InterruptedError("Capture cancelled before setup.")
             instance = self.playback.headphone_instance()
-            wired, output = targets(OUTPUT, sender_instance=instance, bluetooth_only=expected_profile is not None)
+            wired, output = targets(OUTPUT, route=settings["probe_route"], sender_instance=instance)
             check_output = (partial(self._check_bluetooth_output, name=output, instance=instance)
                             if output == OUTPUT else None)
             with self.lock:

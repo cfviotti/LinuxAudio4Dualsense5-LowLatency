@@ -88,6 +88,11 @@ the same selected Harness settings.
 
 ## Start, follow and save a run
 
+For manual captures, send `probe_route` as `bluetooth`, `usb`, or
+`steam_default` to `POST /api/harness/start`. Omitting the field keeps
+the SteamOS-default behavior. The response and window export identify the
+actual route once it is resolved. Sweeps use Bluetooth throughout.
+
 | Request | What it returns or changes |
 |---|---|
 | `POST /api/sweep/start` with the previewed plan | Starts the run and returns its `run` ID. The panel follows it live. |

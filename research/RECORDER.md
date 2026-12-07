@@ -45,10 +45,14 @@ your `XDG_CONFIG_HOME`. You can also create the file directly.
 
 The endpoint must match one active Windows recording device by exact
 name. The recorder verifies its Windows device ID before opening a
-bounded stereo stream. The user chooses the USB or Bluetooth Edge
-headphone output in SteamOS before starting. The player links its two
-source channels directly to those sinks. For Bluetooth, wait until
-Playback shows the LowLatency headphone output. The Harness checks that
+bounded stereo stream. In **Harness → Probe output**, choose **Edge
+Bluetooth**, **Edge native USB**, or **Follow SteamOS output**. For
+Bluetooth, wait until Playback shows the LowLatency headphone output.
+For native USB, plug in the controller's USB data cable. If multiple
+native Edge outputs are available, select the intended one in SteamOS.
+The probe links its two channels directly to the Deck and Edge jacks and
+leaves game audio on its existing route. The measurement summary shows
+which route the probe actually used. The Harness checks that
 the output belongs to the current sender before opening the recorder. If
 the sender or its probe links change during measurement, the Harness
 ends that run and keeps the windows it already captured.

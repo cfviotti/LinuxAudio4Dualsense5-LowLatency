@@ -265,9 +265,13 @@ recovery and tuning behavior.
 - In the isolated graph, select a same-named output that belongs to a
   different sender. Confirm Bluetooth Harness setup stops before it opens
   the recorder. Replace the owned sink during a run and confirm it ends
-  with its earlier windows preserved. Confirm native USB capture still works
-  with the Bluetooth sender stopped, and a sweep uses the owned Bluetooth
-  sink regardless of the SteamOS default output.
+  with its earlier windows preserved. With the Deck as the SteamOS default,
+  explicitly select the paired Bluetooth sink or the native USB Edge for
+  separate Harness runs. Check the route displayed and exported, the
+  unchanged SteamOS default, and the unavailable-route error. Check USB with
+  the Bluetooth sender stopped, and use the SteamOS default to disambiguate
+  two native USB sinks. Confirm default-following captures still work and
+  sweeps use the owned Bluetooth sink even if the Harness selector is on USB.
 - Use a controlled recorder startup to exercise a rejected SSH key, a
   host-key failure, an incorrect Line In name and a failure to start the
   verified input. Check the stage-specific message. When startup and
@@ -468,7 +472,8 @@ recovery and tuning behavior.
    remains a separate result even if the sender hashes match.
 3. **Measure sustained playback.** Calibrate the stereo channel
    map and keep the recorder, probe and gains fixed. In Harness choose
-   Program, −30 dBFS, 500 ms windows and 488 seconds. Save window data.
+   Edge Bluetooth, Program, −30 dBFS, 500 ms windows and 488 seconds.
+   Save window data.
    Score a fixed 480-second span with the command below. Allow
    up to two seconds from the first ADC anchor to the first confirmed
    paired window. Individual jack timing is optional. Report excluded
