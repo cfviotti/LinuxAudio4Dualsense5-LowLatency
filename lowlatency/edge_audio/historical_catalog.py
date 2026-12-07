@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from settings import DEFAULT, FIELDS, validate
+from settings import DEFAULT, FIELDS, report_id, validate
 
 
 PATH = Path(__file__).resolve().parents[1] / "research" / "profile-catalog.json"
@@ -36,7 +36,14 @@ def draft_for(row):
 
 def catalog():
     document = json.loads(PATH.read_bytes())
-    return document | {"profiles": [row | {"draft_kind": draft_for(row)[0]} for row in document["profiles"]]}
+    profiles = []
+    for row in document["profiles"]:
+        kind, recipe = draft_for(row)
+        preview = None if recipe is None else {
+            "mode": recipe["mode"], "route": recipe["route"], "report": report_id(recipe),
+        }
+        profiles.append(row | {"draft_kind": kind, "draft_preview": preview})
+    return document | {"profiles": profiles}
 
 
 def draft(key):

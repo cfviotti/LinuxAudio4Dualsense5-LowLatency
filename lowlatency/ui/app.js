@@ -2047,18 +2047,29 @@ async function setupHistoricalProfiles() {
   try {
     const data = await request("/api/catalog");
     const entries = new Map(data.profiles.map((row) => [row.id, row]));
-    for (const row of entries.values()) select.add(new Option(row.label, row.id));
+    const routes = options.fields.route.choices;
+    for (const row of entries.values()) {
+      const route = row.draft_kind === "features" ? " · " + routes[row.draft_preview.route] : "";
+      select.add(new Option(row.label + route, row.id));
+    }
     function show() {
       const row = entries.get(select.value);
       const spec = row.spec;
+      const draft = row.draft_preview;
       list(el("historical-details"), {
         "Recorded FE": row.saved_fe,
-        "Requested block": spec.frames + " frames",
-        "Report in manifest": Number.isInteger(spec.report) ? "0x" + spec.report.toString(16) : "Unavailable",
+        "Archived callback request": spec.frames + " frames",
+        "Archived report": Number.isInteger(spec.report) ? "0x" + spec.report.toString(16) : "Unavailable",
         "Historical executable SHA-256": spec.sha256,
+        ...(spec.fallback_sha256 ? { "Historical fallback SHA-256": spec.fallback_sha256 } : {}),
+        ...(draft ? {
+          "Draft playback mode": options.modes[draft.mode],
+          "Draft route": routes[draft.route],
+          "Draft report": "0x" + draft.report.toString(16),
+        } : {}),
       });
       note.textContent = guidance[row.draft_kind] || "This sender is available as a research reference.";
-      button.disabled = !row.draft_kind;
+      button.disabled = !draft;
     }
     select.disabled = false;
     select.addEventListener("change", show);

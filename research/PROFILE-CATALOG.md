@@ -158,9 +158,12 @@ the resulting SHA-256 with the catalog. [Original build runner](archive/analysis
 
 Open **Tuning → Historical profiles** to look up a preset. **Copy to
 tuning draft** loads compatible knobs into the current editor. Review the
-visible mode and settings, then use **Apply changes** when ready. The
-release sender, route and scan settings shown in the UI are the settings
-that apply. Historical measures remain attached to the recorded runs.
+preview of the release mode, route and report before copying. The
+headphone and speaker entries share one historical executable. Their
+drafts start with optional features off, so the headphone draft uses
+`0x34` and the speaker draft uses `0x36`. The archived manifest lists
+`0x36` for both. Use **Apply changes** after comparing the draft with
+the saved recipe. Historical measurements belong to their recorded runs.
 
 ## How the historical picker evolved
 

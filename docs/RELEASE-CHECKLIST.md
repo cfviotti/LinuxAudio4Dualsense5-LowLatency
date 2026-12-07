@@ -312,6 +312,9 @@ recovery and tuning behavior.
 - Review the historical catalog in Tuning. Check that copying a compact
   recipe changes only the draft, that unsupported historical engines stay
   read-only, and that the sealed FE24 recipe remains available directly.
+  Confirm the two optional entries identify their routes. Compare the
+  archived report and draft report for each entry with the report shown
+  in the editor after copying. Check both executable pins for Original.
 - Save, load, replace, export and remove a named recipe. Check duplicate
   names and stale edits from a second browser. Confirm that **Apply changes**
   controls activation. Reinstall and check retention, then import an old
