@@ -824,6 +824,83 @@
       ]
     },
     {
+      "id": "fe24-actual-callback-exit-controls",
+      "date": "2026-11-28",
+      "name": "FE24 recovery with measured 128, 256 and 1024 frame clients and a no-client repeat of the 256-frame schedule",
+      "archive": "FRAME-RECOVERY.md#measure-what-the-client-and-sender-actually-receive",
+      "evidence_kind": "paired analog and physical PipeWire callback observations",
+      "observed_client_frames": [128, 256, 1024],
+      "observed_edge_frames": 512,
+      "verified_client_callbacks": [12169, 6039, 1502],
+      "paired_windows_per_phase": 119,
+      "edge_exit_median_shift_ms": [1.05, 1.91, 1.39],
+      "paired_exit_median_shift_ms": [1.12, 2.00, 1.75],
+      "no_client_control_edge_exit_median_shift_ms": 1.70,
+      "no_client_control_paired_exit_median_shift_ms": 1.87,
+      "provenance": [
+        {
+          "path": "analysis/fe24-frozen-ruler/mixed-request-only-20261128.json",
+          "last_revision": "ebf32fe2871b4ad2ca1e4f71935e0dddba78d4a4",
+          "blob": "7a55a181d07423484cbc7f7b9efdca97d3f70235"
+        },
+        {
+          "path": "analysis/fe24-frozen-ruler/mixed-128-recovery-20261128.json",
+          "last_revision": "bad8db898446998b57fc3f2f992990e3dafc94b5",
+          "blob": "4dce5faf44791fe8316216efc2486a42d9e24964"
+        },
+        {
+          "path": "analysis/fe24-frozen-ruler/mixed-256-recovery-20261128.json",
+          "last_revision": "ebf32fe2871b4ad2ca1e4f71935e0dddba78d4a4",
+          "blob": "8bdeec9797ed30ee453ec73bbb45e3493d03d5cc"
+        },
+        {
+          "path": "analysis/fe24-frozen-ruler/mixed-256-sham-20261128.json",
+          "last_revision": "491b20fe75878476461cd4bd45fce3c512427a88",
+          "blob": "12b2e8fa47ebb4daa0566a39f0f92a0f04b08c2d"
+        },
+        {
+          "path": "analysis/fe24-frozen-ruler/mixed-1024-recovery-20261128.json",
+          "last_revision": "bad8db898446998b57fc3f2f992990e3dafc94b5",
+          "blob": "7fa22581da047c90359c259b8349d94db8355744"
+        }
+      ]
+    },
+    {
+      "id": "fe24-direct-callback-geometry",
+      "date": "2026-11-28",
+      "name": "Direct FE24 sink callback sizes across three node latency requests",
+      "archive": "FRAME-RECOVERY.md#a-client-linked-directly-to-the-fe24-sink",
+      "evidence_kind": "physical PipeWire callback observations and generated trace controls",
+      "requested_client_frames": [128, 256, 1024],
+      "observed_client_frames": [512, 512, 512],
+      "observed_edge_frames": 512,
+      "verified_client_callbacks": [196, 197, 195],
+      "provenance": [
+        {
+          "path": "analysis/fe24-frozen-ruler/direct-callback-geometry-20261128.json",
+          "last_revision": "335103d04e701b97d10b3a55b10453b086aeeb82",
+          "blob": "5649cd410a0560fa1328cfb9ef76120bf626bcaf"
+        },
+        {
+          "path": "analysis/fe24-direct-callback-witness/README.md",
+          "last_revision": "1ae3c22c7b6452b2b5a75c48b3f8874edaabdf21",
+          "blob": "20dbf1069e113bb257762f280609b7d955ff501b"
+        },
+        {
+          "path": "analysis/fe24-direct-callback-witness/trace.py",
+          "last_revision": "1ae3c22c7b6452b2b5a75c48b3f8874edaabdf21",
+          "blob": "c610a092ca9e516561c833dd29ec9923cd8836cb",
+          "exact_copy": "archive/analysis/fe24-direct-callback-witness/trace.py"
+        },
+        {
+          "path": "analysis/fe24-direct-callback-witness/test_trace.py",
+          "last_revision": "1ae3c22c7b6452b2b5a75c48b3f8874edaabdf21",
+          "blob": "1c9acf7ce96edab867ce17754928bd71de16658e",
+          "exact_copy": "archive/analysis/fe24-direct-callback-witness/test_trace.py"
+        }
+      ]
+    },
+    {
       "id": "fe24-report35-recovery-idle-control",
       "date": "2026-11-28",
       "name": "FE24 0x35 client recovery and matched idle schedule",

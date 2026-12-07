@@ -24,6 +24,69 @@ startup floor for the byte-65 feedback controller. It uses the feedback
 as an observed timing signal. The project did not recover the field's
 firmware definition. [Feedback design and controls](FEEDBACK.md)
 
+## Measure what the client and sender actually receive
+
+On November 28 a diagnostic fixture ran a silent client on its own
+driver while the Edge remained on a 512-frame driver. A 128-frame
+request initially produced 6,023 actual 256-frame callbacks under the
+Deck's 256-frame minimum. The probe stayed alive after that client and
+driver closed, but the requested geometry had not occurred. For an
+actual 128-frame comparison, the fixture temporarily lowered the
+runtime minimum to 128 and verified its restoration afterward.
+
+Three separate captures verified their client callback sizes and
+followed the same Program probe from baseline through exit. Each phase
+lasted 30 seconds with 119 matched analog pairs. The sender held 512
+frames throughout, with zero carryover, write failures or detected
+Edge-only cuts. Changes below are exit medians minus each run's baseline.
+
+| Actual client frames | Verified client callbacks | Edge median change | Edge minus Deck median change |
+|---:|---:|---:|---:|
+| 128 | 12,169 | +1.05 ms | +1.12 ms |
+| 256 | 6,039 | +1.91 ms | +2.00 ms |
+| 1024 | 1,502 | +1.39 ms | +1.75 ms |
+
+Each arm exceeded the ±1 ms recovery limit for both medians. In the
+256-frame arm the narrow window around teardown moved +0.74 ms on Edge
+and +0.62 ms paired. In a fresh run with the same sender, probe and
+schedule but no client, the full recovery changes were +1.70 and
++1.87 ms. The paired delay curves had a descriptive correlation of
+0.998 at matching recorder ages over 375 windows. This control
+reproduced most of the shift without a client. A small change at
+teardown and the cause of the broader movement remained open.
+[Run provenance](index.json)
+
+### A client linked directly to the FE24 sink
+
+A separate geometry check linked each silent client directly to the
+then-installed FE24 sink for about two seconds. It used the temporary
+128-frame runtime minimum and left the global forced quantum at zero.
+The client recorded the requested buffer size returned by PipeWire, the
+cycle size and the frames it queued. All three measurements were 512 in
+every verified callback. The Edge sender also reported 512 frames.
+
+| Client's `node.latency` request | Observed client frames | Observed Edge frames | Verified client callbacks |
+|---:|---:|---:|---:|
+| 128 | 512 | 512 | 196 |
+| 256 | 512 | 512 | 197 |
+| 1024 | 512 | 512 | 195 |
+
+The direct-link check measured callback geometry. The analog exit results
+above used the independent-client fixture. Later game results cover the
+tested local and Remote Play paths separately.
+[Game measurements](MEASUREMENT-HISTORY.md#following-a-game-launch-and-exit) · [Run provenance](index.json)
+
+The archived [trace validator](archive/analysis/fe24-direct-callback-witness/trace.py)
+checks a complete callback CSV for compatible frame counts, monotonic
+times and clean shutdown. Its historical fixture supplies generated
+rows for that path, including unavailable timing, empty buffers and
+invalid frame counts. Run it with Python's standard library from the
+release source tree.
+
+```sh
+python3 -I -B research/archive/analysis/fe24-direct-callback-witness/test_trace.py
+```
+
 ## An idle control reproduced two apparent recovery failures
 
 On November 28, an FE24 candidate kept the existing sender logic and
