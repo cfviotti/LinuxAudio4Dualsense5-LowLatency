@@ -40,6 +40,10 @@ over them. Its offsets include that acoustic path. The portable graph
 and feeder controls document how the later runner verified its links
 before releasing the probe. [Early Neo measurements](NEO-EARLY-MEASUREMENTS.md)
 
+A forward and reverse acoustic comparison also tested FE48 against
+FE255. Its validity gate and the failed reverse arm are preserved with
+the aggregate checks. [Neo FE comparisons](NEO-FE-COMPARISONS.md)
+
 The integration work added an exclusive writer lease, a supervised child
 and a user-level audio output. In source-only checks, a fabricated
 cgroup and disposable processes exercised checks for late exits,

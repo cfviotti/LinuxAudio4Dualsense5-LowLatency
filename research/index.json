@@ -3203,6 +3203,118 @@
           "exact_copy": "archive/analysis/live-session-prep/graph_check.py"
         }
       ]
+    },
+    {
+      "id": "neo-acoustic-fe255-48-forward",
+      "date": "2026-11-09",
+      "name": "Neo FE255 to FE48 acoustic comparison with a reverse control",
+      "evidence_kind": "physical acoustic with host monitor, sampled coexistence and replay review",
+      "archive": "NEO-FE-COMPARISONS.md#compare-both-settings-in-the-same-setup",
+      "requested_fe_order": [
+        255,
+        48,
+        48,
+        255
+      ],
+      "mic_1_median_offsets_ms": [
+        274.781,
+        110.885,
+        122.24,
+        261.823
+      ],
+      "eligible_arms": 4,
+      "provenance": [
+        {
+          "path": "notes/fe-physical-ab-independent-interpretation.md",
+          "last_revision": "86dfaa3927d1cfeb84ff563c0f13233b2b415575",
+          "blob": "ef8f68534d92e83aae5e60380e0096b605c17cbf"
+        },
+        {
+          "path": "notes/neo-fe-physical-candidate-draft.md",
+          "last_revision": "eb89bffe93d5e253d9b19ba726e6516cf60dfc13",
+          "blob": "a094185a2aa333d3b83fc760d13eb8be3bac8aa3"
+        }
+      ]
+    },
+    {
+      "id": "neo-acoustic-fe48-255-reverse",
+      "date": "2026-11-09",
+      "name": "Reverse Neo FE48 and FE255 bracket with a failed coexistence sample",
+      "evidence_kind": "physical acoustic and observationally incomplete fourth arm",
+      "archive": "NEO-FE-COMPARISONS.md#reverse-order-and-keep-the-failed-arm-visible",
+      "requested_fe_order": [
+        48,
+        255,
+        255,
+        48
+      ],
+      "mic_1_median_offsets_ms": [
+        120.25,
+        267.021,
+        246.667,
+        108.479
+      ],
+      "eligible_arms": 3,
+      "observational_only_arm": 4,
+      "provenance": [
+        {
+          "path": "notes/fe-reverse-physical-independent-interpretation.md",
+          "last_revision": "d8a3c109022be3c0a2f0901954993ee9a0729d08",
+          "blob": "b8c909c6676eef19e18043c44080499c23bdcffe"
+        },
+        {
+          "path": "notes/neo-fe-physical-candidate-draft.md",
+          "last_revision": "eb89bffe93d5e253d9b19ba726e6516cf60dfc13",
+          "blob": "a094185a2aa333d3b83fc760d13eb8be3bac8aa3"
+        }
+      ]
+    },
+    {
+      "id": "neo-acoustic-sampled-coexistence-validator",
+      "date": "2026-11-09",
+      "name": "Neo acoustic aggregate eligibility and synthetic coexistence controls",
+      "evidence_kind": "historical source and generated process-metadata controls",
+      "archive": "NEO-FE-COMPARISONS.md#archived-evidence-checks",
+      "provenance": [
+        {
+          "path": "analysis/neo-fe-physical-lab/assess_aggregate.py",
+          "last_revision": "2e33187fca6e2a20f9f488e8ce56044485306c89",
+          "blob": "ed0662634ec4ce088af1705e92bb845501c0a84a",
+          "exact_copy": "archive/analysis/neo-fe-physical-lab/assess_aggregate.py"
+        },
+        {
+          "path": "analysis/neo-fe-physical-lab/steam_observational.py",
+          "last_revision": "2e33187fca6e2a20f9f488e8ce56044485306c89",
+          "blob": "326ede09e7fb92fad887cac52a318d8f608229ea",
+          "exact_copy": "archive/analysis/neo-fe-physical-lab/steam_observational.py"
+        },
+        {
+          "path": "analysis/neo-fe-physical-lab/test_steam_observational.py",
+          "last_revision": "2e33187fca6e2a20f9f488e8ce56044485306c89",
+          "blob": "d333c88bada9037920af0e166f48de5cfad51f1c",
+          "exact_copy": "archive/analysis/neo-fe-physical-lab/test_steam_observational.py"
+        },
+        {
+          "path": "analysis/neo-fe-gate-diagnostic/runtime4/assess_aggregate.py",
+          "last_revision": "564919ed9c2f8f5f1dc3e5021b28527af0bccb23",
+          "blob": "ed0662634ec4ce088af1705e92bb845501c0a84a"
+        },
+        {
+          "path": "analysis/neo-fe-gate-diagnostic/runtime4/steam_observational.py",
+          "last_revision": "564919ed9c2f8f5f1dc3e5021b28527af0bccb23",
+          "blob": "326ede09e7fb92fad887cac52a318d8f608229ea"
+        },
+        {
+          "path": "analysis/neo-fe-reverse-ab/runtime2/assess_aggregate.py",
+          "last_revision": "217746171a8a1d30ef62e0c4131ac917b2505f24",
+          "blob": "ed0662634ec4ce088af1705e92bb845501c0a84a"
+        },
+        {
+          "path": "analysis/neo-fe-reverse-ab/runtime2/steam_observational.py",
+          "last_revision": "217746171a8a1d30ef62e0c4131ac917b2505f24",
+          "blob": "326ede09e7fb92fad887cac52a318d8f608229ea"
+        }
+      ]
     }
   ]
 }
