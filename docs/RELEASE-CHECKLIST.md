@@ -124,6 +124,9 @@ recovery and tuning behavior.
   unit, enablement and running state, and retry the intended install or update.
   Also check that recovery preserves an unexpected edit to the unit and that a
   second interrupted recovery can resume from the pending record.
+  Interrupt an update before it writes the candidate service file, then
+  remove the candidate directory in the isolated account. Verify recovery
+  can still restore the previous, intact package and service file.
   Repeat first install, same-version install and interrupted update recovery
   with a symlinked home data directory such as `~/.local/share` in the
   isolated account. Confirm the installer can still read its version links
@@ -199,6 +202,10 @@ recovery and tuning behavior.
   browser and sender intervals. Check missed windows, a stopped stream,
   reconnect, a service restart and export. Confirm a listening marker
   appears on host timing and stays distinct from the paired analog chart.
+  Stop or replace the sender immediately after a sample and check its
+  readback changes from live to recorded before that sample ages out.
+  Compare callback sizes, carryover, queue refusal and the three re-prime
+  counts with the underlying sender receipt.
 - Restart the active sender without editing the saved profile. Confirm
   it opens a new stream, rejects a duplicate request for the old
   generation, and leaves the saved profile and its revision intact.

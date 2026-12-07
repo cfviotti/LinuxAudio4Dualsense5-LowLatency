@@ -117,6 +117,14 @@ sender instances and where it missed samples. **Display refresh** controls
 the browser's updates. The sender's telemetry interval controls how often
 there is a new window to display.
 
+The latest sample stays available after a stop or restart and is labeled
+as recorded until the active sender supplies a new sample. The sender
+reports its cumulative counts of callbacks with a size other than 512,
+partial blocks carried into later callbacks, and source frames refused
+when the queue fills. The re-prime counters show requests, starts, and
+resumes separately. These counters describe the host path. Use Harness to
+check whether a change affected the audio at the jack.
+
 **Measured jack latency** shows the same three series as **Harness** while
 a probe is running. It identifies an unavailable pair and a stopped
 measurement separately. Harness also shows the latest window's branch

@@ -469,9 +469,11 @@ def recover_activation():
             raise RuntimeError("The previous service file could not be recovered from an installed package.")
     if before is None and (record["enabled"] != "disabled" or record["active"]):
         raise ValueError("The pending activation record requires a missing prior service file.")
+    present = current_unit()
+    # The prior unit can establish ownership even if the staged target became unreadable.
     if (installed("current") not in (current, target)
             or installed("previous") not in (current, previous)
-            or current_unit() not in (None, before, unit_for(target))):
+            or (present not in (None, before) and present != unit_for(target))):
         raise RuntimeError("Installed files have changed since activation started. Check the service and install links before recovering.")
     restore_activation(before, current, previous, record["enabled"], record["active"])
     ACTIVATION.unlink()

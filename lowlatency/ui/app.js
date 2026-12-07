@@ -23,7 +23,17 @@ const groups = new Map();
 const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: "medium" });
 
 function list(element, entries) {
-  const rows = Object.entries(entries).flatMap(([label, value]) => {
+  const fields = Object.entries(entries);
+  const children = element.children;
+  if (children.length === fields.length * 2 && fields.every(([label], index) => children[index * 2].textContent === label)) {
+    fields.forEach(([, value], index) => {
+      const description = children[index * 2 + 1];
+      const content = value == null ? "" : String(value);
+      if (description.textContent !== content) description.textContent = content;
+    });
+    return;
+  }
+  const rows = fields.flatMap(([label, value]) => {
     const term = document.createElement("dt");
     const description = document.createElement("dd");
     term.textContent = label;
@@ -577,8 +587,8 @@ function renderPacketPlot() {
   const { rows, now_ms: now, window_ms: length } = packetTrace;
   const sender = rows.filter((row) => row.kind === "sender").map((row) => ({
     t_s: (row.sample_ms - now) / 1000,
-    gap: row.window_sent > 0 && row.max_gap_us > 0 ? row.max_gap_us / 1000 : null,
-    write: row.window_sent > 0 && Number.isFinite(row.max_write_us) ? row.max_write_us / 1000 : null,
+    gap: row.max_gap_us > 0 ? row.max_gap_us / 1000 : null,
+    write: row.max_write_us > 0 || (row.window_sent > 0 && row.max_write_us === 0) ? row.max_write_us / 1000 : null,
     stream: row.stream,
     maxStep: 1.7 * (row.sample_period_ms || 250) / 1000,
   }));
@@ -590,23 +600,34 @@ function renderPacketPlot() {
 }
 
 function drawPackets(status) {
-  const { latest, fresh, now_ms: now } = status;
-  const age = latest ? Math.max(0, now - latest.sample_ms) : null;
-  el("packet-status").textContent = !latest ? "Waiting for sender telemetry" : fresh
-    ? "Host write timing" + (latest.window_ms > 0 ? " · Latest sender window " + latest.window_ms + " ms" : "")
-    : "Sender telemetry stopped · Last sample " + Math.floor(age / 1000) + " s ago";
+  const { latest, fresh, sender_active: active, latest_current: current, now_ms: now } = status;
+  let caption = active ? "Waiting for this sender’s first sample" : "No sender running";
+  if (fresh) {
+    caption = "Live host write timing";
+    if (latest.window_ms > 0) caption += " · " + latest.window_ms + " ms window";
+  } else if (current) {
+    caption = "No recent telemetry from the running sender";
+  }
+  if (latest && !fresh) caption += " · Last recorded sample " + Math.floor(Math.max(0, now - latest.sample_ms) / 1000) + " s ago";
+  el("packet-status").textContent = caption;
   const microseconds = (value) => Number.isFinite(value) ? (value / 1000).toFixed(2) + " ms" : "Unavailable";
-  const frame = (count) => Number.isInteger(count) && count > 0 ? count : "—";
+  const count = (value) => Number.isInteger(value) ? value : "—";
+  const frame = (value) => value > 0 ? value : "—";
+  const report = latest?.headset_report_id > 0 ? "0x" + latest.headset_report_id.toString(16) : "—";
   list(el("packet-summary"), latest ? {
-    "Longest gap / write": latest.window_sent > 0
-      ? microseconds(latest.max_gap_us || null) + " / " + microseconds(latest.max_write_us) : "No report sent",
+    "Longest gap / write": latest.max_gap_us > 0 || latest.max_write_us > 0 || latest.window_sent > 0
+      ? microseconds(latest.max_gap_us || null) + " / " + microseconds(latest.max_write_us) : "No write measured",
     "Reports per second": Number.isFinite(latest.window_sent) && latest.window_ms > 0
       ? (latest.window_sent * 1000 / latest.window_ms).toFixed(1) : "Unavailable",
-    "FE / Opus mode": (latest.fe ?? "—") + " / " + (latest.codec_applied === 1 ? "Low delay" : latest.codec_applied === 0 ? "Audio" : "—"),
+    "Report format / FE": report + " / " + (latest.sent > 0 ? count(latest.fe) : "—"),
+    "Opus mode": latest.codec_applied === 1 ? "Restricted low delay" : latest.codec_applied === 0 ? "Audio" : "Unavailable",
     "Frames observed / requested": frame(latest.block_observed) + " / " + frame(latest.block_requested),
+    "Other callback sizes / partial blocks carried forward": count(latest.non512_callbacks) + " / " + count(latest.staging_carry_events),
     "Late gaps in window": latest.late_gaps ?? "Unavailable",
-    "Failed writes / queue full": (latest.failed ?? "—") + " / " + (latest.queue_full ?? "—"),
-    "Last counter / re-primes": (latest.counter ?? "—") + " / " + (latest.reprime_resumed ?? "—"),
+    "Failed writes / full-queue events": count(latest.failed) + " / " + count(latest.queue_full),
+    "Source frames not queued": count(latest.unadmitted_frames),
+    "Last report counter": latest.sent > 0 ? count(latest.counter) : "Unavailable",
+    "Re-primes requested / started / resumed": [latest.reprime_requested, latest.reprime_started, latest.reprime_resumed].map(count).join(" / "),
   } : {});
   el("packet-export").disabled = !packetTrace.rows.length;
   renderPacketPlot();
@@ -652,7 +673,8 @@ function setupPacketTrace() {
         drawPackets(next);
       }
     } catch {
-      el("packet-status").textContent = "Could not read sender telemetry";
+      el("packet-status").textContent = packetTrace?.latest
+        ? "Could not read sender telemetry · Showing the last recorded sample" : "Could not read sender telemetry";
     } finally {
       setTimeout(pollPackets, Number(el("packet-refresh").value));
     }
