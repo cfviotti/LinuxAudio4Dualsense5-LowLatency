@@ -27,6 +27,7 @@ CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 UNIT_PATH = CONFIG / "systemd/user" / UNIT
 HERE = Path(__file__).resolve().parent
 PLAYBACK_LIBS = ("libpipewire-0.3.so.0", "libopus.so.0", "libz.so.1")
+PLAYBACK_BINARIES = ("sender-bin", "sender-adjustable", "sender-optional")
 HARNESS_LIBS = ("libsamplerate.so.0", "libfftw3.so.3")
 ENABLEMENT = {"enabled", "enabled-runtime", "disabled"}
 STOPPED = {"inactive", "failed"}
@@ -194,7 +195,7 @@ def required_glibc(directory):
     try:
         record = json.loads(path.read_bytes())["elf_dependencies"]
         versions = [tuple(map(int, value.removeprefix("GLIBC_").split(".")))
-                    for binary in ("sender-bin", "sender-adjustable", "sender-optional")
+                    for binary in PLAYBACK_BINARIES
                     for value in record[binary]["glibc_versions"]]
         return max(versions, default=())
     except (KeyError, TypeError, ValueError, AttributeError) as error:
@@ -229,17 +230,28 @@ print("profile-ready")
         raise RuntimeError("This version could not read the saved profile. See Saved profile recovery in docs/INSTALL.md.")
 
 
+def check_playback_binaries(directory):
+    if platform.system() != "Linux" or platform.machine() != "x86_64":
+        raise ValueError("This package needs x86-64 Linux.")
+    for name in PLAYBACK_BINARIES:
+        sender = directory / "bin" / name
+        # Preview packages shipped before the optional sender was added.
+        if name == "sender-optional" and not sender.exists() and not (directory / "BUILD.json").is_file():
+            continue
+        if not sender.is_file() or not os.access(sender, os.X_OK):
+            raise ValueError(f"{name} is missing or cannot be executed in {directory}.")
+        with sender.open("rb") as binary:
+            header = binary.read(20)
+        if (not header.startswith(b"\x7fELF\x02\x01\x01") or header[18:20] != b"\x3e\x00"
+                or header[16:18] not in (b"\x02\x00", b"\x03\x00")):
+            raise ValueError(f"{name} needs to be an x86-64 Linux executable.")
+
+
 def preflight(directory, *, report=False):
     key = manifest(directory)
     read_unit(directory)
+    check_playback_binaries(directory)
     check_saved_profile(directory)
-    sender = directory / "bin/sender-bin"
-    with sender.open("rb") as binary:
-        header = binary.read(20)
-    if (platform.system() != "Linux" or platform.machine() != "x86_64" or not os.access(sender, os.X_OK)
-            or not header.startswith(b"\x7fELF\x02\x01\x01") or header[18:20] != b"\x3e\x00"
-            or header[16:18] not in (b"\x02\x00", b"\x03\x00")):
-        raise ValueError("This package needs the executable x86-64 sender and an x86-64 system.")
     minimum = required_glibc(directory)
     runtime = os.confstr("CS_GNU_LIBC_VERSION") or ""
     version = re.fullmatch(r"glibc (\d+(?:\.\d+)+)", runtime)
@@ -274,11 +286,13 @@ def preflight(directory, *, report=False):
         raise RuntimeError(f"The upstream Bluetooth service ({UPSTREAM_UNIT}) {conflict}. "
                            "Switch between senders using the existing-install section in docs/INSTALL.md.")
     if report:
-        print("Package checksums, x86-64 sender, user service manager and audio dependencies are ready.")
+        print("Package checksums, x86-64 senders, user service manager and audio dependencies are ready.")
         print(f"Host C library: {runtime or 'unavailable'}. Playback requirement: "
               + (".".join(map(str, minimum)) if minimum else "unrecorded") + ".")
         lab = [name for name in ("ssh", "pw-dump", "pw-top", "pw-link") if not shutil.which(name)]
         lab.extend(library_missing(HARNESS_LIBS))
+        if not os.access(directory / "bin/continuous-probe", os.X_OK):
+            lab.append("executable continuous-probe")
         print("Optional recorder tools missing: " + ", ".join(lab) + "." if lab
               else "Optional local recorder tools found. The Windows recorder has its own setup.")
     return key
@@ -293,12 +307,14 @@ def stage(key):
     if target.exists():
         if manifest(target) != key:
             raise RuntimeError("The installed version does not match its manifest.")
+        check_playback_binaries(target)
         return target
     with tempfile.TemporaryDirectory(dir=versions) as folder:
         pending = Path(folder) / "files"
         shutil.copytree(HERE, pending)
         if manifest(pending) != key:
             raise RuntimeError("The staged version does not match the package.")
+        check_playback_binaries(pending)
         pending.rename(target)
     return target
 

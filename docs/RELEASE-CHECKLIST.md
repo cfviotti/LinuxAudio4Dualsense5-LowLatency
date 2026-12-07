@@ -44,10 +44,10 @@ recovery and tuning behavior.
   [Build procedure](BUILD.md)
 - Compare the pinned-container build from independent clones, including a
   checkout whose directory name contains spaces. Add a disposable local
-  Git export exclusion and an inherited `MAKEFILES` value. Confirm the
-  resulting package still contains the committed source and that an output
-  directory symlink is rejected. Record the observed archive and sender
-  digests separately from the historical installation.
+  Git export exclusion and inherited `MAKEFILES`, `CPATH` and
+  `PKG_CONFIG_PATH` overrides. Confirm identical build and package bytes
+  and that an output directory symlink is rejected. Record the observed
+  archive and sender digests separately from the historical installation.
 - Run the source-based archive verifier against each candidate and the
   final downloaded artifact. Record its JSON receipt. Use disposable
   copies to verify that a different source revision, broken checksum,
@@ -78,6 +78,9 @@ recovery and tuning behavior.
   entries. Confirm installer failure happens before file staging or a service
   change when a playback prerequisite is missing. Include a shell that can
   query systemctl without reaching the same user manager over D-Bus.
+  Remove the execute bit from one lab sender in an extracted package and
+  then in an existing staged version. Check that neither can be activated
+  and that the current service continues using its previous package.
 - Verify the conflict check with upstream's Bluetooth unit active and
   with it enabled but stopped. Confirm LowLatency activation works once
   the upstream unit is stopped and disabled. Compare upstream's unit and

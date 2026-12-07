@@ -21,7 +21,9 @@ def command(args, env):
 def build_release(staging):
     env = dict(os.environ)
     for argument in ("CFLAGS", "CPPFLAGS", "LDFLAGS", "MAKEFILES", "MAKEFLAGS", "GNUMAKEFLAGS",
-                     "MAKEOVERRIDES", "MFLAGS", "LD_PRELOAD"):
+                     "MAKEOVERRIDES", "MFLAGS", "CPATH", "C_INCLUDE_PATH", "LIBRARY_PATH",
+                     "COMPILER_PATH", "GCC_EXEC_PREFIX", "LD_RUN_PATH", "LD_LIBRARY_PATH", "LD_PRELOAD",
+                     "PKG_CONFIG_PATH", "PKG_CONFIG_LIBDIR", "PKG_CONFIG_SYSROOT_DIR"):
         env.pop(argument, None)
     env["LC_ALL"] = "C"
 

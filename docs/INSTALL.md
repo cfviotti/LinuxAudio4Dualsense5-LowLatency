@@ -15,10 +15,12 @@ and optional recorder dependencies before installing.
 python3 -B install.py check
 ```
 
-The check verifies package files, the x86-64 sender, the recorded glibc
+The check verifies package files, the x86-64 playback senders, the recorded glibc
 requirement when available, and access to the session sound server and user
 service manager. It works before pairing. The installer repeats playback
-checks before staging files or switching the service.
+checks before staging files or switching the service. If extracting the
+archive lost execute permissions, extract it again on the Deck before
+installing.
 
 ```sh
 python3 -B install.py install

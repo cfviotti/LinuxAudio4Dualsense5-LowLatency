@@ -21,7 +21,10 @@ the container is available.
 
 To use native build tools, install Python 3.12 or later, Git, GCC, Make,
 pkg-config, binutils, and the PipeWire, Opus and zlib development headers.
-From the checkout, run the same builder directly.
+Install the headers and libraries where the local tools find their system
+packages. The release builder clears inherited Make flags and compiler,
+linker and pkg-config search-path overrides. From the checkout, run the
+same builder directly.
 
 ```sh
 python3 -B lowlatency/build_release.py dist/package
@@ -90,10 +93,11 @@ that will be uploaded. [Release checklist](RELEASE-CHECKLIST.md)
 A local build and an Actions build are both usable as review candidates.
 GitHub starts with Actions disabled on a new fork. Once Actions is enabled
 and the reviewed branch is present on the fork, dispatch by workflow file
-and explicit branch. On the fork's `main` branch the same filename was
-originally the upstream tag publisher. Review the file on the candidate
-branch first, then compare the completed run's head commit with the commit
-you intend to package.
+and explicit branch. GitHub discovers manual workflows on the default
+branch. The fork's upstream `main` has the same filename and a manual
+entry point alongside its tag publisher. Review the workflow on the
+candidate branch first, then compare the completed run's head commit
+with the commit you intend to package.
 
 ```sh
 gh workflow run release.yml --repo cfviotti/LinuxAudio4Dualsense5-LowLatency --ref low-latency
@@ -101,6 +105,7 @@ gh workflow run release.yml --repo cfviotti/LinuxAudio4Dualsense5-LowLatency --r
 
 [Fork workflow on main](https://github.com/cfviotti/LinuxAudio4Dualsense5-LowLatency/blob/main/.github/workflows/release.yml)
 · [GitHub CLI workflow dispatch](https://cli.github.com/manual/gh_workflow_run)
+· [GitHub manual workflow requirements](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
 · [Workflows on forks](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflows-in-forked-repositories)
 
 Keep the extracted review artifact's player archive, checksum and
