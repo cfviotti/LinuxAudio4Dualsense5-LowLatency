@@ -90,8 +90,15 @@ Speaker, bass and mic can switch to the larger Bluetooth report. The mode
 change is shown before applying. Bass level, cutoff and gain can update
 during playback when bass is active. The diagnostics panel reports the host's
 measured audio and its outgoing vibration signal. Physical motor movement
-needs its own check. In an earlier mic trial Steam disconnected the controller,
-so microphone compatibility remains open. Restore the tested profile to go
+needs its own check.
+
+When the microphone is enabled and its input appears, select **DualSense
+Edge microphone (BT lab)** in SteamOS or in the app that should use it.
+Enabling the feature does not change the default input. The Microphone card
+shows source availability, decoded frames and recent signal level separately,
+even when Spectrum is off. A decoded frame does not prove that the app
+received it. In an earlier mic trial Steam disconnected the controller, so
+microphone compatibility remains open. Restore the tested profile to go
 back to the qualified headphone configuration.
 [Feature evidence](COMPATIBILITY.md)
 

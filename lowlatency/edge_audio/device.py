@@ -10,6 +10,8 @@ HID_ID = '0005:0000054c:00000df2'
 MAC = re.compile(r'(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\Z')
 ADAPTER = re.compile(r'/org/bluez/hci[0-9]+\Z')
 SENDER_INSTANCE = 'edge.lowlatency.instance'
+MIC_SOURCE = 'ds5_edge_mic_lab'
+MIC_DESCRIPTION = 'DualSense Edge microphone (BT lab)'
 
 
 class CleanupUnconfirmed(RuntimeError):
@@ -50,10 +52,10 @@ def sinks():
     return {row.split('\t')[1] for row in lines if len(row.split('\t')) > 1}
 
 
-def sink_status(name, instance):
-    """Return presence of this sender's sink, or None if the query failed."""
+def audio_node_status(kind, name, instance, media_class=None):
+    """Check the Pulse-visible graph for one node owned by this sender."""
     try:
-        rows = json.loads(command(['pactl', '-f', 'json', 'list', 'sinks'], timeout=1))
+        rows = json.loads(command(['pactl', '-f', 'json', 'list', kind], timeout=1))
     except (OSError, subprocess.SubprocessError, ValueError):
         return None
     if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
@@ -62,7 +64,30 @@ def sink_status(name, instance):
     if len(matching) != 1:
         return False
     properties = matching[0].get('properties')
-    return properties.get(SENDER_INSTANCE) == instance if isinstance(properties, dict) else None
+    if not isinstance(properties, dict):
+        return None
+    if media_class is not None:
+        if 'media.class' not in properties or SENDER_INSTANCE not in properties:
+            return None
+        if properties['media.class'] != media_class:
+            return False
+    return properties.get(SENDER_INSTANCE) == instance
+
+
+def sink_status(name, instance):
+    return audio_node_status('sinks', name, instance)
+
+
+def microphone_status(instance):
+    available = audio_node_status('sources', MIC_SOURCE, instance, 'Audio/Source')
+    selected = None
+    if available:
+        try:
+            source = command(['pactl', 'get-default-source'], timeout=1)
+            selected = source == MIC_SOURCE if source else None
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return {'description': MIC_DESCRIPTION, 'available': available, 'default': selected}
 
 
 def known_competing_writer():

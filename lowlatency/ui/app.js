@@ -120,17 +120,54 @@ function fill(recipe) {
   preview();
 }
 
-function drawMeters(meter, micAge) {
+function drawMeters(meter, analyserEnabled) {
   const spectrum = el("spectrum");
   spectrum.hidden = !meter;
-  el("meter-note").hidden = !!meter;
+  const note = el("meter-note");
+  note.hidden = !!meter;
   if (!meter) {
+    note.textContent = analyserEnabled ? "Waiting for fresh playback levels."
+      : "Enable spectrum and meters in the optional playback lab.";
     list(el("levels"), {});
     return;
   }
   [...spectrum.children].forEach((bar, index) => { bar.value = meter.bands[index]; });
-  list(el("levels"), { Audio: meter.audio + "%", "Outgoing bass vibration": meter.haptic + "%",
-    ...(micAge !== null && micAge <= 2000 ? { "Decoded mic signal": meter.mic + "%" } : {}) });
+  list(el("levels"), { Audio: meter.audio + "%", "Outgoing bass vibration": meter.haptic + "%" });
+}
+
+function drawMicrophone(playback, settings) {
+  const mic = playback.microphone;
+  const visible = settings.mic || playback.running?.mic;
+  const guide = el("microphone-guide");
+  const card = el("microphone-card");
+  guide.hidden = card.hidden = !visible;
+  if (!visible) return;
+
+  const available = mic?.available;
+  let message = "Waiting for the optional microphone sender.";
+  if (available === true) {
+    message = mic.default === true ? mic.description + " is the SteamOS default input."
+      : "Choose " + mic.description + " in SteamOS or in your app.";
+  } else if (available === false) {
+    message = "The Edge microphone is not available in SteamOS yet.";
+  } else if (mic) {
+    message = "Could not verify the Edge microphone input in SteamOS.";
+  }
+  guide.textContent = message;
+  const status = mic?.configured === true ? "On" : mic?.configured === false ? "Off" : "Waiting for sender telemetry";
+  const age = mic?.last_decode_age_ms;
+  list(el("microphone-readback"), {
+    "Sender microphone setting": status,
+    "Input availability": available === true ? mic.description
+      : available === false ? "No owned input listed" : "Unverified",
+    "SteamOS default input": mic?.default === true ? "Edge microphone"
+      : mic?.default === false ? "Another input" : "Unverified",
+    "Decoded microphone reports": mic?.decoded ?? "Unavailable",
+    "Decoded signal level": Number.isFinite(mic?.level) ? mic.level + "%" : "Unavailable",
+    "Last decoded report": Number.isFinite(age)
+      ? (age < 1000 ? Math.round(age) + " ms ago" : (age / 1000).toFixed(1) + " s ago")
+      : mic?.decoded === 0 ? "None decoded yet" : "Unavailable",
+  });
 }
 
 function drawEvents(entries) {
@@ -256,9 +293,8 @@ function draw() {
   drawController(playback.controller);
   drawClassicScan(snapshot.classic_scan);
   drawSettings(settings, playback);
+  drawMicrophone(playback, settings);
   const packet = playback.confirmed;
-  const micAge = packet.feature_mic && Number.isInteger(packet.mic_age_ms) && packet.mic_age_ms >= 0
-    ? packet.mic_age_ms + playback.age_ms : null;
   const audioActive = Number.isInteger(packet.block_observed) && packet.block_observed > 0 && packet.sent > 0;
   el("verified").textContent = audioActive
     ? "FE " + packet.fe + " · " + packet.block_observed + " frames"
@@ -271,36 +307,36 @@ function draw() {
   buildStatus.textContent = digest ? digest.slice(0, 12) + comparison
     : playback.running ? "Executable hash unavailable" : "Waiting for playback";
   buildStatus.title = digest || "";
-  list(el("telemetry"), audioActive ? {
-    "FE byte": packet.fe,
-    "Observed callback": packet.block_observed + " frames",
-    "Requested callback": packet.block_requested + " frames",
-    "Successful writes": packet.sent,
-    "Failed writes": packet.failed,
-    "Maximum write gap": packet.max_gap_us + " µs",
-    "Maximum write time": packet.max_write_us + " µs",
-    "Queue full": packet.queue_full,
-    "Telemetry interval": packet.sample_period_ms + " ms",
-    "Sender rate correction": Number.isInteger(packet.lab_rate_ppm) ? packet.lab_rate_ppm + " ppm" : "Unconfirmed",
-    "Re-prime completed": packet.reprime_resumed ?? "Unconfirmed",
-    "Unexpected callback sizes": packet.non512_callbacks,
-    "Frame carryovers": packet.staging_carry_events,
-    "Audio report": Number.isInteger(packet.headset_report_id) ? "0x" + packet.headset_report_id.toString(16) : "Unavailable",
-    ...(packet.feature_route ? { "Observed route": packet.feature_route,
-      "Observed bass": packet.feature_bass ? "On" : "Off",
-      "Observed LEDs": packet.feature_leds ? "On" : "Off",
-      "Microphone configured": packet.feature_mic ? "On" : "Off",
-      ...(packet.feature_mic ? {
-        "Decoded microphone reports": packet.mic_decoded ?? "Unavailable",
-        "Last microphone decode": micAge === null ? "Waiting for a decoded report" : Math.round(micAge) + " ms ago",
+  list(el("telemetry"), {
+    ...(audioActive ? {
+      "FE byte": packet.fe,
+      "Observed callback": packet.block_observed + " frames",
+      "Requested callback": packet.block_requested + " frames",
+      "Successful writes": packet.sent,
+      "Failed writes": packet.failed,
+      "Maximum write gap": packet.max_gap_us + " µs",
+      "Maximum write time": packet.max_write_us + " µs",
+      "Queue full": packet.queue_full,
+      "Telemetry interval": packet.sample_period_ms + " ms",
+      "Sender rate correction": Number.isInteger(packet.lab_rate_ppm) ? packet.lab_rate_ppm + " ppm" : "Unconfirmed",
+      "Re-prime completed": packet.reprime_resumed ?? "Unconfirmed",
+      "Unexpected callback sizes": packet.non512_callbacks,
+      "Frame carryovers": packet.staging_carry_events,
+      "Audio report": Number.isInteger(packet.headset_report_id) ? "0x" + packet.headset_report_id.toString(16) : "Unavailable",
+    } : { Status: "Waiting for playback data" }),
+    ...(packet.feature_route ? { "Sender playback route": packet.feature_route,
+      "Bass vibration configured": packet.feature_bass ? "On" : "Off",
+      "Reactive LEDs configured": packet.feature_leds ? "On" : "Off",
+      "Spectrum configured": packet.feature_analyser ? "On" : "Off",
+      ...(packet.feature_bass ? {
+        "Bass level": packet.feature_bass_level,
+        "Bass cutoff": packet.feature_bass_cutoff_hz + " Hz",
+        "Bass gain": packet.feature_bass_gain_tenths / 10 + "×",
       } : {}),
-      "Observed spectrum": packet.feature_analyser ? "On" : "Off",
-      "Bass level / cutoff / gain": [packet.feature_bass_level, packet.feature_bass_cutoff_hz,
-        packet.feature_bass_gain_tenths].join(" / "),
     } : {}),
-    "Last data": Math.round(playback.age_ms) + " ms ago",
-  } : { Status: "Waiting for fresh sender data" });
-  drawMeters(playback.meter, micAge);
+    ...(Number.isFinite(playback.age_ms) ? { "Last data": Math.round(playback.age_ms) + " ms ago" } : {}),
+  });
+  drawMeters(playback.meter, playback.running?.analyser ?? settings.analyser);
   drawEvents(playback.events);
   const profileLocked = snapshot.external_capture || snapshot.sweep_active;
   el("reprime").disabled = senderActionPending || !playback.reprime_ready || profileLocked;

@@ -16,7 +16,8 @@ import time
 import zlib
 
 from descriptor import report_shapes
-from device import SENDER_INSTANCE, connected_devices, known_competing_writer, sink_status, sinks, stop_child
+from device import (SENDER_INSTANCE, connected_devices, known_competing_writer, microphone_status,
+                    sink_status, sinks, stop_child)
 from provenance import read_manifest, running_sender
 from sender_state import StartupPrime, atomic_write, packet_snapshot
 from settings import BASS_FIELDS, FEATURES, FIELDS, MODES, TUNING_FIELDS, RevisionMismatch, Settings, editable, report_id
@@ -44,7 +45,7 @@ STATS_FIELDS = ("sample_ms", "stream", "fe", "block_observed", "block_requested"
                 "max_gap_us", "max_write_us", "queue_full", "unadmitted_frames", "feature_route",
                 "phase_pacing", "compact_prefix8", "worker_poll_us", "sample_period_ms",
                 "lab_gain", "lab_spacing_ms", "lab_feedback_fixed", "lab_rate_ppm",
-                "feature_pid", "mic_decoded", "mic_age_ms",
+                "feature_pid", "mic_decoded", "mic_age_ms", "mic_level",
                 *("feature_" + key for key in (*FEATURES, *BASS_FIELDS)))
 
 
@@ -158,10 +159,13 @@ class Playback:
         result["controller"] = result_controller
         instance = result.pop("sender_instance", None)
         result.pop("sender_stream", None)
+        running = result["running"]
+        microphone = microphone_status(instance) if running and running["mic"] and instance else None
         packet = packet_snapshot(self.stats) if result["running"] else {}
         with self.lock:
             if self.info.get("sender_instance") != instance:
                 packet = {}
+                microphone = None
         stamp = packet.get("sample_ms")
         now = time.monotonic_ns() // 1_000_000
         age = now - stamp if type(stamp) is int else None
@@ -169,6 +173,18 @@ class Playback:
         result["confirmed"] = {k: packet[k] for k in STATS_FIELDS if k in packet} if valid else {}
         result["confirmed_settings"] = confirmed_settings(result["confirmed"])
         result["age_ms"] = age if valid else None
+        if microphone is not None:
+            confirmed = result["confirmed"]
+            mic_age = confirmed.get("mic_age_ms")
+            level = confirmed.get("mic_level")
+            microphone["configured"] = bool(confirmed["feature_mic"]) if "feature_mic" in confirmed else None
+            microphone["decoded"] = confirmed.get("mic_decoded") if microphone["configured"] else None
+            last_decode_age = (mic_age + age if microphone["configured"]
+                               and type(mic_age) is int and mic_age >= 0 else None)
+            microphone["last_decode_age_ms"] = last_decode_age
+            microphone["level"] = (level if last_decode_age is not None and last_decode_age <= 2000
+                                    and type(level) is int and 0 <= level <= 100 else None)
+        result["microphone"] = microphone
         result["meter"] = meters(self.meter, packet, now) if valid else None
         result["reprime_ready"] = (not busy and result["output_ready"] and result["startup_primed"]
                                    and self.reprime_available(result["confirmed"]))

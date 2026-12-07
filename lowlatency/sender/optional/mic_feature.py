@@ -121,6 +121,11 @@ failed:
     pw_loop_destroy_source""")
     source = once(source, '    fprintf(stderr, "Experimental audio-only sink active (no HID input reader).\\n");',
                   '    fprintf(stderr, "Edge sink active, microphone %s.\\n", d.cfg.microphone ? "on" : "off");')
-    source = once(source, "static void publish_packet_stats(", "static int64_t mic_age(struct data *d, uint64_t now_ms);\n\nstatic void publish_packet_stats(")
-    source = once(source, '        ",\\"max_write_us', '        ",\\"mic_decoded\\":%" PRIu64 ",\\"mic_age_ms\\":%" PRId64\n        ",\\"max_write_us')
-    return once(source, "failed, gap, write_time, late,", "failed, gap, atomic_load(&d->mic_decoded), mic_age(d, now_ms), write_time, late,")
+    source = once(source, "static void publish_packet_stats(", """static int64_t mic_age(struct data *d, uint64_t now_ms);
+static int mic_level(struct data *d);
+
+static void publish_packet_stats(""")
+    source = once(source, '        ",\\"max_write_us', r'''        ",\"mic_decoded\":%" PRIu64 ",\"mic_age_ms\":%" PRId64 ",\"mic_level\":%d"
+        ",\"max_write_us''')
+    return once(source, "failed, gap, write_time, late,",
+                "failed, gap, atomic_load(&d->mic_decoded), mic_age(d, now_ms), mic_level(d), write_time, late,")

@@ -207,8 +207,12 @@ recovery and tuning behavior.
 - Review the status and documentation of microphone, speaker, bass, LEDs,
   spectrum, headset types and regular DualSense separately.
 - In the optional playback lab, confirm headphone gain readback after
-  startup and in a sweep. Confirm the microphone reports actual decoded
-  frames when available and clears the level when fresh input stops.
+  startup and in a sweep. With both playback and Spectrum off, confirm
+  the microphone shows a sender-owned input, reports decoded frames and
+  clears the level when fresh input stops. Verify the default input does
+  not change, and that an unknown default or same-named foreign source is
+  not shown as confirmed. Select the microphone in a receiving app and
+  check delivery independently of the sender count and alongside game input.
 
 ## Qualify the default headphone profile
 

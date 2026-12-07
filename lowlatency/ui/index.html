@@ -34,6 +34,7 @@
           <p id="edge-output" class="lead" hidden></p>
           <p id="output-help">Checking for an audio output.</p>
           <div class="value"><span>SteamOS default</span><strong id="system-output">Checking</strong></div>
+          <p id="microphone-guide" class="muted" hidden></p>
           <div id="controller-picker" hidden>
             <label for="controller">Bluetooth controller</label>
             <select id="controller" aria-describedby="controller-help" disabled></select>
@@ -297,6 +298,11 @@
           <p id="meter-note">Enable spectrum and meters in the optional playback lab.</p>
           <div id="spectrum" class="spectrum" hidden aria-hidden="true"></div>
           <dl class="readback" id="levels"></dl>
+        </article>
+        <article id="microphone-card" class="card" hidden>
+          <h2>Microphone input</h2>
+          <dl class="readback" id="microphone-readback"></dl>
+          <p class="muted">Decoded reports count samples accepted by the sender. Check the selected input in your app to confirm it is receiving sound.</p>
         </article>
       </div>
       <article class="card event-card">

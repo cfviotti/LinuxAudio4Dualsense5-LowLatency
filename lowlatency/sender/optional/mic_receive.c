@@ -27,6 +27,14 @@ static int64_t mic_age(struct data *d, uint64_t now_ms) {
     return last ? (int64_t)(now_ms >= last ? now_ms - last : 0) : -1;
 }
 
+static int mic_level(struct data *d) {
+    if (!d->cfg.microphone) return -1;
+    pthread_mutex_lock(&d->lock);
+    int level = d->ana_mic;
+    pthread_mutex_unlock(&d->lock);
+    return level;
+}
+
 static void mic_input_failed(void *userdata, uint64_t count) {
     (void)count;
     struct data *d = userdata;
