@@ -1,0 +1,177 @@
+{
+  "counts": {
+    "ambient_cancellation@0.03:candidate": {
+      "flag": 48
+    },
+    "ambient_cancellation@0.03:original": {
+      "flag": 48
+    },
+    "ambient_cancellation@1:candidate": {
+      "flag": 48
+    },
+    "ambient_cancellation@1:original": {
+      "flag": 48
+    },
+    "clean@0.03:candidate": {
+      "consistent": 48
+    },
+    "clean@0.03:original": {
+      "consistent": 48
+    },
+    "clean@1:candidate": {
+      "consistent": 48
+    },
+    "clean@1:original": {
+      "consistent": 33,
+      "flag": 15
+    },
+    "clip@0.03:candidate": {
+      "flag": 48
+    },
+    "clip@0.03:original": {
+      "flag": 48
+    },
+    "clip@1:candidate": {
+      "flag": 48
+    },
+    "clip@1:original": {
+      "flag": 48
+    },
+    "cut1@0.03:candidate": {
+      "consistent": 30,
+      "flag": 18
+    },
+    "cut1@0.03:original": {
+      "consistent": 48
+    },
+    "cut1@1:candidate": {
+      "consistent": 30,
+      "flag": 18
+    },
+    "cut1@1:original": {
+      "consistent": 13,
+      "flag": 35
+    },
+    "cut20@0.03:candidate": {
+      "flag": 48
+    },
+    "cut20@0.03:original": {
+      "flag": 48
+    },
+    "cut20@1:candidate": {
+      "flag": 48
+    },
+    "cut20@1:original": {
+      "flag": 48
+    },
+    "cut5@0.03:candidate": {
+      "flag": 48
+    },
+    "cut5@0.03:original": {
+      "consistent": 48
+    },
+    "cut5@1:candidate": {
+      "flag": 48
+    },
+    "cut5@1:original": {
+      "flag": 48
+    },
+    "cut5_speech@0.03:candidate": {
+      "flag": 48
+    },
+    "cut5_speech@0.03:original": {
+      "consistent": 48
+    },
+    "cut5_speech@1:candidate": {
+      "flag": 48
+    },
+    "cut5_speech@1:original": {
+      "flag": 48
+    },
+    "rank_deficient:candidate": {
+      "unknown": 48
+    },
+    "repeat5@0.03:candidate": {
+      "flag": 48
+    },
+    "repeat5@0.03:original": {
+      "consistent": 48
+    },
+    "repeat5@1:candidate": {
+      "flag": 48
+    },
+    "repeat5@1:original": {
+      "flag": 48
+    },
+    "room_change@0.03:candidate": {
+      "flag": 48
+    },
+    "room_change@0.03:original": {
+      "consistent": 48
+    },
+    "room_change@1:candidate": {
+      "flag": 48
+    },
+    "room_change@1:original": {
+      "flag": 48
+    },
+    "shift12@0.03:candidate": {
+      "consistent": 48
+    },
+    "shift12@0.03:original": {
+      "flag": 48
+    },
+    "shift12@1:candidate": {
+      "consistent": 48
+    },
+    "shift12@1:original": {
+      "flag": 48
+    },
+    "shift24@0.03:candidate": {
+      "flag": 48
+    },
+    "shift24@0.03:original": {
+      "flag": 48
+    },
+    "shift24@1:candidate": {
+      "flag": 48
+    },
+    "shift24@1:original": {
+      "flag": 48
+    },
+    "shift6@0.03:candidate": {
+      "flag": 48
+    },
+    "shift6@0.03:original": {
+      "flag": 48
+    },
+    "shift6@1:candidate": {
+      "flag": 48
+    },
+    "shift6@1:original": {
+      "flag": 48
+    },
+    "speech@0.03:candidate": {
+      "consistent": 20,
+      "flag": 28
+    },
+    "speech@0.03:original": {
+      "consistent": 48
+    },
+    "speech@1:candidate": {
+      "consistent": 20,
+      "flag": 28
+    },
+    "speech@1:original": {
+      "consistent": 2,
+      "flag": 46
+    }
+  },
+  "heldout_seeds": 48,
+  "scope": "Generated synthetic data only; flag is deviation, never source-fault attribution.",
+  "thresholds": {
+    "method": "24 calibration rooms; max clean residual times 1.15; per-room clean residual times 1.35 and gain times 0.85",
+    "residual": 0.13919719539746914
+  },
+  "training_seeds": 24
+}

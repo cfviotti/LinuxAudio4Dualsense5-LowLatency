@@ -3843,6 +3843,240 @@
           "blob": "21921d3de2e017805e070847c6ab2b81787d39c0"
         }
       ]
+    },
+    {
+      "id": "neo-v0-strict-microphone-parser",
+      "date": "2026-11-11",
+      "name": "Strict microphone decoder transferred to Neo V0 in a software fixture",
+      "evidence_kind": "generated Opus and source comparison",
+      "archive": "OPTIONAL-AUDIO.md#strict-mic-decoding-and-passive-subtype-observation",
+      "generated_samples": 48000,
+      "old_slice_samples_different": 47998,
+      "strict_slice_samples_different": 0,
+      "provenance": [
+        {
+          "path": "notes/v0-microphone-gap-and-synthetic-transfer-20261111.md",
+          "last_revision": "a9a43a98ed0611ba56486575e553105a0f0ed662",
+          "blob": "36272a94664028aa4ba4dc696c73f0aeea3aa7f6"
+        },
+        {
+          "path": "analysis/neo-mic-strict-lab/mic_input.rs",
+          "last_revision": "b5eba58c2f6f5e61713d98c6d44745dc05fbb4f1",
+          "blob": "cd39b4ebddd782e475277ade161794328acc779a",
+          "exact_copy": "archive/analysis/neo-mic-strict-lab/mic_input.rs"
+        }
+      ]
+    },
+    {
+      "id": "neo-passive-microphone-subtype-review",
+      "date": "2026-11-11",
+      "name": "Independent review of a closed passive microphone subtype observer",
+      "evidence_kind": "source review and synthetic aggregate-only controls",
+      "archive": "OPTIONAL-AUDIO.md#strict-mic-decoding-and-passive-subtype-observation",
+      "fake_supervisor_tests": 3,
+      "independent_generated_tests": 4,
+      "provenance": [
+        {
+          "path": "notes/edge-mic-passive-subtype-independent-review-20261111.md",
+          "last_revision": "797d090d2fb53e651fe51ca7c4fe5d7899e948f5",
+          "blob": "3687c534168f74ef8ccd4adf44248790f1a2d679"
+        }
+      ]
+    },
+    {
+      "id": "linuxaudio-acoustic-noise-variant-comparison",
+      "date": "2026-11-09",
+      "name": "Early LinuxAudio acoustic tests with two noise seeds",
+      "evidence_kind": "physical acoustic",
+      "archive": "PROBE-COMPARISONS.md#acoustic-tests-of-two-noise-seeds",
+      "provenance": [
+        {
+          "path": "notes/alternate-noise-first-physical-20261109.md",
+          "last_revision": "4913fe5cf41b65b61c3eb5b3649029e1417c2db7",
+          "blob": "a50ea74d48e4c3f2af8160bec3b47810fc88f26d"
+        },
+        {
+          "path": "notes/linuxaudio-noise-variant-real-20261109.md",
+          "last_revision": "3ed68bfc8a0207e04847b63cacf2a195a4bd337b",
+          "blob": "6e35ee380d554a14fa532e514a18280777fc2806"
+        },
+        {
+          "path": "notes/physical-noise-variant-independent-review.md",
+          "last_revision": "2f69228a6c66b167090175feaca19a38608a1d3e",
+          "blob": "e3afb3ed5495ae7f554ff682a29964bf03a83f0e"
+        },
+        {
+          "path": "notes/physical-noise-variant-plan-20261109.md",
+          "last_revision": "66baf329b16bda1fdcfebe160bbbd6ed2207e6f6",
+          "blob": "ca87b40989a6d3d9c99472bb6a00e9948b186a26"
+        }
+      ]
+    },
+    {
+      "id": "linuxaudio-neo-early-battery-electrical-comparison",
+      "date": "2026-11-10",
+      "name": "Early LinuxAudio and Neo battery-powered two-jack comparison",
+      "evidence_kind": "physical paired electrical, noninterleaved runs",
+      "archive": "PROBE-COMPARISONS.md#electrical-captures-with-the-same-source",
+      "linuxaudio_edge_minus_deck_medians_ms": [
+        56.135,
+        57.24,
+        55.365
+      ],
+      "neo_edge_minus_deck_medians_ms": [
+        44.219,
+        39.042,
+        41.531,
+        39.51
+      ],
+      "provenance": [
+        {
+          "path": "notes/linuxaudio-b-real-signal-comparison-20261110.md",
+          "last_revision": "8b3108ae3d015237f3ddfbea0db78a49eeb5678d",
+          "blob": "fcfda77e2825cbbc0b751c3221afeff2d8d7efc2"
+        },
+        {
+          "path": "notes/windows-b-battery-buffer-compare-20261110.md",
+          "last_revision": "a9b806fc234208fa120d790cb21b6b603644eacf",
+          "blob": "44996b3b62692a9c9e11ff5eb0eeb3730b3c5f28"
+        }
+      ]
+    },
+    {
+      "id": "ambient-noise-defect-triage-controls",
+      "date": "2026-11-09",
+      "name": "Synthetic ambient contamination and known defect controls",
+      "evidence_kind": "generated signal with reported acoustic context",
+      "archive": "PROBE-COMPARISONS.md#synthetic-ambient-noise-controls",
+      "provenance": [
+        {
+          "path": "notes/ambient-noise-vs-audio-defect-triage-20261109.md",
+          "last_revision": "3b5cc3ba98f08c3f16c81e37bfae8a72ce875ad8",
+          "blob": "525ac94711729748bc10e6fbc0a08fb334adb47f"
+        },
+        {
+          "path": "notes/ambient-triage-synthetic-stress-20261109.md",
+          "last_revision": "7c57666c7fc2f8fde16c270073ab2bbd10a34fef",
+          "blob": "e7adba1ef0fa3f58830a09d5b24df56563a081ff"
+        },
+        {
+          "path": "notes/ambient-triage-calibrated-synthetic-20261109.md",
+          "last_revision": "4bb707dbb21a561d183872476177a2daf2fd0605",
+          "blob": "3d940dfaf5d9a2598197ac03a26101f012be058d"
+        },
+        {
+          "path": "analysis/ambient-noise-triage-lab/triage.py",
+          "last_revision": "f2aec7f5061245bb727ca5b500e3ecf52d96bfdf",
+          "blob": "a08e78d261561490eb292ef092417e5eceb5355a",
+          "exact_copy": "archive/analysis/ambient-noise-triage-lab/triage.py"
+        },
+        {
+          "path": "analysis/ambient-triage-stress-lab/study.py",
+          "last_revision": "7c57666c7fc2f8fde16c270073ab2bbd10a34fef",
+          "blob": "0c85040db940e414ca0322a3b22e8ba9b8dcf502",
+          "exact_copy": "archive/analysis/ambient-triage-stress-lab/study.py"
+        },
+        {
+          "path": "analysis/ambient-triage-stress-lab/results.json",
+          "last_revision": "7c57666c7fc2f8fde16c270073ab2bbd10a34fef",
+          "blob": "a489dbd55e5f7cf9abfb2251be7b5fdcd6eafe8e",
+          "exact_copy": "archive/analysis/ambient-triage-stress-lab/results.json"
+        },
+        {
+          "path": "analysis/ambient-triage-calibrated-lab/study.py",
+          "last_revision": "4bb707dbb21a561d183872476177a2daf2fd0605",
+          "blob": "b9cd00804f02694f5740393b8e4e43fb487f0f9a",
+          "exact_copy": "archive/analysis/ambient-triage-calibrated-lab/study.py"
+        },
+        {
+          "path": "analysis/ambient-triage-calibrated-lab/results.json",
+          "last_revision": "4bb707dbb21a561d183872476177a2daf2fd0605",
+          "blob": "0b6d6acf64292c063f1b869914731c2c9bcd2aa3",
+          "exact_copy": "archive/analysis/ambient-triage-calibrated-lab/results.json"
+        }
+      ]
+    },
+    {
+      "id": "neo-integrated-prewrite-delegation",
+      "date": "2026-11-10",
+      "name": "Neo prewrite grant and delegated Deck service proof",
+      "evidence_kind": "real user service with harmless child and generated controls",
+      "archive": "INTEGRATED-NEO.md#delegated-startup-before-the-first-write",
+      "provenance": [
+        {
+          "path": "notes/integrated-delegated-cgroup-real-host-probe-20261110.md",
+          "last_revision": "249465dd1c38cc74b531172b909355ebe5e33457",
+          "blob": "c44e6ca4e97d0458b11eb8e64c6eaf47373f331c"
+        },
+        {
+          "path": "notes/integrated-neo-prewrite-launch-gate-20261110.md",
+          "last_revision": "ec6b2f67c0f34d9d95729f2af4a4174a5003e373",
+          "blob": "366dfa13f9b7c6631bcf094a49a3a1a6d0b6c4fe"
+        },
+        {
+          "path": "product/deck_edge_service/prewrite_gate_child.py",
+          "last_revision": "1c78d535ab58d8bb2a5dd24edbdcc8750afbf8d3",
+          "blob": "5c4c750e64ca98963f4b2aaa277ec09de87c21b3",
+          "exact_copy": "archive/product/deck_edge_service/prewrite_gate_child.py"
+        },
+        {
+          "path": "product/deck_edge_service/probe_user_service_cgroup.py",
+          "last_revision": "249465dd1c38cc74b531172b909355ebe5e33457",
+          "blob": "d95f226da04c491d5f6903998e0217f1ffb3401f",
+          "exact_copy": "archive/product/deck_edge_service/probe_user_service_cgroup.py"
+        },
+        {
+          "path": "product/deck_edge_service/prewrite_launch.py",
+          "last_revision": "1c78d535ab58d8bb2a5dd24edbdcc8750afbf8d3",
+          "blob": "f59f9ef9dcfdb00af721a7c1ee524196a58378de"
+        }
+      ]
+    },
+    {
+      "id": "neo-integrated-fd-liveness",
+      "date": "2026-11-10",
+      "name": "Neo no-stimulus startup stops and retained-descriptor proposal",
+      "evidence_kind": "real-device startup observations, source audit and generated protocol model",
+      "archive": "INTEGRATED-NEO.md#why-the-global-event-check-stopped-neo",
+      "supervisor_stop_elapsed_seconds": [
+        13.199,
+        33.217,
+        10.583
+      ],
+      "provenance": [
+        {
+          "path": "notes/neo-successor-real-startup-attribute-error-20261110.md",
+          "last_revision": "cdb6769d666ae06ed73ca73e7e5214d3fce31262",
+          "blob": "ce43162aaeeab0f3ae58e7f856ad9479c4354c5f"
+        },
+        {
+          "path": "notes/neo-uevent-sequence-fd-anchor-source-audit-20261110.md",
+          "last_revision": "8a34a4788e8b3d76bd5a0faad59e2849eb2d6e82",
+          "blob": "91a083df222b83b7ba81b538f563178d6e7936c2"
+        },
+        {
+          "path": "notes/neo-fd-anchor-protocol-model-20261110.md",
+          "last_revision": "193001739251db090269df3377dbf36717ed9e60",
+          "blob": "14becc56821f63ab4706f63e35a72d03050f3426"
+        },
+        {
+          "path": "analysis/neo-fd-anchor-lab/guard_model.py",
+          "last_revision": "193001739251db090269df3377dbf36717ed9e60",
+          "blob": "6096a2f983e2347ccd0ef8559ee4550214b5eb27",
+          "exact_copy": "archive/analysis/neo-fd-anchor-lab/guard_model.py"
+        },
+        {
+          "path": "analysis/neo-fd-anchor-lab/test_guard_model.py",
+          "last_revision": "193001739251db090269df3377dbf36717ed9e60",
+          "blob": "8830416dbc8951fc928bb43c02ee62bf47427aa2",
+          "exact_copy": "archive/analysis/neo-fd-anchor-lab/test_guard_model.py"
+        },
+        {
+          "path": "notes/neo-fd-only-one-use-candidate-20261110.md",
+          "last_revision": "cd4b4e6563a6742f9f9fa2028a309bd7130e920d",
+          "blob": "bbcde5db3e35ccb6bda5cd6b1b2814fd5f8f08da"
+        }
+      ]
     }
   ]
 }

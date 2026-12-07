@@ -60,6 +60,7 @@ the detected event and cannot establish run-wide continuity by itself.
 ### Rig and replay
 
 - Wiring and capture setup. [Physical rig](RIG.md) · [Recorder guide](RECORDER.md)
+- Why early microphone readings gave way to two-channel electrical capture, plus synthetic controls for room noise. [Probe comparisons](PROBE-COMPARISONS.md)
 - Charger noise and controller shutdown during unattended runs. [Capture rig calibration](RIG-CALIBRATION.md) · [Controller idle shutdown](RIG.md#controller-idle-shutdown-during-a-recording)
 - Replay from saved windows or WAVs and check what the detectors can distinguish. [Capture formats and replay](CAPTURE-FORMAT.md) · [Detector controls](DETECTOR-CONTROLS.md) · [Archived fixtures](archive/README.md)
 
@@ -67,6 +68,7 @@ the detected event and cannot establish run-wide continuity by itself.
 
 - Neo, stock LinuxAudio and vDS comparisons, including virtual USB and Bluetooth ownership. [Alternate sender paths](ALTERNATE-PATHS.md) · [Full vDS lifecycle](VDS-LIFECYCLE.md)
 - Early Neo headset-to-microphone measurements and generated route-guard controls. [Early Neo measurements](NEO-EARLY-MEASUREMENTS.md)
+- Neo's user-service startup, its watchdog stops and the proposed retained-descriptor check. [Integrated Neo](INTEGRATED-NEO.md)
 - Forward and reverse Neo FE48 and FE255 measurements, including the coexistence check that rejected one arm. [Neo FE comparisons](NEO-FE-COMPARISONS.md)
 - Controller feedback, rate changes, Bluetooth and recorder timing, and the scan-policy tests. [Controller feedback and clock replay](FEEDBACK.md) · [Transport diagnostics](TRANSPORT-DIAGNOSTICS.md) · [Radio policy and permissions](SYSTEM-POLICY.md)
 - How host HCI metadata was reduced and why it could not establish wireless delivery timing. [HCI observations and synthetic replay](HCI-METADATA-REPLAY.md)

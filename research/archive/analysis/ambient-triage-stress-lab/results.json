@@ -1,0 +1,101 @@
+{
+  "interpretation": "Generated observations only. Labels do not identify cause. 0.03 and 1.0 are arbitrary digital gains, not SPL or this Deck calibration.",
+  "label_counts": {
+    "clean_room@0.03": {
+      "consistent_with_reference": 64
+    },
+    "clean_room@1": {
+      "unexplained_energy_or_distortion": 64
+    },
+    "clipping@0.03": {
+      "attenuation_or_cancellation": 62,
+      "consistent_with_reference": 2
+    },
+    "clipping@1": {
+      "attenuation_or_cancellation": 62,
+      "consistent_with_reference": 2
+    },
+    "crosstalk_changed_50_50@0.03": {
+      "consistent_with_reference": 64
+    },
+    "crosstalk_changed_50_50@1": {
+      "unexplained_energy_or_distortion": 64
+    },
+    "cut_1ms_both@0.03": {
+      "consistent_with_reference": 64
+    },
+    "cut_1ms_both@1": {
+      "unexplained_energy_or_distortion": 64
+    },
+    "cut_20ms_both@0.03": {
+      "attenuation_or_cancellation": 64
+    },
+    "cut_20ms_both@1": {
+      "attenuation_or_cancellation": 64
+    },
+    "cut_5ms_both@0.03": {
+      "consistent_with_reference": 64
+    },
+    "cut_5ms_both@1": {
+      "unexplained_energy_or_distortion": 64
+    },
+    "cut_5ms_left_only@0.03": {
+      "consistent_with_reference": 64
+    },
+    "cut_5ms_left_only@1": {
+      "unexplained_energy_or_distortion": 64
+    },
+    "cut_5ms_plus_speech@0.03": {
+      "consistent_with_reference": 64
+    },
+    "cut_5ms_plus_speech@1": {
+      "unexplained_energy_or_distortion": 64
+    },
+    "rank_deficient@1": {
+      "unassessable": 64
+    },
+    "repeat_5ms_both@0.03": {
+      "attenuation_or_cancellation": 1,
+      "consistent_with_reference": 63
+    },
+    "repeat_5ms_both@1": {
+      "low_fit_and_unexplained_energy": 1,
+      "unexplained_energy_or_distortion": 63
+    },
+    "shift_0p5ms_uncompensated@0.03": {
+      "attenuation_or_cancellation": 64
+    },
+    "shift_0p5ms_uncompensated@1": {
+      "low_fit_and_unexplained_energy": 64
+    },
+    "shift_2ms_known_compensated@0.03": {
+      "consistent_with_reference": 64
+    },
+    "shift_2ms_known_compensated@1": {
+      "unexplained_energy_or_distortion": 64
+    },
+    "shift_2ms_uncompensated@0.03": {
+      "attenuation_or_cancellation": 64
+    },
+    "shift_2ms_uncompensated@1": {
+      "low_fit_and_unexplained_energy": 64
+    },
+    "speech_like_only@0.03": {
+      "consistent_with_reference": 64
+    },
+    "speech_like_only@1": {
+      "unexplained_energy_or_distortion": 64
+    }
+  },
+  "same_seed_scale_label_changes": {
+    "clean_room": 64,
+    "cut_1ms_both": 64,
+    "cut_5ms_both": 64,
+    "cut_5ms_plus_speech": 64,
+    "shift_0p5ms_uncompensated": 64,
+    "speech_like_only": 64
+  },
+  "sample_rate": 48000,
+  "seeds": 64,
+  "window_ms": 20
+}
