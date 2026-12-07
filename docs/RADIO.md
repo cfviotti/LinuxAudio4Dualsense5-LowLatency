@@ -36,7 +36,8 @@ to connect, its 3.5 mm jack to be plugged in, and its headphone output to be
 selected in SteamOS. It can hold while a game is silent. The hold requires the
 reviewed 2048/18-slot Classic scan baseline and reports when the adapter
 differs. The player's normal harness can measure while a hold is active.
-An external capture holding the shared rig lock takes precedence.
+An external capture holding the shared rig lock takes precedence. The hold
+checks that the selected output belongs to the current LowLatency sender.
 
 Turn the experiment off, select a different output, unplug the Edge jack or
 disconnect the controller to end the hold. The system unit restores the
@@ -44,6 +45,9 @@ original scan policy when the session ends. It also has a 520-second maximum
 runtime if its connection to the player is lost. Long sessions can include a
 lease renewal, which restores and then reacquires the hold. Use the actual
 readback to interpret captures across that interval.
+Restarting the audio sender also ends its hold. If the experiment is still
+enabled, the replacement sender can acquire a new hold after restoration
+has been confirmed and its own output is selected.
 
 Before starting a hold, the player records the current adapter state for
 the SteamOS user session. If the player is interrupted, the next start

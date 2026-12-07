@@ -223,10 +223,11 @@ class Playback:
     def onboard_headphones(self):
         with self.lock:
             controller = self.observed_controller
-            if self._headphone_instance_locked() is None or controller is None:
+            instance = self._headphone_instance_locked()
+            if instance is None or controller is None:
                 return None
             _, address, adapter = controller
-            return address if adapter == '/org/bluez/hci0' else None
+            return (address, instance) if adapter == '/org/bluez/hci0' else None
 
     @staticmethod
     def controller_label(address):

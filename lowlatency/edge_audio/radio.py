@@ -13,7 +13,7 @@ import subprocess
 from threading import Lock
 import time
 
-from device import command
+from device import command, sink_status
 from sender_state import atomic_write
 
 
@@ -127,14 +127,14 @@ class ClassicScan:
                 "scan_experiment_state": status['state'], "scan_experiment_requested": status['requested']}
 
     def capture_page_timing(self):
-        address = self.playback.onboard_headphones()
-        if address is None or self.status()['page_scan'] is None:
+        target = self.playback.onboard_headphones()
+        if target is None or self.status()['page_scan'] is None:
             return None
         try:
             interval, window = page_scan_parameters()
         except FAILURES:
             return None
-        if self.playback.onboard_headphones() != address or self.status()['page_scan'] is None:
+        if self.playback.onboard_headphones() != target or self.status()['page_scan'] is None:
             return None
         return {"interval_slots": interval, "window_slots": window, "observed_at_ms": time.time_ns() // 1_000_000}
 
@@ -171,16 +171,22 @@ class ClassicScan:
     def eligible_edge(self):
         if not self.wanted() or self.harness.external_capture_active():
             return None
-        address = self.playback.onboard_headphones()
-        if address is None or command(['/usr/bin/pactl', 'get-default-sink'], timeout=2) != self.sink:
+        target = self.playback.onboard_headphones()
+        if target is None or command(['/usr/bin/pactl', 'get-default-sink'], timeout=2) != self.sink:
+            return None
+        address, instance = target
+        if sink_status(self.sink, instance) is not True:
             return None
         dev = '/org/bluez/hci0/dev_' + address.upper().replace(':', '_')
         args = ['/usr/bin/busctl', '--system', 'get-property', 'org.bluez', dev, 'org.bluez.Device1']
         try:
-            return address if all(command(args + [prop], timeout=2) == 'b true'
-                                  for prop in ('Connected', 'Paired')) else None
+            if not all(command(args + [prop], timeout=2) == 'b true' for prop in ('Connected', 'Paired')):
+                return None
         except (OSError, subprocess.SubprocessError):
             return None
+        if self.wanted() and self.playback.onboard_headphones() == target:
+            return target
+        return None
 
     def baseline_returned(self, checkpoint):
         scan = self.sample()
@@ -232,7 +238,7 @@ class ClassicScan:
             time.sleep(.4)
         raise RuntimeError('The original Bluetooth scan state could not be verified.')
 
-    def hold(self, address):
+    def hold(self, target):
         initial = self.sample()
         mode, policy = management_settings(), saved_policy()
         if (initial is None or not initial.page_scan or initial.inquiry_scan or
@@ -241,7 +247,7 @@ class ClassicScan:
             raise RuntimeError('The adapter is outside the reviewed scan baseline or another trial is active.')
         if command(helper('verify'), timeout=3) != 'Edge scan access ready':
             raise RuntimeError('The scoped Classic page scan authorization could not be verified.')
-        if self.eligible_edge() != address:
+        if self.eligible_edge() != target:
             return
         paused = replace(initial, page_scan=False)
         self.update('starting', 'Waiting for the adapter to confirm that page scan is paused…')
@@ -257,7 +263,7 @@ class ClassicScan:
                 if child.poll() is not None or time.monotonic() >= ready_by:
                     raise RuntimeError('The adapter did not confirm the scan pause.')
                 self.playback.stop.wait(.15)
-            while self.eligible_edge() == address and child.poll() is None and time.monotonic() < deadline:
+            while self.eligible_edge() == target and child.poll() is None and time.monotonic() < deadline:
                 if self.sample() != paused or management_settings() != mode:
                     raise RuntimeError('Bluetooth scan or management state changed during the hold.')
                 self.update('held', 'Page scan paused for the selected Edge headphones.')
@@ -283,15 +289,15 @@ class ClassicScan:
                 continue
             try:
                 self.update('waiting', 'Waiting for a connected Edge with its jack plugged in and its output selected.')
-                address = self.eligible_edge()
-                if address:
+                target = self.eligible_edge()
+                if target:
                     with (self.runtime / 'edge-classic-page-scan.lock').open('a') as lock:
                         try:
                             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                         except BlockingIOError:
                             self.update('waiting', 'Waiting for the other Bluetooth test to finish.')
                         else:
-                            self.hold(address)
+                            self.hold(target)
                 if not self.wanted():
                     self.update('off', 'SteamOS controls page scanning.')
             except FAILURES as error:

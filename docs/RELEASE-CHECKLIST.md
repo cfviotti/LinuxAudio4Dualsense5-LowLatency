@@ -403,6 +403,10 @@ recovery and tuning behavior.
   removing the jack, disconnecting, closing the service, and renewing a
   lease. Check the restoration path after an interrupted process and the
   behavior when an external capture holds the rig lock. [Scan experiment](RADIO.md)
+- Keep the default output name unchanged while replacing its sender instance
+  or exposing a same-named foreign sink. Check that the original hold
+  releases and only an output owned by the new sender can start another one.
+  Interrupt the ownership readback once and verify that scanning restores.
 - Restart the player after an interrupted scan lease. Verify that the
   next process retains the prior baseline, reports pending restoration,
   and allows a new hold only after the current adapter matches the saved
