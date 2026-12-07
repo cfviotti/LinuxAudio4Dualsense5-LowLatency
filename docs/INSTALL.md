@@ -99,7 +99,10 @@ selects the full reference configuration. The regular Deck volume
 controls remain available for everyday level changes. See the
 [tuning guide](TUNING.md) for the editable settings and their apply behavior.
 
-Use `python3 -B install.py status` to inspect the service. Run
+Use `python3 -B install.py status` for a shareable summary of the
+service state, automatic start and pending installer recovery. It uses
+systemd's state fields. Playback is checked separately in the control
+panel. Run
 `python3 -B install.py update` from a new extracted package.
 Run `python3 -B install.py rollback` to select the last installed
 version, or `python3 -B install.py uninstall` to remove the program.

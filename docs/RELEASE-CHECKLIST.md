@@ -76,6 +76,11 @@ recovery and tuning behavior.
 - On clean SteamOS, exercise installation before pairing, volume, normal
   audio outputs, controller input, jack changes, sleep/reconnect, updates,
   rollback, reboot and uninstall. Use the regular logged-in account.
+- Capture `install.py status` while an Edge is playing, with the service
+  stopped, after uninstall, and with activation recovery pending. Confirm
+  the summary reports service state, automatic start and pending recovery
+  where applicable. Check that sharing it reveals no process arguments,
+  controller address or journal lines. Check exit status for each state.
 - Launch the panel from the Desktop Mode application menu with the
   installed service running. Check default and custom `XDG_DATA_HOME`
   settings. Install two packages with different launcher contents and

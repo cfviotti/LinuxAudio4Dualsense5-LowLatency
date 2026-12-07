@@ -354,14 +354,19 @@ def stage(key):
     return target
 
 
-def resolved_unit(*, required=False):
+def service_fields():
     result = probe([
         "systemctl", "--user", "show", "--all",
         "--property=Id,LoadState,FragmentPath,UnitFileState,ActiveState,Job", UNIT,
     ])
     fields = dict(line.split("=", 1) for line in (result or "").splitlines() if "=" in line)
     if not {"Id", "LoadState", "FragmentPath", "UnitFileState", "ActiveState", "Job"} <= fields.keys():
-        raise RuntimeError("The SteamOS user service manager could not report which LowLatency unit it uses.")
+        raise RuntimeError("The SteamOS user service manager could not report the LowLatency service state.")
+    return fields
+
+
+def resolved_unit(*, required=False):
+    fields = service_fields()
     load, fragment, active = fields["LoadState"], fields["FragmentPath"], fields["ActiveState"]
     # Systemd can retain a failed runtime record after its unit file is removed.
     if (fields["Id"] == UNIT and load == "not-found" and not fragment
@@ -681,16 +686,35 @@ def uninstall():
             item.rmdir()
 
 
+def report_status():
+    pending = os.path.lexists(ACTIVATION)
+    if pending:
+        print("Activation recovery is pending. Run python3 -B install.py recover.", flush=True)
+    state = service_fields()
+    active, load = state["ActiveState"], state["LoadState"]
+    load_labels = {"loaded": "Loaded", "not-found": "Absent", "masked": "Masked",
+                   "error": "Load error", "bad-setting": "Invalid settings"}
+    lifecycle = {"active": "Running", "reloading": "Reloading", "refreshing": "Refreshing",
+                 "activating": "Starting", "deactivating": "Stopping", "inactive": "Stopped", "failed": "Failed"}
+    startup = {"enabled": "Enabled", "enabled-runtime": "Enabled until reboot", "disabled": "Disabled",
+               "masked": "Masked", "masked-runtime": "Masked until reboot"}
+    print("LowLatency unit · " + load_labels.get(load, "Unverified"))
+    print("Runtime state · " + lifecycle.get(active, "Unverified"))
+    if load != "not-found":
+        print("Automatic start · " + startup.get(state["UnitFileState"], "Unverified"))
+    if state["Job"]:
+        print("A systemd job is pending.")
+    if active in {"active", "reloading", "refreshing"}:
+        return 1 if pending else 0
+    return 4 if load == "not-found" and active == "inactive" else 3
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["check", "install", "update", "rollback", "recover", "status", "uninstall"])
     args = parser.parse_args()
     if args.action == "status":
-        pending = os.path.lexists(ACTIVATION)
-        if pending:
-            print("Activation recovery is pending. If the installer stopped, run python3 -B install.py recover.", flush=True)
-        status = systemctl("status", UNIT, check=False).returncode
-        return (status or 1) if pending else status
+        return report_status()
     if os.geteuid() == 0:
         raise SystemExit("Run as your regular SteamOS user.")
     if sys.version_info < (3, 10):
