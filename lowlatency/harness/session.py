@@ -22,7 +22,7 @@ from clock_echo import capture as clock_capture
 from graph import targets, verify_sender_output
 from provenance import running_binary
 from resample_stream import StereoResampler
-from score import continuity_screen
+from score import GAME_PHASES, continuity_screen, game_phase_windows
 from sender_state import atomic_write
 from settings import RevisionMismatch
 from stimulus import ProbeSource
@@ -41,7 +41,6 @@ CHART_LIMIT = 128 * 1024
 ARCHIVE_LIMIT = 16 * 1024 * 1024
 STANDALONE_ACTIVE = {"starting", "waiting", "measuring", "stopping"}
 TIMING_BASIS = "Common ADC positions and, where aligned, bounded Deck and Windows clocks."
-GAME_PHASES = ("before_game", "game_running", "after_game")
 
 
 class SweepUnconfirmed(ValueError):
@@ -238,18 +237,8 @@ def window_summary(rows):
 
 
 def game_phase_readback(rows, markers):
-    if not markers:
-        return []
-    boundaries = [0, *(mark["adc_frame"] for mark in markers), None]
-    summaries = []
-    for phase, start, end in zip(GAME_PHASES, boundaries, boundaries[1:]):
-        selected = []
-        for row in rows:
-            last = row["anchor"]["adc_frame_end"]
-            if last - row["window_frames"] >= start and (end is None or last <= end):
-                selected.append(row)
-        summaries.append({"phase": phase, "start_s": round(start / RATE, 3), **window_summary(selected)})
-    return summaries
+    return [{"phase": phase, "start_s": round(start / RATE, 3), **window_summary(selected)}
+            for phase, start, _, selected in game_phase_windows(rows, markers)]
 
 
 def window_readback(rows, markers):

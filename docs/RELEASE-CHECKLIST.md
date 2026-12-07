@@ -501,6 +501,12 @@ recovery and tuning behavior.
    survive service restart in the saved manual capture, and reject
    duplicate or stale recording IDs. Keep those markings separate
    from independently observed launch and exit times.
+   Recompute each saved phase with
+   `python3 -B research/methods/replay.py gameplay <window-export.json>`.
+   Compare its medians, p90s and matched counts with Harness. Check
+   waveform coverage and context changes before interpreting the shift
+   from the pre-game median. Include a run with one marker and a
+   disposable copy with out-of-order markers.
 
 Run the qualifier from a fresh source checkout or newly extracted package.
 Use the saved Harness export and the separate verification receipt for

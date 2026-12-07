@@ -11,6 +11,7 @@ from statistics import median
 
 RATE = 8000
 EVENT_MERGE_GAP = RATE // 10
+GAME_PHASES = ("before_game", "game_running", "after_game")
 
 
 def _number(value):
@@ -47,6 +48,81 @@ def _numbers(rows, key):
         'p90': values[round(.9 * (len(values) - 1))] if values else None,
         'n': len(values),
     }
+
+
+def game_phase_windows(rows, markers):
+    """Yield each gameplay phase and the windows wholly inside it."""
+    if not markers:
+        return
+    boundaries = [0, *(mark["adc_frame"] for mark in markers), None]
+    for phase, start, end in zip(GAME_PHASES, boundaries, boundaries[1:]):
+        selected = []
+        for row in rows:
+            last = row["anchor"]["adc_frame_end"]
+            if last - row["window_frames"] >= start and (end is None or last <= end):
+                selected.append(row)
+        yield phase, start, end, selected
+
+
+def gameplay(capture):
+    """Recompute descriptive phase results from one saved Harness capture."""
+    rows = capture.get("windows") if isinstance(capture, dict) else None
+    if not isinstance(rows, list) or not rows or capture.get("analysis_rate") != RATE:
+        raise ValueError("Use a Harness window export with analyzed windows.")
+    markers = capture.get("game_markers")
+    if not isinstance(markers, list) or not 1 <= len(markers) < len(GAME_PHASES):
+        raise ValueError("The capture needs at least one gameplay marker.")
+    ends, capture_id = set(), None
+    previous = 0
+    for row in rows:
+        anchor = row.get("anchor") if isinstance(row, dict) else None
+        if not isinstance(anchor, dict):
+            raise ValueError("A window is missing its ADC position.")
+        end, width, domain = anchor.get("adc_frame_end"), row.get("window_frames"), anchor.get("capture_id")
+        if (type(end) is not int or type(width) is not int or not 0 < width <= end
+                or end <= previous or not isinstance(domain, str) or not domain
+                or (capture_id is not None and domain != capture_id) or type(row.get("epoch")) is not int):
+            raise ValueError("Gameplay windows must be ordered on one ADC capture timeline.")
+        ends.add(end)
+        previous, capture_id = end, domain
+    previous = 0
+    for phase, marker in zip(GAME_PHASES[1:], markers):
+        frame = marker.get("adc_frame") if isinstance(marker, dict) else None
+        if type(frame) is not int or frame not in ends or frame <= previous or marker.get("phase") != phase:
+            raise ValueError("Gameplay markers must identify ordered windows from this capture.")
+        previous = frame
+    frames_by_context = {}
+    for context in capture.get("capture_context") or ():
+        sender = context.get("sender") if isinstance(context, dict) else None
+        if isinstance(sender, dict) and type(context.get("id")) is int and type(sender.get("frames")) is int:
+            frames_by_context[context["id"]] = sender["frames"]
+    phases = []
+    for name, start, end, selected in game_phase_windows(rows, markers):
+        matched = [row for row in selected if _number(row.get("delay_ms"))]
+        paired_coverage = _measure((row["anchor"]["adc_frame_end"] - row["window_frames"],
+                                   row["anchor"]["adc_frame_end"]) for row in matched)
+        contexts = {row["capture_context_id"] for row in selected if type(row.get("capture_context_id")) is int}
+        phases.append({
+            "phase": name, "start_s": start / RATE, "end_s": (end if end is not None else max(ends)) / RATE,
+            "windows": len(selected), "matched_windows": len(matched), "paired_adc_seconds": paired_coverage["seconds"],
+            "deck_ms": _numbers(selected, "deck_ms"), "edge_ms": _numbers(selected, "edge_ms"),
+            "edge_minus_deck_ms": _numbers(matched, "delay_ms"),
+            "epochs": sorted({row["epoch"] for row in selected}),
+            "capture_context_ids": sorted(contexts),
+            "observed_edge_callback_frames": sorted({frames_by_context[key] for key in contexts
+                                                      if key in frames_by_context}),
+            "continuity": continuity_screen(selected),
+        })
+    baseline = phases[0]["edge_minus_deck_ms"]["median"]
+    for phase in phases:
+        value = phase["edge_minus_deck_ms"]["median"]
+        phase["paired_median_change_from_before_ms"] = (
+            round(value - baseline, 2) if baseline is not None and value is not None else None
+        )
+    return {"recording": capture.get("recording"), "route": capture.get("route"),
+            "capture_state": capture.get("state"), "markers_complete": len(markers) == 2,
+            "capture_context_truncated": capture.get("capture_context_truncated"),
+            "windows_crossing_markers": len(rows) - sum(phase["windows"] for phase in phases), "phases": phases}
 
 
 def _edge_interval(event, start, end):

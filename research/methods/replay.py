@@ -64,6 +64,8 @@ def main():
                                help="score a fixed span of up to 480 seconds")
     score_command.add_argument("--settle", type=float, default=0, metavar="SECONDS",
                                help="allow this much time to reach the first fully timed window")
+    gameplay_command = actions.add_parser("gameplay", help="compare the marked phases in one Harness export")
+    gameplay_command.add_argument("input", type=Path)
     qualify_command = actions.add_parser("qualify", help="check one recorded FE24 endurance run against a verified archive")
     qualify_command.add_argument("input", type=Path)
     qualify_command.add_argument("--verification", type=Path, required=True,
@@ -91,6 +93,11 @@ def main():
             return
         if args.action == "calibrate":
             print(json.dumps(channel_check(args.input), indent=2))
+            return
+        if args.action == "gameplay":
+            raw = args.input.read_bytes()
+            result = score.gameplay(json.loads(raw))
+            print(json.dumps(result | {"window_export_sha256": sha256(raw).hexdigest()}, indent=2))
             return
         if args.action == "qualify":
             raw = args.input.read_bytes()

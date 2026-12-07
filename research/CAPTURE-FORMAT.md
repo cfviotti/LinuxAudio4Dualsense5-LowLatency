@@ -148,6 +148,21 @@ remain in the full export. Before the first marker the capture has the
 ordinary full-run summary. Phase timing is descriptive and does not issue
 a continuity or release qualification verdict.
 
+Recompute the phase comparison from a saved export using the same
+window boundaries as the panel.
+
+```sh
+python3 -B research/methods/replay.py gameplay edge-capture.json
+```
+
+For each phase the report gives the three latency series, paired window
+counts and seconds covered by those windows, plus the median difference
+from before gameplay. It also reports available waveform coverage, event
+flags, sender epochs and observed Edge callback sizes when present.
+Overlapping windows count
+their shared time once. The report labels an incomplete pair of markers
+and records the original capture state and export SHA-256.
+
 **Download latest saved manual capture** opens the most recent panel
 capture with windows, including after a service restart. The service
 also saves a capture that reaches its scheduled end as the last completed
