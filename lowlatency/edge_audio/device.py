@@ -24,7 +24,7 @@ class CleanupUnconfirmed(RuntimeError):
 class ControllerDiscovery:
     connected: tuple[Controller, ...] = ()
     disconnected: frozenset[Controller] = frozenset()
-    unverified: frozenset[Controller] = frozenset()
+    unverified: frozenset[tuple[str, str, str | None]] = frozenset()
     enumerated: bool = False
 
 
@@ -65,7 +65,12 @@ def connected_devices(sysroot=Path('/sys/class/hidraw')):
         address = fields.get('HID_UNIQ', '').lower()
         if fields.get('HID_ID', '').lower() != HID_ID or not MAC.fullmatch(address):
             continue
-        for adapter in adapters_by_address.get(address, ()):
+        adapters = adapters_by_address.get(address)
+        if not adapters:
+            # The kernel still has this Edge, but BlueZ did not list its adapter.
+            unverified.add((node.name, address, None))
+            continue
+        for adapter in adapters:
             dev = adapter + '/dev_' + address.upper().replace(':', '_')
             controller = (node.name, address, adapter)
             args = ['busctl', '--system', 'get-property', 'org.bluez', dev, 'org.bluez.Device1']

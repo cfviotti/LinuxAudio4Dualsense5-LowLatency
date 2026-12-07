@@ -15,7 +15,7 @@ import threading
 import time
 import zlib
 
-from descriptor import report_shapes
+from descriptor import DescriptorError, report_shapes
 from device import (SENDER_INSTANCE, CleanupUnconfirmed, ControllerDiscovery, connected_devices, known_competing_writer,
                     microphone_status, sink_status, sinks, stop_child)
 from provenance import read_manifest, running_sender
@@ -306,7 +306,8 @@ class Playback:
         if unknown and current and len(matches) < 2 and (preferred is None or current[1] == preferred):
             # A failed observation can preserve the open connection. Only a
             # verified selection can open a new sender.
-            could_be_connected = current in matches or current in discovery.unverified or not discovery.enumerated
+            could_be_connected = (current in matches or current in discovery.unverified or not discovery.enumerated
+                                  or (*current[:2], None) in discovery.unverified)
             if could_be_connected and current not in discovery.disconnected:
                 target = current
         return target, len(matches), preferred, unknown
@@ -421,8 +422,12 @@ class Playback:
     def run_connection(self, selected):
         device, address, _ = selected
         shape = Path("/sys/class/hidraw") / device / "device/report_descriptor"
-        reports = {(row["report_id"], row["bits"]) for row in report_shapes(shape.read_bytes())
-                   if row["kind"] == "output"}
+        try:
+            shapes = report_shapes(shape.read_bytes())
+        except DescriptorError:
+            self.report("The Edge audio capabilities could not be read. Checking again.")
+            return
+        reports = {(row["report_id"], row["bits"]) for row in shapes if row["kind"] == "output"}
         if not reports & {(0x34, 269 * 8), (0x36, 397 * 8)}:
             self.report("This controller did not advertise a supported audio report")
             return

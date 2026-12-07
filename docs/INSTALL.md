@@ -26,11 +26,12 @@ installing.
 python3 -B install.py install
 ```
 
-Pair a DualSense Edge in SteamOS. Plug your headphones into the
+Pair and connect a DualSense Edge over Bluetooth in SteamOS. Plug your headphones into the
 controller and choose **DualSense Edge headphones (BT-LL)** as your
 audio output. Pairing may happen before or after installation. The
 service waits for one connected Edge with headphones and publishes a
-selectable PipeWire output. SteamOS manages the default audio route.
+selectable PipeWire output. SteamOS manages the default audio route and
+exposes the controller's native USB audio separately when connected by cable.
 
 Open **DualSense Edge Audio** from the Desktop Mode application menu.
 It opens the Deck’s browser at <http://127.0.0.1:43131/>. You can also enter
@@ -49,6 +50,13 @@ name. Switching controllers briefly interrupts playback.
 If Bluetooth discovery briefly becomes unavailable, Playback shows
 **Incomplete · checking again**. An open headset stream can keep playing
 while SteamOS confirms the connection.
+
+If the Edge is connected and Playback says **Waiting for jack report**,
+wake the controller and check that the headphone plug is fully seated.
+If the output is available and SteamOS uses another default, select
+**DualSense Edge headphones (BT-LL)** again in the audio menu. If the
+panel says it cannot read the Edge’s audio capabilities after a reconnect,
+turn the controller off and on and check the panel again.
 
 **Tuning** lets you load, modify
 and export a compact headphone profile. **Restore tested FE24**
@@ -120,6 +128,21 @@ back to the qualified headphone configuration.
 Set up the optional Windows recorder in **Harness** using the Deck's SSH
 alias and the Windows Line In name. Harness measures native USB and
 Bluetooth headphone routes with the separate capture rig. [Recorder guide](../research/RECORDER.md)
+
+## Open the panel from another computer
+
+If you already have SSH access to the Deck, open PowerShell or a terminal
+on the computer where you want to use the panel. Replace
+`deck@steamdeck.local` with the user and address you normally use to reach
+your Deck.
+
+```sh
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:43131:127.0.0.1:43131 deck@steamdeck.local
+```
+
+Keep that terminal open and visit <http://127.0.0.1:43131/> on the same
+computer. Keep port `43131` on both sides because the panel expects that
+address. Close the tunnel with Ctrl+C. Playback continues on the Deck.
 
 ## Saved profile recovery
 

@@ -137,8 +137,16 @@ recovery and tuning behavior.
   while the preference is set, and preserves the preference after reboot.
 - Interrupt a Bluetooth discovery reply while headphones are playing.
   Verify the active sender and output remain available and the panel shows
-  unverified discovery. Then verify that a reported disconnect, jack
-  removal or a change in controller selection still closes the sender.
+  unverified discovery. Repeat with a successful BlueZ reply that omits
+  the controller while its existing HID node is still present. A new
+  sender must wait for a verified connection. Then verify that a reported
+  disconnect, jack removal or a change in controller selection still
+  closes the sender.
+- In the isolated device harness, return a truncated HID descriptor on
+  connection. Confirm the panel stays open, reports the unreadable audio
+  capabilities, and starts playback after a valid descriptor and jack
+  report arrive. Check that the output guidance distinguishes waiting for
+  the jack from selecting a ready output again after reconnect.
 - Check live readback in multiple browser windows, reconnects, mode changes,
   invalid imports, and an unsuccessful apply. Check keyboard, touch and
   controller navigation at Deck and desktop widths.

@@ -2,7 +2,9 @@
 
 Scripts and the browser use the same service at `http://127.0.0.1:43131`.
 Run a script on the Deck or forward this port to the same local port over
-SSH. Read `/api/options` for the current settings, capture choices and a
+SSH. [Open the panel from another computer](INSTALL.md#open-the-panel-from-another-computer)
+
+Read `/api/options` for the current settings, capture choices and a
 per-service token. POST requests use the `Origin`, `X-Edge-Control` and
 `Content-Type` headers shown below. Refresh the token after restarting
 the service. The `service_id` in options and state distinguishes service

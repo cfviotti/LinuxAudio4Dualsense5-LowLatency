@@ -301,7 +301,8 @@ function drawOutput(playback, settings) {
   const controller = playback.controller;
   const jack = playback.headset_jack;
   el("headset-jack").textContent = !stateAvailable ? "Unavailable"
-    : jack === true ? "Plugged in" : jack === false ? "Unplugged" : "Waiting for controller data";
+    : jack === true ? "Plugged in" : jack === false ? "Unplugged"
+      : controller.attached_label ? "Waiting for jack report" : "No controller active for audio";
   let help = "";
   if (!stateAvailable) {
     help = "Check the SteamOS audio menu for the current output.";
@@ -314,13 +315,15 @@ function drawOutput(playback, settings) {
   } else if (controller.discovery_complete === false) {
     help = "SteamOS could not confirm the Bluetooth connection. Checking again.";
   } else if (!controller.available.length) {
-    help = "Pair your DualSense Edge in SteamOS Bluetooth settings.";
+    help = "Wake your Edge and check its connection in SteamOS Bluetooth settings. Pair it there if this is the first time.";
   } else if (!controller.preferred && controller.available.length > 1) {
     help = "Choose which Edge should play audio.";
   } else if (playback.running) {
     help = "Waiting for the selected output to appear in SteamOS.";
-  } else if (settings.route === "jack" && jack !== true) {
+  } else if (settings.route === "jack" && jack === false) {
     help = "Plug your headphones into the Edge jack.";
+  } else if (settings.route === "jack" && controller.attached_label && jack === null) {
+    help = "SteamOS sees the Edge. Waiting for its headphone jack to report.";
   }
   const guidance = el("output-help");
   guidance.hidden = !help;
