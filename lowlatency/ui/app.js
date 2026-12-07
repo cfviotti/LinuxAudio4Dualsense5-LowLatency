@@ -214,11 +214,13 @@ function drawSettings(saved, playback) {
 
 function drawController(state) {
   el("attached-controller").textContent = state.attached_label || "No controller selected for audio";
+  el("controller-discovery").textContent = state.discovery_complete ? "Verified" : "Incomplete · checking again";
   if (controllerPending) return;
   const select = el("controller");
   const choices = [{ id: "", label: "Automatic" }, ...state.available];
   if (state.preferred && !state.available.some((item) => item.id === state.preferred)) {
-    choices.push({ id: state.preferred, label: state.preferred_label + " (disconnected)" });
+    const status = state.preferred_connected === null ? " (connection unverified)" : " (disconnected)";
+    choices.push({ id: state.preferred, label: state.preferred_label + status });
   }
   if (choices.length !== select.options.length || choices.some((item, i) =>
     item.id !== select.options[i].value || item.label !== select.options[i].text)) {
@@ -244,8 +246,10 @@ function drawOutput(playback, settings) {
     if (!playback.output) help = "Check the SteamOS audio menu to confirm which output is selected.";
     else help = playback.output === available ? "SteamOS has selected this output."
       : "Choose this output in the SteamOS audio menu.";
-  } else if (controller.preferred && !controller.available.some((item) => item.id === controller.preferred)) {
+  } else if (controller.preferred && controller.preferred_connected === false) {
     help = "Reconnect the selected Edge, or choose another controller below.";
+  } else if (controller.discovery_complete === false) {
+    help = "SteamOS could not confirm the Bluetooth connection. Checking again.";
   } else if (!controller.available.length) {
     help = "Pair your DualSense Edge in SteamOS Bluetooth settings.";
   } else if (!controller.preferred && controller.available.length > 1) {
@@ -617,17 +621,96 @@ function drawSweepCapture(state, reading) {
   el("sweep-capture-reading").textContent = reading ?? "";
 }
 
+let recorderSaved;
+let recorderShown;
+let recorderBusy = true;
+let recorderSaving = false;
+let recorderChange = 0;
+
+function recorderFields() {
+  return { ssh_host: el("recorder-host").value, line_in: el("recorder-endpoint").value };
+}
+
+function loadRecorderFields() {
+  recorderShown = recorderSaved;
+  for (const [id, key] of [["recorder-host", "ssh_host"], ["recorder-endpoint", "line_in"]]) {
+    const input = el(id);
+    const value = recorderShown?.settings?.[key] ?? "";
+    if (input.value !== value) input.value = value;
+  }
+}
+
+function drawRecorderForm() {
+  const form = el("recorder-form");
+  const writable = !!recorderSaved?.revision;
+  const stale = recorderShown?.revision !== recorderSaved?.revision;
+  const blocked = !writable || recorderBusy || recorderSaving;
+  el("recorder-host").disabled = blocked;
+  el("recorder-endpoint").disabled = blocked;
+  el("reload-recorder").hidden = !stale;
+  el("reload-recorder").disabled = recorderSaving;
+  el("save-recorder").disabled = blocked || stale || !form.checkValidity()
+    || sameProfile(recorderFields(), recorderShown?.settings || { ssh_host: "", line_in: "" });
+  el("recorder-status").textContent = stale ? "The saved recorder changed. Reload its fields to continue."
+    : recorderSaved?.message || "Reading the saved recorder setup";
+}
+
+function drawRecorder(setup, busy) {
+  if (!setup) return;
+  const clean = !recorderShown || sameProfile(recorderFields(), recorderShown.settings || { ssh_host: "", line_in: "" });
+  recorderSaved = setup;
+  recorderBusy = busy;
+  if (clean && !recorderSaving) loadRecorderFields();
+  drawRecorderForm();
+}
+
+function setupRecorderForm() {
+  const form = el("recorder-form");
+  const result = el("recorder-result");
+  form.addEventListener("input", drawRecorderForm);
+  el("reload-recorder").addEventListener("click", () => {
+    loadRecorderFields();
+    drawRecorderForm();
+    result.textContent = "";
+  });
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (el("save-recorder").disabled) return;
+    const payload = { settings: recorderFields(), revision: recorderShown.revision };
+    recorderSaving = true;
+    recorderChange++;
+    drawRecorderForm();
+    el("start-capture").disabled = true;
+    drawSweepStart();
+    result.textContent = "Saving recorder…";
+    try {
+      recorderSaved = await post("/api/harness/recorder", payload);
+      loadRecorderFields();
+      result.textContent = "Recorder setup saved.";
+    } catch (error) {
+      result.textContent = error.message;
+    } finally {
+      recorderChange++;
+      recorderSaving = false;
+      drawRecorderForm();
+    }
+  });
+}
+
 function drawCapture(state) {
   captureSnapshot = state;
   const running = isActive(state.state);
-  el("capture-status").textContent = state.available || state.external ? state.message : "Configure the Windows recorder first.";
+  drawRecorder(state.recorder, running || !!state.sweep_owned);
+  el("capture-status").textContent = state.available || running || state.external || state.sweep_owned
+    ? state.message : "The Windows recorder needs setup.";
   if (state.sweep_owned && !running) {
     el("capture-status").textContent = "The sweep is between measurements. The chart retains the last readings.";
   }
   el("capture-sweep-link").hidden = !state.sweep_owned;
   el("capture-route").textContent = state.external ? "Standalone recorder · Read-only"
     : state.route ? state.route + " headphone output" : "Waiting for a measurement";
-  el("start-capture").disabled = !state.available || running || !!state.sweep_owned;
+  el("start-capture").disabled = !state.available || running || !!state.sweep_owned || recorderSaving;
+  drawSweepStart(state);
   el("stop-capture").disabled = !running || state.state === "stopping" || !!state.external || !!state.sweep_owned;
   el("export-capture").disabled = state.summary.windows === 0 || running || !!state.external || !!state.sweep_owned;
   for (const control of el("capture-fields").querySelectorAll("select")) control.disabled = running || !!state.sweep_owned;
@@ -699,6 +782,8 @@ function captureOptions() {
 }
 
 function setupCapture() {
+  el("recorder-setup").hidden = options.harness.recorder_setup !== true;
+  setupRecorderForm();
   const labels = { probe: "Probe sound", level_db: "Probe level (dBFS)",
     window_ms: "Match window (ms)", duration_s: "Capture duration (s)" };
   const probes = { program: "Program (music-like)", soft: "Soft noise", reference: "Reference",
@@ -775,7 +860,9 @@ function setupCapture() {
   async function pollCapture() {
     try {
       if (!document.hidden && ["harness", "tuning", "sweeps"].some((id) => !el(id).hidden)) {
-        drawCapture(await request("/api/harness"));
+        const revision = recorderChange;
+        const capture = await request("/api/harness");
+        if (revision === recorderChange) drawCapture(capture);
       }
     } catch {
       const retained = !!captureSnapshot?.samples.length;
@@ -785,6 +872,9 @@ function setupCapture() {
       el("tuning-capture-status").textContent = message;
       el("capture-window").hidden = true;
       el("start-capture").disabled = true;
+      recorderBusy = true;
+      drawRecorderForm();
+      drawSweepStart(null);
       drawSweepCapture();
     } finally {
       setTimeout(pollCapture, 900);
@@ -796,6 +886,12 @@ function setupCapture() {
 function sweepBase() {
   const base = snapshot.settings;
   return base.mode === "final" ? { ...base, mode: "adjustable" } : base;
+}
+
+function drawSweepStart(capture = captureSnapshot) {
+  el("sweep-recorder-setup").hidden = !capture || capture.available;
+  el("start-sweep").disabled = !capture?.available || isActive(capture.state) || !!capture.sweep_owned
+    || recorderBusy || recorderSaving || !!latestSweep?.active || sweepActionPending || !sweepPreview || !!snapshot?.external_capture;
 }
 
 function drawSweep(sweep) {
@@ -814,7 +910,7 @@ function drawSweep(sweep) {
   el("sweep-variants").disabled = sweep.active;
   el("sweep-switch").disabled = sweep.active;
   el("preview-sweep").disabled = sweep.active || sweepActionPending;
-  el("start-sweep").disabled = sweep.active || sweepActionPending || sweepPreview === undefined || snapshot.external_capture;
+  drawSweepStart();
   el("stop-sweep").disabled = !sweep.active || sweepActionPending;
   el("sweep-recorder-busy").hidden = !snapshot.external_capture;
   if (sweep.run && (sweep.active || !sweepPreview)) el("sweep-status").textContent = sweep.message;
@@ -1219,7 +1315,7 @@ function setupSweeps() {
       el("sweep-status").textContent = plan.profiles + " comparisons at "
         + plan.capture.duration_s + " seconds each, plus recorder setup."
         + (plan.restart_each ? " The sender restarts before each arm." : "");
-      el("start-sweep").disabled = snapshot.external_capture || !!latestSweep?.active || sweepActionPending;
+      drawSweepStart();
     } catch (error) {
       if (generation !== draftGeneration) return;
       invalidate();

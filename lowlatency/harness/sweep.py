@@ -258,7 +258,7 @@ class Sweep:
 
     def start(self, request):
         profiles, measure, restart_each, design = plan(request)
-        recorder()
+        endpoint = recorder()
         if not self.harness.wait(0):
             raise ValueError("Stop the current measurement before starting the sweep.")
         with self.lock:
@@ -278,7 +278,7 @@ class Sweep:
                 self.profile_schema = SCHEMA
                 self.message = "Starting the sweep"
                 self.run_status = "running"
-                self.worker = threading.Thread(target=self._run, args=(profiles, measure, reservation, restart_each),
+                self.worker = threading.Thread(target=self._run, args=(profiles, measure, reservation, restart_each, endpoint),
                                                daemon=True)
                 self.worker.start()
             except BaseException:
@@ -339,14 +339,14 @@ class Sweep:
             self.cancel.wait(.2)
         return False
 
-    def _measure(self, profile, options, reservation, restart_each):
+    def _measure(self, profile, options, reservation, restart_each, endpoint):
         generation = self.settings.set_trial(profile, restart=restart_each)
         if not self._ready(profile, generation):
             return {"state": "not_ready", "message": "The sender did not expose this profile's headphone output."}
         if self.cancel.is_set():
             return {"state": "cancelled"}
         self.harness.start(options, scan_readback=self.radio.capture_readback, expected_profile=profile,
-                           reservation=reservation)
+                           reservation=reservation, endpoint=endpoint)
         while not self.harness.wait(.2):
             if self.cancel.is_set():
                 self.harness.stop()
@@ -362,7 +362,7 @@ class Sweep:
             receipt["observed_summary"] = result["summary"]
         return receipt
 
-    def _run(self, profiles, options, reservation, restart_each):
+    def _run(self, profiles, options, reservation, restart_each, endpoint):
         all_rows = []
         receipt = {"capture_settings": options, "total": len(profiles), "restart_each": restart_each,
                    "design": self.design, "profile_schema": self.profile_schema,
@@ -378,7 +378,7 @@ class Sweep:
                     self.index = index
                     self.message = f"Measuring profile {index} of {len(profiles)}"
                 try:
-                    result = self._measure(profile, options, reservation, restart_each)
+                    result = self._measure(profile, options, reservation, restart_each, endpoint)
                 except (OSError, ValueError) as error:
                     result = {"state": "error", "message": str(error)}
                 if result.get("summary", {}).get("delay_ms"):

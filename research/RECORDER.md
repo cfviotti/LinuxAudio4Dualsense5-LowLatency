@@ -26,8 +26,14 @@ alias must already work with key authentication and the correct host key
 recorded. The harness runs standard Windows PowerShell under that account.
 Keep the capture endpoint available in that account's Windows session.
 
-Create `~/.config/dualsense-edge-lowlatency/recorder.json`, or the
-equivalent under your `XDG_CONFIG_HOME`.
+In **Harness → Windows recorder**, enter the Deck SSH alias and the exact
+Windows input name, then select **Save recorder**. The first probe checks
+the SSH connection and endpoint. The same setup is available to Sweeps,
+which keeps the recorder selected when the sweep starts for all of its arms.
+
+The panel stores these fields in
+`~/.config/dualsense-edge-lowlatency/recorder.json`, or the equivalent under
+your `XDG_CONFIG_HOME`. You can also create the file directly.
 
 ```json
 {

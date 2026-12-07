@@ -40,6 +40,9 @@ you have more than one connected Edge. The service remembers your
 choice and waits for that controller. **Automatic** starts audio when
 exactly one Edge is connected. Each choice uses the same SteamOS output
 name. Switching controllers briefly interrupts playback.
+If Bluetooth discovery briefly becomes unavailable, Playback shows
+**Incomplete · checking again**. An open headset stream can keep playing
+while SteamOS confirms the connection.
 
 **Tuning** lets you load, modify
 and export a compact headphone profile. **Restore tested FE24**
@@ -108,9 +111,9 @@ microphone compatibility remains open. Restore the tested profile to go
 back to the qualified headphone configuration.
 [Feature evidence](COMPATIBILITY.md)
 
-The Harness page starts a two-channel analog measurement when a Windows
-recorder has been configured. Native USB and Bluetooth headphone routes can
-both be measured. [Recorder guide](../research/RECORDER.md)
+Set up the optional Windows recorder in **Harness** using the Deck's SSH
+alias and the Windows Line In name. Harness measures native USB and
+Bluetooth headphone routes with the separate capture rig. [Recorder guide](../research/RECORDER.md)
 
 ## Existing Bluetooth audio install
 

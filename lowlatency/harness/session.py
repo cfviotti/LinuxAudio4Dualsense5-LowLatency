@@ -21,6 +21,8 @@ from clock_echo import capture as clock_capture
 from graph import targets
 from resample_stream import StereoResampler
 from score import continuity_screen
+from sender_state import atomic_write
+from settings import RevisionMismatch
 from stimulus import ProbeSource
 from wasapi_stream import MAX_CAPTURE_SECONDS, WasapiStream
 from waveform import Matcher, normalize_options, probe, RATE, PERIOD, PRBS_ANALYSIS_FRAMES
@@ -113,27 +115,79 @@ def standalone_chart(active, local_at):
     return state, rows
 
 
-def recorder():
+def recorder_path():
     home = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
-    path = home / "dualsense-edge-lowlatency" / "recorder.json"
-    try:
-        with path.open("rb") as file:
-            raw = file.read(2049)
-    except FileNotFoundError as error:
-        raise ValueError("Set up a Windows recorder before starting the harness.") from error
-    if len(raw) > 2048:
-        raise ValueError("The recorder configuration is too large.")
-    try:
-        value = json.loads(raw)
-    except ValueError as error:
-        raise ValueError("The recorder configuration must be JSON.") from error
+    return home / "dualsense-edge-lowlatency" / "recorder.json"
+
+
+def validate_recorder(value):
     if not isinstance(value, dict) or value.keys() != {"ssh_host", "line_in"}:
         raise ValueError("The recorder configuration needs ssh_host and line_in.")
     host, endpoint = value["ssh_host"], value["line_in"]
     if not isinstance(host, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,126}", host):
         raise ValueError("Use the SSH host alias from your OpenSSH configuration.")
-    if not isinstance(endpoint, str) or not endpoint or len(endpoint) > 240 or any(ord(c) < 32 for c in endpoint):
+    if (not isinstance(endpoint, str) or not endpoint.strip() or len(endpoint) > 240
+            or any(ord(c) < 32 or 0xD800 <= ord(c) <= 0xDFFF for c in endpoint)):
         raise ValueError("Enter the exact name of the Windows Line In endpoint.")
+    return value
+
+
+def recorder_status():
+    path = recorder_path()
+    linked = path.is_symlink()
+    state = {"settings": None, "revision": None, "message": ""}
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+        with os.fdopen(fd, "rb") as file:
+            if not stat.S_ISREG(os.fstat(file.fileno()).st_mode):
+                return state | {"message": "The recorder configuration needs to be an ordinary JSON file."}
+            raw = file.read(2049)
+    except FileNotFoundError:
+        if linked:
+            return state | {"message": "The recorder configuration link has no destination file."}
+        return state | {"revision": "missing", "message": "Set up a Windows recorder in Harness."}
+    except OSError:
+        return state | {"message": "SteamOS could not read the recorder configuration."}
+    if len(raw) > 2048:
+        return state | {"message": "The recorder configuration exceeds 2 KiB. Update the file on the Deck."}
+    if not linked:
+        state["revision"] = sha256(raw).hexdigest()
+    try:
+        value = json.loads(raw)
+    except ValueError:
+        return state | {"message": "The recorder configuration needs valid JSON."}
+    try:
+        state["settings"] = validate_recorder(value)
+    except ValueError as error:
+        return state | {"message": str(error)}
+    state["message"] = ("Edit the linked configuration file on the Deck."
+                        if linked else "Saved on the Deck. SSH and Line In are checked when a probe starts.")
+    return state
+
+
+def save_recorder(payload):
+    if not isinstance(payload, dict) or payload.keys() != {"settings", "revision"}:
+        raise ValueError("Include the recorder fields and their current revision.")
+    value = validate_recorder(payload["settings"])
+    data = json.dumps(value, indent=2) + "\n"
+    if len(data) > 2048:
+        raise ValueError("The recorder configuration exceeds 2 KiB.")
+    status = recorder_status()
+    if status["revision"] is None:
+        raise RevisionMismatch("Update the recorder configuration file directly on the Deck.")
+    if payload["revision"] != status["revision"]:
+        raise RevisionMismatch("The recorder configuration changed. Reload the saved fields before editing.")
+    path = recorder_path()
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    atomic_write(path, data)
+    return recorder_status()
+
+
+def recorder():
+    status = recorder_status()
+    if status["settings"] is None:
+        raise ValueError(status["message"])
+    host, endpoint = (status["settings"][key] for key in ("ssh_host", "line_in"))
     ssh = ["/usr/bin/ssh", "-T", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
            "-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=3", "-o", "ServerAliveCountMax=2", host]
     return ssh, endpoint
@@ -255,9 +309,10 @@ class Harness:
             os.close(reservation)
             self.sweep_fd = None
 
-    def start(self, options, *, scan_readback, expected_profile=None, reservation=None):
+    def start(self, options, *, scan_readback, expected_profile=None, reservation=None, endpoint=None):
         settings = capture_settings(options)
-        endpoint = recorder()
+        if endpoint is None:
+            endpoint = recorder()
         with self.lock:
             if self.worker and self.worker.is_alive():
                 raise ValueError("The harness is already running.")
@@ -325,11 +380,7 @@ class Harness:
             context = {"first": self.first_context, "latest": self.context[-1] if self.context else None}
             observation = self.last_observation
             capture_format = self._capture_format()
-        try:
-            recorder()
-            available = True
-        except (ValueError, OSError):
-            available = False
+        setup = recorder_status()
         summary = {key: quantiles([r[key] for r in snapshot if r.get(key) is not None])
                    for key in ("deck_ms", "edge_ms", "delay_ms")}
         summary["windows"] = len(snapshot)
@@ -342,7 +393,8 @@ class Harness:
         latest = ({key: snapshot[-1].get(key) for key in ("t_s", "reason", "edge_db", "deck_db",
                                                          "edge_match", "deck_match", "edge_only")}
                   if snapshot else None)
-        return {"state": state, "message": message, "available": available, "route": route,
+        return {"state": state, "message": message, "available": setup["settings"] is not None,
+                "recorder": setup, "route": route,
                 "settings": settings, "summary": summary, "samples": chart_rows, "id": recording_id,
                 "other_playback": other_playback,
                 "latest_window": latest,
@@ -369,7 +421,7 @@ class Harness:
         summary = {key: quantiles([row[key] for row in rows if key in row])
                    for key in ("deck_ms", "edge_ms", "delay_ms")}
         return {"state": state, "message": messages.get(state, "Following the standalone recorder."),
-                "available": local["available"], "external": True,
+                "available": local["available"], "recorder": local["recorder"], "external": True,
                 "summary": summary | {"windows": len(rows)}, "samples": rows, "context": {}}
 
     def window_metadata(self):

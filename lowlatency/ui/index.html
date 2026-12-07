@@ -48,6 +48,7 @@
             <dt>Saved profile</dt><dd id="saved">Checking</dd>
             <dt>Running profile</dt><dd id="running">Checking</dd>
             <dt>Connected audio controller</dt><dd id="attached-controller">Checking</dd>
+            <dt>Bluetooth discovery</dt><dd id="controller-discovery">Checking</dd>
             <dt>Headset jack</dt><dd id="headset-jack">Checking</dd>
             <dt>Sender readback</dt><dd id="verified">Waiting for playback</dd>
             <dt>Sender executable</dt><dd id="sender-build">Waiting for playback</dd>
@@ -171,6 +172,30 @@
         <article class="card">
           <h2>Two-jack measurement</h2>
           <p class="muted">Select the Edge headphone output in SteamOS. Connect both jacks to the configured Windows Line In.</p>
+          <div class="tuning-capture" id="recorder-setup">
+            <h3>Windows recorder</h3>
+            <form id="recorder-form" aria-describedby="recorder-status">
+              <div class="capture-fields">
+                <div>
+                  <label for="recorder-host">Deck SSH alias</label>
+                  <input id="recorder-host" type="text" placeholder="my-capture-pc" maxlength="127"
+                         pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{0,126}" required disabled autocapitalize="none" spellcheck="false">
+                </div>
+                <div>
+                  <label for="recorder-endpoint">Windows input name</label>
+                  <input id="recorder-endpoint" type="text" placeholder="Line In (device name)" maxlength="240"
+                         required disabled spellcheck="false">
+                </div>
+              </div>
+              <div class="actions">
+                <button id="save-recorder" type="submit" class="secondary" disabled>Save recorder</button>
+                <button id="reload-recorder" type="button" class="secondary" hidden>Reload saved fields</button>
+              </div>
+            </form>
+            <p id="recorder-status" class="muted">Reading the saved recorder setup</p>
+            <p id="recorder-result" class="action-result" role="status"></p>
+            <p class="muted">Use an OpenSSH alias on the Deck that already works with key authentication.</p>
+          </div>
           <form id="capture-form">
             <div class="capture-fields" id="capture-fields"></div>
             <p id="capture-probe-note" class="muted" hidden></p>
@@ -241,6 +266,7 @@
           </form>
           <p id="sweep-status" role="status"></p>
           <p id="sweep-recorder-busy" role="status" hidden>A standalone capture owns the recorder.</p>
+          <p id="sweep-recorder-setup" class="muted" hidden><a href="#harness">Set up the Windows recorder in Harness</a> before running a sweep.</p>
           <div class="tuning-capture">
             <h2>Current sweep capture</h2>
             <p id="sweep-capture-status" role="status">Checking for a sweep capture…</p>

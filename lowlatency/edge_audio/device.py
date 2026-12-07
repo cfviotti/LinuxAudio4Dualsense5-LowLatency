@@ -1,5 +1,6 @@
 """Bluetooth Edge discovery and bounded child-process cleanup."""
 
+from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
@@ -8,14 +9,23 @@ import subprocess
 
 HID_ID = '0005:0000054c:00000df2'
 MAC = re.compile(r'(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\Z')
-ADAPTER = re.compile(r'/org/bluez/hci[0-9]+\Z')
+BLUEZ_DEVICE = re.compile(r'(/org/bluez/hci[0-9]+)/dev_((?:[0-9A-F]{2}_){5}[0-9A-F]{2})(?=\s|$)')
 SENDER_INSTANCE = 'edge.lowlatency.instance'
 MIC_SOURCE = 'ds5_edge_mic_lab'
 MIC_DESCRIPTION = 'DualSense Edge microphone (BT lab)'
+Controller = tuple[str, str, str]
 
 
 class CleanupUnconfirmed(RuntimeError):
     """An owned sender could not be reaped."""
+
+
+@dataclass(frozen=True)
+class ControllerDiscovery:
+    connected: tuple[Controller, ...] = ()
+    disconnected: frozenset[Controller] = frozenset()
+    unverified: frozenset[Controller] = frozenset()
+    enumerated: bool = False
 
 
 def command(argv, timeout=4):
@@ -23,28 +33,55 @@ def command(argv, timeout=4):
 
 
 def connected_devices(sysroot=Path('/sys/class/hidraw')):
-    """Only Bluetooth Edges backed by a currently connected BlueZ device."""
-    tree = command(['busctl', '--system', 'tree', 'org.bluez'])
-    adapters = set(re.findall(r'/org/bluez/hci[0-9]+(?=\s|$)', tree))
+    """Return verified connections and any devices whose status was unavailable."""
+    try:
+        tree = command(['busctl', '--system', 'tree', 'org.bluez'])
+    except (OSError, subprocess.SubprocessError):
+        return ControllerDiscovery()
+    try:
+        nodes = [node for node in sysroot.iterdir() if node.name.startswith('hidraw')]
+    except FileNotFoundError:
+        nodes = []
+    except OSError:
+        return ControllerDiscovery()
+
+    adapters_by_address = {}
+    for adapter, device in BLUEZ_DEVICE.findall(tree):
+        address = device.lower().replace('_', ':')
+        adapters_by_address.setdefault(address, set()).add(adapter)
     found = []
-    for node in sysroot.glob('hidraw*'):
+    disconnected = set()
+    unverified = set()
+    enumerated = True
+    for node in nodes:
         try:
-            fields = dict(line.split('=', 1) for line in (node/'device/uevent').read_text().splitlines() if '=' in line)
-            address = fields.get('HID_UNIQ', '').lower()
-            if fields.get('HID_ID', '').lower() != HID_ID or not MAC.fullmatch(address):
-                continue
-            for adapter in adapters:
-                dev = adapter + '/dev_' + address.upper().replace(':', '_')
-                args = ['busctl', '--system', 'get-property', 'org.bluez', dev, 'org.bluez.Device1']
-                try:
-                    if (command(args + ['Adapter']) == 'o "' + adapter + '"' and
-                            command(args + ['Connected']) == 'b true'):
-                        found.append((node.name, address, adapter))
-                except (OSError, subprocess.SubprocessError):
-                    pass
-        except (OSError, ValueError):
+            uevent = (node / 'device/uevent').read_text()
+        except FileNotFoundError:
             continue
-    return found
+        except (OSError, ValueError):
+            enumerated = False
+            continue
+        fields = dict(line.split('=', 1) for line in uevent.splitlines() if '=' in line)
+        address = fields.get('HID_UNIQ', '').lower()
+        if fields.get('HID_ID', '').lower() != HID_ID or not MAC.fullmatch(address):
+            continue
+        for adapter in adapters_by_address.get(address, ()):
+            dev = adapter + '/dev_' + address.upper().replace(':', '_')
+            controller = (node.name, address, adapter)
+            args = ['busctl', '--system', 'get-property', 'org.bluez', dev, 'org.bluez.Device1']
+            try:
+                owner = command(args + ['Adapter'])
+                status = command(args + ['Connected']) if owner == 'o "' + adapter + '"' else None
+            except (OSError, subprocess.SubprocessError):
+                status = None
+            if status == 'b true':
+                found.append(controller)
+            elif status == 'b false':
+                disconnected.add(controller)
+            else:
+                unverified.add(controller)
+    return ControllerDiscovery(connected=tuple(found), disconnected=frozenset(disconnected),
+                               unverified=frozenset(unverified), enumerated=enumerated)
 
 
 def sinks():

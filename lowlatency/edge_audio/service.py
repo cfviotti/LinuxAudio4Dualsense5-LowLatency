@@ -16,8 +16,8 @@ import time
 import zlib
 
 from descriptor import report_shapes
-from device import (SENDER_INSTANCE, CleanupUnconfirmed, connected_devices, known_competing_writer, microphone_status,
-                    sink_status, sinks, stop_child)
+from device import (SENDER_INSTANCE, CleanupUnconfirmed, ControllerDiscovery, connected_devices, known_competing_writer,
+                    microphone_status, sink_status, sinks, stop_child)
 from provenance import read_manifest, running_sender
 from sender_state import StartupPrime, atomic_write, packet_snapshot
 from settings import BASS_FIELDS, FEATURES, FIELDS, MODES, TUNING_FIELDS, RevisionMismatch, Settings, editable, report_id
@@ -133,7 +133,7 @@ class Playback:
                      "running_trial": False}
         self.events = deque(maxlen=50)
         self.controller_key = secrets.token_bytes(16)
-        self.connected = []
+        self.discovery = ControllerDiscovery()
         self.observed_controller = None
         self.observed_jack = None
         self.pending_reprime = None
@@ -206,10 +206,11 @@ class Playback:
     def onboard_headphones(self):
         with self.lock:
             active = self.info["running"]
-            if not self.info["output_ready"] or not active or active["route"] != "jack":
+            controller = self.observed_controller
+            if not self.info["output_ready"] or not active or active["route"] != "jack" or controller is None:
                 return None
-            return next((address for _, address, adapter in self.connected
-                         if address == self.observed_controller and adapter == '/org/bluez/hci0'), None)
+            _, address, adapter = controller
+            return address if adapter == '/org/bluez/hci0' else None
 
     @staticmethod
     def controller_label(address):
@@ -219,16 +220,26 @@ class Playback:
         preferred = self.config.preferred_controller()
         with self.lock:
             attached = self.observed_controller
-            addresses = sorted({address for _, address, _ in self.connected})
+            discovery = self.discovery
+        addresses = sorted({address for _, address, _ in discovery.connected})
+        preferred_connected = None
+        if preferred in addresses:
+            preferred_connected = True
+        elif (preferred and discovery.enumerated
+              and not any(address == preferred for _, address, _ in discovery.unverified)):
+            preferred_connected = False
         return {"preferred": self.controller_id(preferred) if preferred else None,
                 "preferred_label": self.controller_label(preferred) if preferred else None,
-                "attached_label": self.controller_label(attached) if attached else None,
+                "preferred_connected": preferred_connected,
+                "attached_label": self.controller_label(attached[1]) if attached else None,
+                "discovery_complete": discovery.enumerated and not discovery.unverified,
                 "available": [{"id": self.controller_id(address), "label": self.controller_label(address)}
                               for address in addresses]}
 
     def choose_controller(self, target):
         with self.lock:
-            addresses = {address for _, address, _ in self.connected}
+            discovery = self.discovery
+        addresses = {address for _, address, _ in discovery.connected}
         if target is None:
             self.config.select_controller(None)
             return
@@ -236,6 +247,8 @@ class Playback:
             if self.controller_id(address) == target:
                 self.config.select_controller(address)
                 return
+        if not discovery.enumerated or any(self.controller_id(address) == target for _, address, _ in discovery.unverified):
+            raise ValueError("Could not verify that DualSense Edge. Try again when Bluetooth discovery returns.")
         raise ValueError("That DualSense Edge is no longer available. Choose a connected controller.")
 
     def capture_readback(self):
@@ -283,16 +296,22 @@ class Playback:
                 return None
         return observed
 
-    def wanted_controller(self, *, refresh=False):
+    def wanted_controller(self, current=None):
+        discovery = connected_devices()
         preferred = self.config.preferred_controller()
-        if refresh:
-            devices = connected_devices()
-            with self.lock:
-                self.connected = devices
         with self.lock:
-            available = list(self.connected)
-        matches = available if preferred is None else [item for item in available if item[1] == preferred]
-        return (matches[0] if len(matches) == 1 else None), len(available), preferred
+            self.discovery = discovery
+        matches = [device for device in discovery.connected if preferred is None or device[1] == preferred]
+        unknown = not discovery.enumerated or any(
+            preferred is None or address == preferred for _, address, _ in discovery.unverified)
+        target = matches[0] if len(matches) == 1 and not unknown else None
+        if unknown and current and len(matches) < 2 and (preferred is None or current[1] == preferred):
+            # A failed observation can preserve the open connection. Only a
+            # verified selection can open a new sender.
+            could_be_connected = current in matches or current in discovery.unverified or not discovery.enumerated
+            if could_be_connected and current not in discovery.disconnected:
+                target = current
+        return target, len(matches), preferred, unknown
 
     @staticmethod
     def reprime_available(packet):
@@ -415,8 +434,9 @@ class Playback:
             return
         reader = os.open("/dev/" + device, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
         with self.lock:
-            self.observed_controller = address
+            self.observed_controller = selected
         next_check = retry_at = 0
+        controller_unknown = False
         output = None
         seen_output = False
         missing_checks = 0
@@ -426,7 +446,7 @@ class Playback:
             while not self.stop.is_set():
                 now = time.monotonic()
                 if now >= next_check:
-                    target, _, _ = self.wanted_controller(refresh=True)
+                    target, _, _, controller_unknown = self.wanted_controller(current=selected)
                     if target != selected:
                         break
                     if child is not None:
@@ -473,7 +493,8 @@ class Playback:
                     seen_output = False
                     missing_checks = 0
                 if needs_jack:
-                    self.report("Waiting for headphones at the Edge jack")
+                    self.report("Waiting for the Edge headset jack report" if jack is None else
+                                "Waiting for headphones at the Edge jack")
                 elif child:
                     active = state
                     prime.poll()
@@ -487,6 +508,8 @@ class Playback:
                                 sender_generation=active["sender_generation"], trial=active["trial"],
                                 sender_instance=instance, sender_stream=prime.expected[0] if prime.expected else None,
                                 sender_build=build)
+                elif controller_unknown:
+                    self.report("Could not verify the Bluetooth controller connection. Retrying.")
                 elif now >= retry_at:
                     if (report, (269 if report == 0x34 else 397) * 8) not in reports:
                         if self.rollback(state, last_ready):
@@ -533,13 +556,15 @@ class Playback:
                 return
             while not self.stop.is_set():
                 try:
-                    selected, count, preferred = self.wanted_controller(refresh=True)
+                    selected, count, preferred, unknown = self.wanted_controller()
                     if selected:
                         self.run_connection(selected)
+                    elif preferred is None and count > 1:
+                        self.report("Multiple Edges connected. Choose a controller for audio.")
+                    elif unknown:
+                        self.report("Could not verify the Bluetooth controller connection. Retrying.")
                     elif preferred:
                         self.report("Waiting for the selected DualSense Edge")
-                    elif count > 1:
-                        self.report("Multiple Edges connected. Choose a controller for audio.")
                     else:
                         self.report("Waiting for a Bluetooth DualSense Edge")
                 except PermissionError:
@@ -551,7 +576,7 @@ class Playback:
                     return
                 except (OSError, subprocess.SubprocessError, ValueError):
                     with self.lock:
-                        self.connected = []
+                        self.discovery = ControllerDiscovery()
                     self.report("Waiting for the controller and SteamOS audio")
                 self.stop.wait(2)
 

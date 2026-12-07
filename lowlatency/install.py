@@ -217,6 +217,16 @@ def preflight(directory, *, report=False):
         raise RuntimeError("Missing playback dependencies: " + ", ".join(missing))
     if probe(["systemctl", "--user", "show", "-p", "Version", "--value"]) is None:
         raise RuntimeError("Open the installer in your regular SteamOS session so its user services are reachable.")
+    manager = probe(["busctl", "--user", "--json=short", "get-property", "org.freedesktop.systemd1",
+                     "/org/freedesktop/systemd1", "org.freedesktop.systemd1.Manager", "Version"])
+    try:
+        reply = json.loads(manager or "null")
+        manager_ready = (isinstance(reply, dict) and reply.get("type") == "s"
+                         and isinstance(reply.get("data"), str) and bool(reply["data"]))
+    except ValueError:
+        manager_ready = False
+    if not manager_ready:
+        raise RuntimeError("SteamOS could not reach the user service manager on D-Bus. Open a terminal in your Deck session.")
     if probe(["pactl", "info"]) is None:
         raise RuntimeError("The session sound server is unavailable. Check SteamOS audio and retry.")
     output_status = probe(["pactl", "-f", "json", "list", "sinks"])

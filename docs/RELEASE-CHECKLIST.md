@@ -63,7 +63,8 @@ recovery and tuning behavior.
 - Exercise the read-only package check with a clean Deck and before pairing.
   Use a disposable copy to verify checksum errors and invalid package
   entries. Confirm installer failure happens before file staging or a service
-  change when a playback prerequisite is missing.
+  change when a playback prerequisite is missing. Include a shell that can
+  query systemctl without reaching the same user manager over D-Bus.
 - Verify the conflict check with upstream's Bluetooth unit active and
   with it enabled but stopped. Confirm LowLatency activation works once
   the upstream unit is stopped and disabled. Compare upstream's unit and
@@ -102,6 +103,10 @@ recovery and tuning behavior.
   in turn, then disconnect and reconnect the preferred one. Verify the
   output has one sender at a time, never follows the other controller
   while the preference is set, and preserves the preference after reboot.
+- Interrupt a Bluetooth discovery reply while headphones are playing.
+  Verify the active sender and output remain available and the panel shows
+  unverified discovery. Then verify that a reported disconnect, jack
+  removal or a change in controller selection still closes the sender.
 - Check live readback in multiple browser windows, reconnects, mode changes,
   invalid imports, and an unsuccessful apply. Check keyboard, touch and
   controller navigation at Deck and desktop widths.
@@ -206,6 +211,11 @@ recovery and tuning behavior.
   still holds the lock, and a retained finished chart. Verify ownership
   conflicts in both directions, including between sweep arms, and confirm
   the panel can start and export a new local run after the lock is released.
+- Save the recorder from Harness before running a probe. Check legacy
+  `recorder.json`, malformed JSON, a symlinked file and invalid fields.
+  Edit from two tabs and check that the later save asks for a reload when
+  the file changed. Confirm saves are blocked during capture and that a
+  sweep retains the starting recorder after a manual edit on disk.
 - Verify the latest-window readout during a local matched window and
   a quiet or clipped branch. Confirm the timestamp of the latest absolute
   timing uncertainty and that a scalar-only feed keeps unavailable details

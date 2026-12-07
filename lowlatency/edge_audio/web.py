@@ -24,7 +24,7 @@ PACKETS = re.compile(r"/api/packets(?:\?after=([0-9]{1,12}))?\Z")
 
 
 def serve(config, playback, harness, sweep, radio, trace, ready):
-    from session import CHOICES, DEFAULT as HARNESS_DEFAULT, ONE_PASS, RecorderBusy
+    from session import CHOICES, DEFAULT as HARNESS_DEFAULT, ONE_PASS, RecorderBusy, save_recorder
     from sweep import MAX_ARMS, RUN_ID, plan
 
     sweep_history = re.compile(rf"/api/sweeps(?:\?before=({RUN_ID.pattern}))?")
@@ -78,7 +78,7 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                 self.send_json(200, {"default": DEFAULT, "fields": FIELDS, "fixed": FIXED,
                                      "modes": {key: value["name"] for key, value in MODES.items()},
                                      "harness": {"choices": CHOICES, "defaults": HARNESS_DEFAULT,
-                                                 "one_pass": ONE_PASS},
+                                                 "one_pass": ONE_PASS, "recorder_setup": True},
                                      "sweep_max_arms": MAX_ARMS,
                                      "token": token, "service_id": service_id})
             elif self.path == "/api/harness":
@@ -131,6 +131,7 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                                      "error": "The control connection expired. Check the current state before trying again."})
                 return
             if self.path not in ("/api/profile", "/api/preview", "/api/harness/start", "/api/harness/stop",
+                                 "/api/harness/recorder",
                                  "/api/sweep/preview", "/api/sweep/start", "/api/sweep/stop", "/api/reprime", "/api/restart",
                                  "/api/controller", "/api/radio/classic-scan", "/api/packets/mark", "/api/catalog/draft",
                                  "/api/presets/save", "/api/presets/remove"):
@@ -194,6 +195,11 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                     return 202, radio.request(True)
             if sweep.active():
                 raise RevisionMismatch("The sweep currently owns the audio profile and capture.")
+            if path == "/api/harness/recorder":
+                if not harness.wait(0):
+                    raise RecorderBusy("Stop the current probe before changing the recorder setup.")
+                with harness.control():
+                    return 200, save_recorder(payload)
             if path == "/api/controller":
                 if (not isinstance(payload, dict) or payload.keys() != {"controller"}
                         or payload["controller"] is not None and not isinstance(payload["controller"], str)):
