@@ -17,6 +17,7 @@ let senderActionPending = false;
 let refreshIssued = 0;
 let refreshApplied = 0;
 let readbackKey;
+const profileSaves = new Map();
 const groups = new Map();
 const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: "medium" });
 
@@ -81,6 +82,25 @@ function draftIsCurrent(state) {
 function bindDraft(state) {
   editingRevision = state.revision;
   editingService = state.service_id;
+}
+
+function restoredAfterSave(state, service, revision) {
+  return state.service_id === service && state.last_restore?.failed_revision === revision
+    ? state.last_restore : null;
+}
+
+function drawRestoration(state) {
+  const restore = state.last_restore;
+  const notice = el("profile-restoration");
+  const message = restore?.restored_revision === state.revision
+    ? "Previous profile restored. " + restore.reason : "";
+  notice.hidden = !message;
+  if (notice.textContent !== message) notice.textContent = message;
+  for (const [result, saved] of profileSaves) {
+    if (!restoredAfterSave(state, saved.service, saved.revision)) continue;
+    if (result.textContent === saved.message) result.textContent = "Previous profile restored. " + restore.reason;
+    profileSaves.delete(result);
+  }
 }
 
 function preview() {
@@ -310,6 +330,7 @@ function draw() {
   drawController(playback.controller);
   drawClassicScan(snapshot.classic_scan);
   drawSettings(settings, playback);
+  drawRestoration(snapshot);
   drawMicrophone(playback, settings);
   const packet = playback.confirmed;
   const audioActive = Number.isInteger(packet.block_observed) && packet.block_observed > 0 && packet.sent > 0;
@@ -1460,12 +1481,16 @@ async function refresh(read = request) {
   refreshApplied = sequence;
   reloadRequired = false;
   const previous = snapshot;
+  const localSave = [...profileSaves.values()].find((save) =>
+    save.revision === previous?.revision && save.service === previous?.service_id);
   snapshot = latest;
   draw();
   if (!previous || (latest.revision !== previous.revision || latest.service_id !== previous.service_id)
       && draftIsCurrent(previous) && !pending && sameProfile(formRecipe(), previous.settings)) {
     bindDraft(latest);
-    fill(latest.settings);
+    const restore = localSave && restoredAfterSave(latest, localSave.service, localSave.revision);
+    if (restore?.restored_revision === latest.revision) preview();
+    else fill(latest.settings);
   } else {
     preview();
   }
@@ -1481,23 +1506,37 @@ async function apply(recipe, baseline = { revision: editingRevision, service_id:
   pending = true;
   result.textContent = "Saving profile…";
   preview();
+  const savedMessage = "Profile saved. Check Settings readback for sender confirmation.";
+  let acknowledged = false;
   try {
     const saved = await post("/api/profile", { settings: recipe, revision: baseline.revision });
+    acknowledged = true;
+    result.textContent = savedMessage;
+    profileSaves.set(result, { service, revision: saved.revision, message: savedMessage });
     await refresh();
     if (snapshot.service_id !== service || reloadRequired) {
       throw new Error("The audio service changed during Apply. Review the saved settings before trying again.");
     }
     const stillSaved = snapshot.revision === saved.revision && sameProfile(saved.settings, snapshot.settings);
-    if (sameProfile(formRecipe(), originalDraft)) {
+    const restore = restoredAfterSave(snapshot, service, saved.revision);
+    if (restore) {
+      if (snapshot.revision === restore.restored_revision && sameProfile(formRecipe(), originalDraft)) {
+        bindDraft(snapshot);
+      }
+      result.textContent = "Previous profile restored. " + restore.reason;
+    } else if (sameProfile(formRecipe(), originalDraft)) {
       bindDraft(snapshot);
       fill(snapshot.settings);
     } else if (stillSaved) {
       bindDraft(snapshot);
     }
-    result.textContent = stillSaved ? "Profile saved. Check Settings readback for sender confirmation."
-      : "Profile saved, then changed in another session.";
+    if (!restore) {
+      const message = stillSaved ? savedMessage : "The saved profile changed after Apply.";
+      result.textContent = message;
+      profileSaves.set(result, { service, revision: saved.revision, message });
+    }
   } catch (error) {
-    result.textContent = error.message;
+    if (!acknowledged || snapshot.service_id !== service || reloadRequired) result.textContent = error.message;
   } finally {
     pending = false;
     preview();

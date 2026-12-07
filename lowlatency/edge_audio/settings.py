@@ -151,6 +151,7 @@ class Settings:
             controller = None
         self.controller = controller if isinstance(controller, str) and MAC.fullmatch(controller) else None
         self.revision = 0
+        self.last_restore = None
         self.trial = None
         self.sender_generation = 0
 
@@ -168,7 +169,8 @@ class Settings:
 
     def read(self):
         with self.lock:
-            return {"schema": SCHEMA, "revision": self.revision, "settings": dict(self.recipe)}
+            return {"schema": SCHEMA, "revision": self.revision, "settings": dict(self.recipe),
+                    "last_restore": self.last_restore}
 
     def desired(self):
         with self.lock:
@@ -198,9 +200,21 @@ class Settings:
             if self.trial is not None:
                 raise RevisionMismatch("Stop the sweep before changing the saved profile.")
             if type(revision) is not int or revision != self.revision:
-                raise RevisionMismatch("The profile changed in another session. Reload its saved values.")
+                raise RevisionMismatch("The saved profile changed. Review its current values.")
             if updated != self.recipe:
-                atomic_write(self.path, json.dumps({"schema": SCHEMA, "settings": updated}) + "\n")
-                self.recipe = updated
-                self.revision += 1
+                self._save(updated)
             return {"schema": SCHEMA, "revision": self.revision, "settings": dict(self.recipe)}
+
+    def _save(self, recipe):
+        atomic_write(self.path, json.dumps({"schema": SCHEMA, "settings": recipe}) + "\n")
+        self.recipe = recipe
+        self.revision += 1
+
+    def restore(self, previous, failed_revision, reason):
+        with self.lock:
+            if self.trial is not None or failed_revision != self.revision or previous == self.recipe:
+                return False
+            self._save(previous)
+            self.last_restore = {"failed_revision": failed_revision, "restored_revision": self.revision,
+                                 "reason": reason}
+            return True

@@ -136,6 +136,13 @@ recovery and tuning behavior.
 - Check live readback in multiple browser windows, reconnects, mode changes,
   invalid imports, and an unsuccessful apply. Check keyboard, touch and
   controller navigation at Deck and desktop widths.
+- After confirming a working profile in the isolated sender harness,
+  apply a profile whose sender fails before readback. Exercise failures
+  before and after the first state refresh. Confirm restoration links
+  the failed and restored revisions, the panel reports the reason, and
+  the attempted settings remain in the editor. Include an unconfirmed
+  live edit and a newer write from the second tab. Confirm recovery uses
+  the last profile confirmed by the sender and respects the newer write.
 - Delay a profile import response, then load a different recipe or edit
   a field. Repeat with saved, historical and sweep recipes. Confirm only
   the latest deliberate edit reaches the draft and Apply remains explicit.

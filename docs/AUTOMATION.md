@@ -10,6 +10,13 @@ sessions whose numeric profile revisions happen to match. On a `403`
 with `connection_expired`, read the current state and options before
 deciding whether to resend the action.
 
+A successful profile write confirms that the recipe was saved. Check
+`/api/state` for sender readback and `last_restore`. When the service
+restores the last working profile, this field records `failed_revision`,
+`restored_revision` and a reason in the current service session. Match the
+failed revision to the write receipt and check the current revision to
+see which profile is now saved.
+
 ## Preview an ordered comparison
 
 This example only validates the plan. Starting a sweep also needs a

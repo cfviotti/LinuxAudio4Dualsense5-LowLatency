@@ -100,6 +100,10 @@ def confirmed_settings(packet):
     return values
 
 
+def confirms_editable_settings(recipe, actual):
+    return all(actual.get(key) == recipe[key] for key, field in FIELDS.items() if editable(field, recipe))
+
+
 def read_jack(reader):
     if not select.select([reader], [], [], .25)[0]:
         return None
@@ -288,13 +292,7 @@ class Playback:
                  "codec_applied": int(recipe["codec"] == "low_delay")}
         if any(packet.get(key) != value for key, value in fixed.items()):
             return None
-        actual = observed["settings"]
-        for key, field in FIELDS.items():
-            if not editable(field, recipe):
-                continue
-            if actual.get(key) != recipe[key]:
-                return None
-        return observed
+        return observed if confirms_editable_settings(recipe, observed["settings"]) else None
 
     def wanted_controller(self, current=None):
         discovery = connected_devices()
@@ -415,14 +413,10 @@ class Playback:
         build = running_sender(child, executable.name, self.manifest, self.manifest_sha256)
         return child, prime, instance, build
 
-    def rollback(self, failed, previous):
+    def rollback(self, failed, previous, reason):
         if failed["trial"] or previous is None or failed["settings"] == previous:
             return False
-        try:
-            self.config.apply(previous, failed["revision"])
-        except RevisionMismatch:
-            return False
-        return True
+        return self.config.restore(previous, failed["revision"], reason)
 
     def run_connection(self, selected):
         device, address, _ = selected
@@ -485,7 +479,8 @@ class Playback:
                     if lost_output:
                         self.report("The Edge output disappeared. Reopening the sender.")
                     elif failed:
-                        restored = not (changed or restart or needs_jack) and self.rollback(active, last_ready)
+                        restored = not (changed or restart or needs_jack) and self.rollback(
+                            active, last_ready, "The sender did not confirm this profile before playback failed.")
                         self.report("Audio output failed. Restored the last working profile." if restored else
                                     "Audio output failed to start or stopped. Retrying.")
                     child = prime = instance = build = active = None
@@ -500,8 +495,13 @@ class Playback:
                     prime.poll()
                     if output is True and prime.done:
                         self.process_reprime(active["settings"])
-                        if not active["trial"]:
-                            last_ready = active["settings"]
+                        if not active["trial"] and recipe != last_ready:
+                            packet = packet_snapshot(self.stats)
+                            stamp = packet.get("sample_ms")
+                            if (type(stamp) is int and 0 <= time.monotonic_ns() // 1_000_000 - stamp <= 2500
+                                    and packet.get("stream") == prime.expected[0]
+                                    and confirms_editable_settings(recipe, confirmed_settings(packet))):
+                                last_ready = recipe
                     status = {True: "Output available", None: "Checking SteamOS audio output",
                               False: "Checking for the missing Edge output" if seen_output else "Starting audio output"}
                     self.report(status[output], active["settings"], ready=output is True, primed=prime.done,
@@ -512,7 +512,7 @@ class Playback:
                     self.report("Could not verify the Bluetooth controller connection. Retrying.")
                 elif now >= retry_at:
                     if (report, (269 if report == 0x34 else 397) * 8) not in reports:
-                        if self.rollback(state, last_ready):
+                        if self.rollback(state, last_ready, "The Edge did not advertise the report this profile needs."):
                             self.report("Unsupported controller report. Restored the last working profile.")
                         else:
                             self.report("This Edge did not advertise the report required by this profile")
@@ -522,7 +522,14 @@ class Playback:
                         self.report("Another DualSense audio service is running")
                         retry_at = now + 2
                         continue
-                    child, prime, instance, build = self.launch(device, address, recipe)
+                    try:
+                        child, prime, instance, build = self.launch(device, address, recipe)
+                    except OSError:
+                        if not self.rollback(state, last_ready, "The audio service could not launch the sender."):
+                            raise
+                        self.report("Could not launch the sender. Restored the last working profile.")
+                        retry_at = time.monotonic() + .25
+                        continue
                     active = state
                     self.report("Starting audio output", recipe, sender_generation=active["sender_generation"],
                                 trial=active["trial"], sender_instance=instance, sender_build=build)

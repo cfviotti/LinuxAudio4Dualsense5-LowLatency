@@ -42,6 +42,9 @@ Turning off bass vibration resets its level, cutoff and gain in the
 draft. Save a bass-enabled recipe first if you want to recall those values.
 Apply and Restore report their result beside the button. Confirm active
 settings in **Settings readback** after the sender responds.
+If the service restores a previously confirmed profile after a failed
+Apply, the panel shows the reason in **Settings readback**. Your attempted
+values stay in the editor so you can change them or save the draft.
 
 The compact sender latches FE when it starts. Its guard stops audio if
 the live control file disagrees with the latched report value. This is
