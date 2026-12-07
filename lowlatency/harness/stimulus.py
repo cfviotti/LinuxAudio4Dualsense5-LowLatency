@@ -93,6 +93,7 @@ class ProbeSource:
         self._pending = b''
         self.rows = deque(maxlen=4096)
         self.last_end = None
+        self.cycle_limits = None
         self.telemetry = None
         self.pcm_file = None
 
@@ -130,7 +131,7 @@ class ProbeSource:
         samples = list(active_samples(command('pw-top', '-b', '-n', '4')))
         observed = [(q, rate) for driver, q, rate in samples if driver == ident][-2:]
         return len(observed) == 2 and all(
-            q in (256, 512) and rate == RATE and
+            q > 0 and rate == RATE and
             (self.expected_frames is None or q == self.expected_frames) for q, rate in observed)
 
     def _geometry_ready(self):
@@ -227,8 +228,6 @@ class ProbeSource:
                     any(type(value) is not int or value < 0 for value in item.values()) or
                     not 0 < item['active_frames'] <= item['chunk_frames'] or
                     not 0 < item['before_ns'] <= item['after_ns'] or
-                    item['cycle_frames'] not in (256, 512) or
-                    item['chunk_frames'] not in (256, 512) or
                     (self.expected_frames is not None and
                      (item['cycle_frames'] != self.expected_frames or
                       item['chunk_frames'] != self.expected_frames)) or
@@ -236,6 +235,21 @@ class ProbeSource:
                 raise RuntimeError('The native continuous source callback timeline is invalid.')
             self.last_end = item['first_frame'] + item['active_frames']
             self.rows.append(item)
+            cycle = item['cycle_frames']
+            if cycle > 0:
+                low, high = self.cycle_limits or (cycle, cycle)
+                self.cycle_limits = min(low, cycle), max(high, cycle)
+
+    def observed_geometry(self):
+        self._poll_rows()
+        if not self.rows:
+            return None
+        latest = self.rows[-1]
+        low, high = self.cycle_limits or (None, None)
+        return {'preferred_frames': self.expected_frames or 512,
+                'latest_cycle_frames': latest['cycle_frames'] or None,
+                'latest_chunk_frames': latest['chunk_frames'],
+                'min_cycle_frames': low, 'max_cycle_frames': high}
 
     def releases(self, phase_frame):
         """Recent estimated queue times for this exact source-period phase.
@@ -249,6 +263,8 @@ class ProbeSource:
         self._poll_rows()
         results = []
         for row in self.rows:
+            if row['cycle_frames'] == 0:
+                continue
             first, end = row['first_frame'], row['first_frame'] + row['active_frames']
             target = first // self.period_frames * self.period_frames + phase_frame
             if target < first:

@@ -844,6 +844,7 @@ function drawCapture(state) {
     ...(state.external ? {} : { "Flagged Edge-only windows": state.summary.flagged_edge_only_windows }),
     ...(state.summary.continuity ? { "Edge-only candidates": continuityLabel(state.summary.continuity) } : {}),
     ...(otherPlayback ? { "Other linked streams, last check": "Deck " + otherPlayback.deck + " · Edge " + otherPlayback.edge } : {}),
+    ...probeGeometry(state.source_geometry),
     ...(state.route === "Bluetooth" ? { "Scan timing before probe": scanTimingLabel(state.page_scan_timing) } : {}),
   });
   const context = state.context.latest;
@@ -1064,6 +1065,19 @@ function sweepTiming(reading) {
   return reading ? reading.median_ms + " / " + reading.p90_ms + " ms" : "Unavailable";
 }
 
+function probeGeometry(value) {
+  if (!value) return {};
+  const { preferred_frames: preferred, latest_cycle_frames: cycle, latest_chunk_frames: chunk,
+    min_cycle_frames: minCycle, max_cycle_frames: maxCycle } = value;
+  const range = minCycle === maxCycle ? minCycle : minCycle + "–" + maxCycle;
+  return {
+    "Probe frame request": preferred + " frames",
+    "Probe graph cycle": Number.isInteger(cycle) ? cycle + " frames (latest)" : "Unavailable",
+    ...(Number.isInteger(minCycle) ? { "Probe graph cycle range": range + " frames" } : {}),
+    "Probe frames queued": chunk + " frames (latest callback)",
+  };
+}
+
 function sweepArmStatus(capture) {
   if (capture.state !== "idle") return capture.message || capture.state;
   return capture.summary?.delay_ms ? "Timing measured" : "No matched timing";
@@ -1113,6 +1127,7 @@ function inspectSweepArm(page, row) {
     "Recorder mode": format?.recorder_mode === "wasapi_shared" ? "WASAPI shared" : format?.recorder_mode ?? "Unavailable",
     "Recorder input rate": unit(format?.input_sample_rate, " Hz"),
     "Analysis rate": unit(format?.analysis_rate, " Hz"),
+    ...probeGeometry(capture.source_geometry),
     "Probe PCM SHA-256": format?.source_pcm_sha256 ?? "Unavailable",
     "Restart policy": page.restart_each === true ? "Restart before every arm"
       : page.restart_each === false ? "Restart when settings require it" : "Unavailable",

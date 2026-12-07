@@ -10,7 +10,7 @@ import subprocess
 import tarfile
 from tempfile import TemporaryDirectory
 
-from package import (BINARIES, BUNDLED_METHODS, NAME, ROOT, elf_dependencies,
+from package import (BINARIES, BUILD_STEPS, BUILD_TOOLS, BUNDLED_METHODS, MODULES, NAME, ROOT, elf_dependencies,
                      snapshot, source_members, verify_executable)
 
 
@@ -89,6 +89,20 @@ def verify_dependencies(bundle, files, recorded):
                 raise ValueError(f"ELF dependencies differ from the build receipt: {name}.")
 
 
+def verify_build_recipe(build):
+    for field, keys in (("build_tools", BUILD_TOOLS), ("pkg_config_versions", MODULES)):
+        values = build.get(field)
+        if (not isinstance(values, dict) or values.keys() != set(keys)
+                or not all(isinstance(value, str) and value.strip() for value in values.values())):
+            raise ValueError(f"The build receipt needs recorded versions for {field}.")
+    compiler, target = build.get("compiler"), build.get("compiler_target")
+    if (not isinstance(compiler, str) or not compiler.strip()
+            or not isinstance(target, str) or not target.startswith("x86_64-")):
+        raise ValueError("The build receipt needs the compiler version and x86-64 target.")
+    if build.get("make_targets") != [list(step) for step in BUILD_STEPS]:
+        raise ValueError("The build receipt does not list the package's Make targets.")
+
+
 def verify(archive, checksum, ref):
     identity = git_identity(ref)
     sources = source_files(identity)
@@ -107,11 +121,12 @@ def verify(archive, checksum, ref):
             if files.keys() != expected_names:
                 raise ValueError("The archive file list does not match the selected release sources.")
             manifest, manifest_digest = read_receipt(bundle, files.pop("MANIFEST.json"))
-            build, _ = read_receipt(bundle, files["BUILD.json"])
+            build, build_digest = read_receipt(bundle, files["BUILD.json"])
             if (any(build.get(key) != value for key, value in identity.items())
                     or manifest.get("source_revision") != identity["source_revision"]
                     or manifest.get("source_date_epoch") != identity["source_date_epoch"]):
                 raise ValueError("The package receipts do not match the selected Git revision.")
+            verify_build_recipe(build)
             hashes = manifest.get("sha256")
             if not isinstance(hashes, dict) or hashes.keys() != files.keys():
                 raise ValueError("The archive file list does not match its manifest.")
@@ -131,6 +146,7 @@ def verify(archive, checksum, ref):
     method_hashes = {Path(name).name: hashes[name] for name in sorted(sources)
                      if Path(name).parent == Path("research/methods") and Path(name).suffix == ".py"}
     return identity | {"archive_sha256": digest, "manifest_sha256": manifest_digest,
+                       "build_receipt_sha256": build_digest,
                        "sender_sha256": hashes["bin/sender-bin"], "source_files_verified": len(sources),
                        "payload_files_verified": len(files), "elf_dependencies_verified": len(BINARIES),
                        "research_method_sha256": method_hashes}

@@ -7,11 +7,7 @@ import subprocess
 import tarfile
 from tempfile import TemporaryDirectory
 
-from package import BINARIES, ROOT, elf_dependencies, package, snapshot
-
-
-MODULES = ("libpipewire-0.3", "opus", "zlib")
-BUILD_STEPS = (("lowlatency/sender", "all", "labs"), ("lowlatency/harness", "all"))
+from package import BINARIES, BUILD_STEPS, BUILD_TOOLS, MODULES, ROOT, elf_dependencies, package, snapshot
 
 
 def command(args, env):
@@ -41,8 +37,7 @@ def build_release(staging):
     target = command(["gcc", "-dumpmachine"], env)
     compiler = command(["gcc", "--version"], env).splitlines()[0]
     dependencies = {module: command(["pkg-config", "--modversion", module], env) for module in MODULES}
-    tooling = {name: command([name, "--version"], env).splitlines()[0]
-               for name in ("python3", "git", "make", "readelf", "pkg-config")}
+    tooling = {name: command([name, "--version"], env).splitlines()[0] for name in BUILD_TOOLS}
 
     scratch = ROOT / "dist"
     scratch.mkdir(exist_ok=True)

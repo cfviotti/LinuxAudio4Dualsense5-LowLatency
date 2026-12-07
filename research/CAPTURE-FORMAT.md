@@ -87,6 +87,15 @@ Windows QPC within a bounded interval on the Deck clock. Absolute
 estimates depend on those bounds and the signal match. They include
 the recorder timing reference as well as the audio path.
 
+Owned captures save `source_geometry` after the probe starts. It records
+the probe's preferred frame size, the most recently read graph cycle and
+queued callback size, and the minimum and maximum positive cycle sizes
+seen in the probe trace. Harness and the sweep arm inspector display those
+values. They describe the probe stream. The Bluetooth sender's own callback
+size and any game request are separate observations. The probe accepts
+other valid cycle sizes when the graph runs at 48 kHz, so the same probe
+can be used while a game changes its audio request.
+
 After a live capture, **Save window data** saves the selected probe,
 input sample rate, matched readings and ADC-relative event positions
 from the current run. Use Program or Reference in the live harness to

@@ -53,6 +53,9 @@ recovery and tuning behavior.
   copies to verify that a different source revision, broken checksum,
   unexpected archive entry, or altered source is detected. The verifier
   runs independently of the installer and playback.
+- Remove the compiler or dependency versions, or change the Make targets,
+  in a disposable build receipt and recompute the package checksums.
+  Verify the archive check rejects the changed receipt.
 - Compare the qualification method digests in the verified archive receipt.
   Try qualifying a disposable export with a changed scorer file and verify
   the command rejects the mismatch before scoring.
@@ -303,6 +306,11 @@ recovery and tuning behavior.
   muted but linked stream can still appear, and stopping the probe leaves
   app routing and mute untouched. Compare the latest and peak counts in
   the capture export and sweep receipt.
+- Use the same Program probe before, during and after a client changes
+  the graph cycle. Include an observed cycle outside 256 and 512 frames.
+  Compare the probe's requested and actual frames in its window export
+  with the Edge sender's own callback size and the game's frame request.
+  Check paired timing and any reported coverage gaps through the change.
 - Export live Program windows and replay their timing and event coverage.
   Match a stereo PCM copy independently and compare the paired delay over
   the same capture interval. Use the direct stereo calibration to check the
@@ -383,11 +391,14 @@ recovery and tuning behavior.
    and mute setting after the measurement. Record any audible issue
    alongside the exact phase and route.
 
-From the source checkout or the extracted package:
+Run the qualifier from the source checkout or the extracted package.
+Use the saved Harness export and the separate verification receipt for
+the archive you installed. If you extracted an Actions download beside
+the receipt, that file is one directory above the extracted package.
 
 ```sh
-python3 -B research/methods/replay.py qualify exported-windows.json \
-  --verification dist/package/verification.json
+python3 -B research/methods/replay.py qualify /path/to/exported-windows.json \
+  --verification /path/to/verification.json
 ```
 
 The offline command checks the scored windows against the verified

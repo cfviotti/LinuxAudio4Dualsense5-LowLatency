@@ -16,6 +16,9 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "dualsense-edge-lowlatency"
 BINARIES = ("sender-bin", "sender-adjustable", "sender-optional", "continuous-probe")
+MODULES = ("libpipewire-0.3", "opus", "zlib")
+BUILD_TOOLS = ("python3", "git", "make", "readelf", "pkg-config")
+BUILD_STEPS = (("lowlatency/sender", "all", "labs"), ("lowlatency/harness", "all"))
 SOURCE_TREES = {
     "docs": "docs",
     "research": "research",

@@ -131,4 +131,5 @@ def qualify(capture, verification, expected_probe):
 
     return {"checks_met": not issues, "issues": issues, "archive": identity,
             "page_scan_timing_before_probe": capture.get("page_scan_timing"),
+            "probe_source_geometry": capture.get("source_geometry"),
             "capture_context_ids": [context["id"] for context in contexts], "score": summary}

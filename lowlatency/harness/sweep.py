@@ -467,7 +467,7 @@ class Sweep:
         receipt = {key: result[key] for key in ("id", "sweep_arm", "page_scan_timing", "state", "message",
                                                 "route", "sender_at_start",
                                                 "last_sender_observation", "capture_format",
-                                                "context", "other_playback")}
+                                                "context", "other_playback", "source_geometry")}
         if self.cancel.is_set():
             receipt.update(state="cancelled", message="Cancelled before the sweep arm finished.")
         if receipt["state"] == "idle":

@@ -257,6 +257,7 @@ class Harness:
         self.samples = deque(maxlen=(MAX_CAPTURE_SECONDS + 1) * 8)
         self.continuity = None
         self.other_playback = None
+        self.source_geometry = None
         self.state = "idle"
         self.message = "Ready for a two-jack measurement"
         self.settings = DEFAULT.copy()
@@ -326,6 +327,7 @@ class Harness:
             self.samples.clear()
             self.continuity = None
             self.other_playback = None
+            self.source_geometry = None
             self.context.clear()
             self.route = None
             self.page_scan_timing = None
@@ -387,6 +389,7 @@ class Harness:
             sweep_arm = self.sweep_arm
             continuity = self.continuity
             other_playback = self.other_playback
+            source_geometry = self.source_geometry
             context = {"first": self.first_context, "latest": self.context[-1] if self.context else None}
             observation = self.last_observation
             capture_format = self._capture_format()
@@ -407,7 +410,7 @@ class Harness:
                 "recorder": setup, "route": route,
                 "settings": settings, "summary": summary, "samples": chart_rows, "id": recording_id,
                 "sweep_arm": sweep_arm, "page_scan_timing": page_scan_timing,
-                "other_playback": other_playback,
+                "other_playback": other_playback, "source_geometry": source_geometry,
                 "latest_window": latest,
                 "sender_at_start": context["first"]["sender"] if context["first"] else None,
                 "last_sender_observation": observation, "capture_format": capture_format,
@@ -452,7 +455,7 @@ class Harness:
                     "capture_settings": self.settings.copy(), **self._capture_format(),
                     "sender_at_start": self.first_context["sender"] if self.first_context else None,
                     "last_sender_observation": self.last_observation,
-                    "other_playback": self.other_playback,
+                    "other_playback": self.other_playback, "source_geometry": self.source_geometry,
                     "capture_context": context, "capture_context_truncated": truncated,
                     "windows": [row.copy() for row in self.samples]}
 
@@ -578,11 +581,13 @@ class Harness:
                 return
             if now >= next_route:
                 counts = source.check_links()
+                geometry = source.observed_geometry()
                 with self.lock:
                     previous = self.other_playback["peak"] if self.other_playback else counts
                     self.other_playback = {"latest": counts,
                                            "peak": {branch: max(count, previous[branch]) for branch, count in counts.items()},
                                            "host_elapsed_s": round(now - began, 3)}
+                    self.source_geometry = geometry
                 next_route = now + .8
             marker = identity
             if self.route == "Bluetooth" and now >= next_sender:
