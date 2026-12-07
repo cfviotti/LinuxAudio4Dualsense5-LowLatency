@@ -76,5 +76,7 @@ The measurement starts after PCM extraction and Opus encoding and ends at
 local acceptance. It excludes the radio, Edge playback and ADC. It is a
 tool for locating a sender backlog during a simultaneous recording.
 The archive pairs the original generator with the exact combined vDS
-source so readers can reproduce the source transformation.
-[Inputs and expected output hash](archive/README.md#vds-combined-queue-timing)
+source and both fake-socket fixtures. The replay rebuilds the fixture
+from these inputs. The original guest evidence still belongs to its
+pinned kernel and module.
+[Inputs and expected output hash](archive/README.md#vds-combined-queue-timing) · [Fake-socket replay](archive/analysis/vds-combined-queue-age/README.md)

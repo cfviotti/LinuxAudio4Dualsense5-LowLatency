@@ -1737,6 +1737,174 @@
           "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
           "blob": "3219cc2b2d634d3c8882657835d44d94469b453b",
           "exact_copy": "archive/analysis/vds-daemon-snapshot/LICENSE"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot.sha256",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "8581ad7b9f84951cb3c819b384f06fa56e406149",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/SOURCE.sha256"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/cmake/generate_build_info.cmake",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "2724e0abd69ac89d6904a68ec03007f7c56ec8d5",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/cmake/generate_build_info.cmake"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/generate-version.sh",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "4e843a55ff957ed79d422a042b4cae9181d1c706",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/generate-version.sh"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/include/uapi/vds.h",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "31dde736aeafb2e8a07f38442a33058392cd12fc",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/include/uapi/vds.h"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/include/vds/ds5_protocol.h",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "168dfbecd7322b5fd0957568909f25e050f5cb39",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/include/vds/ds5_protocol.h"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/src/jsonl.hh",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "baaa186a2f5fa08908988bd13c5c830239938194",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/src/jsonl.hh"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/src/platform/linux/edge_tx_timestamp.hh",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "d1bf14f62feffdd0456c4ea082807c4435cd781a",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/src/platform/linux/edge_tx_timestamp.hh"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/src/platform/linux/edge_tx_tracker.hh",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "88f609f74afa4544a3caf6314255b007415ceda4",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/src/platform/linux/edge_tx_tracker.hh"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/src/platform/linux/unique_fd.hh",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "4c83e37abdb12fa2ab34e86b220768ae4e581577",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/src/platform/linux/unique_fd.hh"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/src/platform/linux/vds_bluez.hh",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "bbe0277701b422f9ad96a72fed942fb2275d1ae7",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/src/platform/linux/vds_bluez.hh"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/src/platform/linux/vds_bt.cc",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "9702774865bde0e02fe39da4888fc0c72a2dc88c",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/src/platform/linux/vds_bt.cc"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/src/platform/linux/vds_bt.hh",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "02578a4c0b25e983a18f0e748705c2ca64772d01",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/src/platform/linux/vds_bt.hh"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/src/platform/linux/vds_io.cc",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "5fbeab8880defb3660aa4cf766477049ca426de5",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/src/platform/linux/vds_io.cc"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/src/platform/linux/vds_io.hh",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "0cd52d8e9855f99ead632c4bde2e6f5a1fe40e94",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/src/platform/linux/vds_io.hh"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/src/platform/linux/vds_mic_transition.hh",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "91916282b851e2f230e833a55598db34269696e0",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/src/platform/linux/vds_mic_transition.hh"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/src/platform/linux/vds_udev.hh",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "036d42b0f955a37c017dfbdc78ccf624e025b656",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/src/platform/linux/vds_udev.hh"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/src/vds_common.cc",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "86bb797698e88b0fece52e0361d083669d40dd83",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/src/vds_common.cc"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/src/vds_common.hh",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "6910f590fe26d772a082a97fd7013e270f98af8f",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/src/vds_common.hh"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/src/vds_config.hh",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "b76c87727fe157ec765f595d9b7a82ba27a73655",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/src/vds_config.hh"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/src/vds_log.cc",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "4841176561b3fb89c3d9a0417fc76e8c59a7d07b",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/src/vds_log.cc"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/src/vds_log.hh",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "e10da9ed2ec6c0384702180718222a0243d89003",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/src/vds_log.hh"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/src/vds_profile.hh",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "76ae985581edfa060cbdd73cfdd93ddbffd0da69",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/src/vds_profile.hh"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/src/vds_protocol.cc",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "a1272895608709fb9572b4aded1922847f644783",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/src/vds_protocol.cc"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/src/vds_protocol.hh",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "b4e5227ca6454a4f868a531ae496e32fed4a1486",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/src/vds_protocol.hh"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/src/vdsd_common.cc",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "1991cb94bf582f9a6b0fd0155e019b05dcd0f2e3",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/src/vdsd_common.cc"
+        },
+        {
+          "path": "analysis/vds-daemon-snapshot/src/vdsd_common.hh",
+          "last_revision": "417d77e6072763bc6590948ec4fda7a850b284e5",
+          "blob": "e5deac7b9312f3a57fc569a1940f11f11e14d984",
+          "exact_copy": "archive/analysis/vds-daemon-snapshot/src/vdsd_common.hh"
+        },
+        {
+          "path": "analysis/vds-queue-age-diagnostic/test.cpp",
+          "last_revision": "62083c59d25b001aed56d6f762391de2a1ccc8b2",
+          "blob": "6afd806c4459719827850216f3e1737b8a13a7ff",
+          "exact_copy": "archive/analysis/vds-queue-age-diagnostic/test.cpp"
+        },
+        {
+          "path": "analysis/vds-queue-age-diagnostic/wire.cpp",
+          "last_revision": "62083c59d25b001aed56d6f762391de2a1ccc8b2",
+          "blob": "23683af7510e123679a24c227034c455897ce777",
+          "exact_copy": "archive/analysis/vds-queue-age-diagnostic/wire.cpp"
         }
       ]
     },
@@ -2787,6 +2955,79 @@
           "path": "analysis/fe24-pull-clock/short-recovery-backtest-20261128.json",
           "last_revision": "9cadfea84df03f0361732328c4021b90b7577ec8",
           "blob": "38179b15d6738cdcff99ccd633eafa59c6a440c0"
+        }
+      ]
+    },
+    {
+      "id": "edge-byte65-audio-gap-assay",
+      "date": "2026-11-26",
+      "name": "Byte 65 near mapped jack gaps and strictly pre-write controls",
+      "evidence_kind": "physical paired analog, passive input reports and host write alignment",
+      "archive": "BUFFER-ASSAY.md#compare-byte-65-around-mapped-gaps",
+      "fe28_matched_gap_positions": 19,
+      "fe28_matched_control_positions": 19,
+      "fe28_median_byte_change_gap_control": [
+        -7,
+        0.5
+      ],
+      "fe35_pre_write_event_pairs": 1,
+      "fe35_pre_write_units_gap_control": [
+        1.5,
+        22
+      ],
+      "provenance": [
+        {
+          "path": "notes/local-sub20-gameplay-20261126.md",
+          "last_revision": "e187e0e7c0c1254e088c90b915d2140649f782ed",
+          "blob": "f7e08e233db3d4bc7bffe9b1535ca7d85b93d26f"
+        },
+        {
+          "path": "notes/local-buffer-byte-assay-staged-20261126.md",
+          "last_revision": "dbf60e646421c6ed3283c9a3a830de34f9b85f67",
+          "blob": "67a947de3838d49abbc3c8cad16263f891bb9212"
+        },
+        {
+          "path": "analysis/edge-buffer-byte-assay/predict.py",
+          "last_revision": "dbf60e646421c6ed3283c9a3a830de34f9b85f67",
+          "blob": "e397020fcdea25c4a6542fe86b638c4b68be4422"
+        }
+      ]
+    },
+    {
+      "id": "edge-byte65-long-prbs-coverage",
+      "date": "2026-11-26",
+      "name": "Long PRBS recording coverage recovered after the picker export cap",
+      "evidence_kind": "physical paired analog, labeled host writes and generated write diagnostic fixture",
+      "archive": "BUFFER-ASSAY.md#recover-the-full-probe-span",
+      "prbs_source_seconds": 32,
+      "old_picker_max_seconds": 30.125,
+      "source_labeled_writes_per_complete_start": 3000,
+      "paired_p90_ms": [
+        19.62,
+        21.88
+      ],
+      "provenance": [
+        {
+          "path": "analysis/edge-buffer-byte-assay/LONG32.md",
+          "last_revision": "17c0b77c203bdb3ffbfc7b340f9dcf5d8238b7ac",
+          "blob": "036767fda044425023f76125b1fd224a248f4b18"
+        },
+        {
+          "path": "notes/local-sub20-gameplay-20261126.md",
+          "last_revision": "093bc4999534348a33b0612e9284a24c8e40813d",
+          "blob": "bf14b68ed605af02ef350611aa35aa521f87c9ba"
+        },
+        {
+          "path": "analysis/edge-buffer-byte-assay/diagnose_writes.py",
+          "last_revision": "f05e8a72800b34316c2aa464a399629ad456bdc8",
+          "blob": "7e5c926c6c4abad65e23c99f62a74a6bdd803eae",
+          "exact_copy": "archive/analysis/edge-buffer-byte-assay/diagnose_writes.py"
+        },
+        {
+          "path": "analysis/edge-buffer-byte-assay/test_diagnose_writes.py",
+          "last_revision": "f05e8a72800b34316c2aa464a399629ad456bdc8",
+          "blob": "ed2d7020a2361acd74b6488e314b1f414f184ede",
+          "exact_copy": "archive/analysis/edge-buffer-byte-assay/test_diagnose_writes.py"
         }
       ]
     }

@@ -67,6 +67,7 @@ the detected event and cannot establish run-wide continuity by itself.
 
 - Neo, stock LinuxAudio and vDS comparisons, including virtual USB and Bluetooth ownership. [Alternate sender paths](ALTERNATE-PATHS.md) · [Full vDS lifecycle](VDS-LIFECYCLE.md)
 - Controller feedback, rate changes, Bluetooth and recorder timing, and the scan-policy tests. [Controller feedback and clock replay](FEEDBACK.md) · [Transport diagnostics](TRANSPORT-DIAGNOSTICS.md) · [Radio policy and permissions](SYSTEM-POLICY.md)
+- Early byte-65 checks around jack gaps and the picker limit that shortened a long probe. [Receiver telemetry around audio gaps](BUFFER-ASSAY.md)
 - What the private clock changed, how client exits were measured, and how rejected candidates were screened sooner. [Clock experiments and early rejection](CLOCK-AND-SCREENING.md)
 - Short Opus frames, pitch controls and rapid profile screening. [Short frames and rapid screening](SHORT-FRAMES.md)
 

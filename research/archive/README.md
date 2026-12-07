@@ -83,9 +83,12 @@ sha256sum "$vds_source/vdsd.cc"
 ```
 
 The source transformation needs only these two files and Python.
-Compiling the historical daemon or repeating its guest fixture still
-requires the remaining files from the local combined vDS candidate,
-the original toolchain and the guest fixture.
+The archive also includes the rest of the pinned source inputs for the
+generated queue and packet-byte checks. The portable replay compares
+the bytes accepted by fake sockets under instrumentation on and off.
+The separate historical guest also required a kernel module and a pinned
+guest environment.
+[Fake-socket replay](analysis/vds-combined-queue-age/README.md)
 [Instrumentation methods and limits](../VDS-LIFECYCLE.md#full-daemon-queue-timing)
 
 ## Neo route restore decision

@@ -8,6 +8,12 @@ firmware remains unknown. [Sender source](../lowlatency/sender/final_fe24.c)
 
 ## From a candidate byte to a measured signal
 
+Earlier FE28 captures associated a byte drop with mapped source positions
+around jack gaps. A stricter FE35 experiment found too few eligible events
+to establish an early warning. The studies below ask a different question,
+using the byte to estimate slower changes in jack delay.
+[Early gap assay and coverage checks](BUFFER-ASSAY.md)
+
 The receiver investigation counted byte 65 at zero-based offset 65 of a
 78-byte Bluetooth input report. The reader accepts the `0x31` subtype-1
 format with a valid CRC. The researchers first compared a sparse sample of
