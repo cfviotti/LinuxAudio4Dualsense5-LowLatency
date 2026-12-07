@@ -5261,6 +5261,83 @@
           "blob": "40387c3c665007b162fad4c4ebf61a7e3aa97504"
         }
       ]
+    },
+    {
+      "id": "legacy-picker-staging",
+      "date": "2026-11-27",
+      "name": "Historical gameplay profile staging and FE38 rollback",
+      "evidence_kind": "historical_method_and_reported_fixture",
+      "archive": "PROFILE-CATALOG.md#how-the-historical-picker-evolved",
+      "provenance": [
+        {
+          "path": "analysis/fe32-gameplay-profile/README.md",
+          "last_revision": "9f461bece9e41f89abf29e81b4f1fbbdfd596318",
+          "blob": "ea42cf3a46b181dc3949df146bb0d2cb12aed899"
+        },
+        {
+          "path": "analysis/fe32-gameplay-profile/stage.py",
+          "last_revision": "36e4c31d8bdcd6b537dccefb0ad7a41d09867526",
+          "blob": "9333be7bbd9523b208044f6ed1cbe50e47f8b9ca"
+        },
+        {
+          "path": "analysis/fe32-gameplay-profile/verify.py",
+          "last_revision": "1a02ffbbe52b0037c2cf96ebac9daedf4ec2abf2",
+          "blob": "e39db566709def0d57c3d957ed44cebe32327ddd"
+        },
+        {
+          "path": "analysis/fe32-gameplay-profile/verify_catalog.py",
+          "last_revision": "fbe0120faf3c70612abb6b3ff60e70858805a837",
+          "blob": "51d5a5fa0b6aa95956cbf2281a2044458af868a6"
+        }
+      ]
+    },
+    {
+      "id": "legacy-picker-lifecycle",
+      "date": "2026-11-26",
+      "name": "Historical picker state, recorder ownership and responsive release",
+      "evidence_kind": "historical_synthetic_checks_and_deployment_observation",
+      "archive": "PROFILE-CATALOG.md#how-the-historical-picker-evolved",
+      "provenance": [
+        {
+          "path": "analysis/fe32-gameplay-profile/PICKER_LIFECYCLE.md",
+          "last_revision": "bc428339a8fadb56932801486d06f3859e50e58e",
+          "blob": "29a6fd8494413fe10f44d3acb6da2889d37c6dad"
+        },
+        {
+          "path": "analysis/fe32-gameplay-profile/PICKER_WORKSPACE.md",
+          "last_revision": "a7a91f385ab3b01bcfab0e963ae16f4d71cf7679",
+          "blob": "783fbc1d358d3000fb47745961f9667f025f0839"
+        },
+        {
+          "path": "analysis/fe32-gameplay-profile/test_picker_lifecycle.py",
+          "last_revision": "fd1879a44d90be14431ac8eec1850b95aab2eb72",
+          "blob": "020319003d7c85b2e12676321c7f5cd058881f82"
+        },
+        {
+          "path": "analysis/fe32-gameplay-profile/test_workspace.cjs",
+          "last_revision": "fbe0120faf3c70612abb6b3ff60e70858805a837",
+          "blob": "a636160226550a419a623adaea698f151d8be3df"
+        }
+      ]
+    },
+    {
+      "id": "legacy-installed-mode-check",
+      "date": "2026-11-27",
+      "name": "Historical installed profile verification and paired probe method",
+      "evidence_kind": "historical_method",
+      "archive": "PROFILE-CATALOG.md#how-the-historical-picker-evolved",
+      "provenance": [
+        {
+          "path": "analysis/fe32-gameplay-profile/installed_mode_check.py",
+          "last_revision": "6b873b78c40c7bbb96fa55b57651b21d3b532a6f",
+          "blob": "9fe50074052ac15d3b47e5b536d16c82d64bfa90"
+        },
+        {
+          "path": "analysis/fe32-gameplay-profile/README.md",
+          "last_revision": "9f461bece9e41f89abf29e81b4f1fbbdfd596318",
+          "blob": "ea42cf3a46b181dc3949df146bb0d2cb12aed899"
+        }
+      ]
     }
   ]
 }

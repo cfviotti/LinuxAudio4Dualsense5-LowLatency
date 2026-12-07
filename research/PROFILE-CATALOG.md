@@ -161,3 +161,32 @@ tuning draft** loads compatible knobs into the current editor. Review the
 visible mode and settings, then use **Apply changes** when ready. The
 release sender, route and scan settings shown in the UI are the settings
 that apply. Historical measures remain attached to the recorded runs.
+
+## How the historical picker evolved
+
+The first overlay made a gameplay profile a complete recipe. It pinned the
+sender hash, HID report, FE, callback request, pacing and startup quiet
+interval. It asked for one re-prime per new stream after fresh telemetry
+confirmed the expected settings. The original FE34 bundle stayed in the
+staging fixture after a longer hardware run flagged a cut. The later catalog
+kept the installed FE38 fallback byte-identical while adding other choices.
+Switching a profile restarted Edge audio and left the SteamOS default
+output to the user.
+
+The picker separated the saved selection, the sender's confirmed settings
+and the actual SteamOS output. It also used a shared recorder lock so a
+stale chart could never authorize an edit during a standalone capture.
+The historical fake-service fixtures checked failed-start rollback,
+restoration of saved tuning, and live FE changes during a local recording.
+An isolated browser preview checked the desktop and phone layouts using
+synthetic readings. A November 26 deployment receipt recorded that the
+FE31 sender process, selection and SteamOS default survived the picker
+update. That deployment check left tuning and capture idle.
+
+The old installed-profile wrapper separately checked the active SteamOS
+session, sender, default output and adapter at the start and end of a
+generated paired-jack probe. It offered a 60-second screen and a
+486-second run with 480 seconds scored. A completed probe established
+the generated signal's latency in that session. The
+[gameplay workflow](GAME-MEASUREMENT-CONTROLS.md) records the additional
+observations needed during an actual game. [Original records and source pins](index.json)
