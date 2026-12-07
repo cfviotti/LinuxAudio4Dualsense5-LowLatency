@@ -30,6 +30,7 @@ ROOT_FILES = {
     "README.md": "README.md",
     "lowlatency/install.py": "install.py",
     "lowlatency/release.Dockerfile": "lowlatency/release.Dockerfile",
+    "src/ds5_membrane_sink.c": "src/ds5_membrane_sink.c",
     f"lowlatency/{NAME}.service": f"{NAME}.service",
     f"lowlatency/{NAME}.desktop": f"{NAME}.desktop",
 }

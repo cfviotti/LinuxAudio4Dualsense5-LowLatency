@@ -199,9 +199,38 @@ def required_glibc(directory):
         raise ValueError("The package has an invalid ELF dependency receipt.") from error
 
 
+def check_saved_profile(directory):
+    profile = CONFIG / NAME / "profile.json"
+    if not os.path.lexists(profile):
+        return
+    # Use the candidate's profile parser, including the first preview's format.
+    reader = '''
+import json
+from pathlib import Path
+import sys
+
+sys.path.insert(0, sys.argv[1])
+import settings
+
+document = json.loads(Path(sys.argv[2]).read_bytes())
+normalizer = getattr(settings, "normalize_profile", None)
+if normalizer is not None:
+    normalizer(document)
+elif isinstance(document, dict) and document.get("schema") == settings.SCHEMA:
+    settings.validate(document.get("settings"))
+else:
+    raise ValueError("Saved profile format does not match the preview.")
+print("profile-ready")
+'''
+    launch = [sys.executable, "-I", "-B", "-c", reader, str(directory / "edge_audio"), str(profile)]
+    if probe(launch) != "profile-ready":
+        raise RuntimeError("This version could not read the saved profile. See Saved profile recovery in docs/INSTALL.md.")
+
+
 def preflight(directory, *, report=False):
     key = manifest(directory)
     read_unit(directory)
+    check_saved_profile(directory)
     sender = directory / "bin/sender-bin"
     with sender.open("rb") as binary:
         header = binary.read(20)

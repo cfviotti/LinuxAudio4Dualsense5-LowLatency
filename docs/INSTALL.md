@@ -119,6 +119,18 @@ Set up the optional Windows recorder in **Harness** using the Deck's SSH
 alias and the Windows Line In name. Harness measures native USB and
 Bluetooth headphone routes with the separate capture rig. [Recorder guide](../research/RECORDER.md)
 
+## Saved profile recovery
+
+Setup checks your saved profile with the version you are about to install
+or restore. A damaged file or a profile saved by a newer version may fail
+that check. The file stays in `~/.config/dualsense-edge-lowlatency/profile.json`,
+or the equivalent under `XDG_CONFIG_HOME`.
+
+To start with FE24, move `profile.json` to a new backup name in the same
+directory before retrying. Keep the backup so you can import it from a
+version that supports its format. The named recipes and recorder setup
+have separate files and can stay in place.
+
 ## Existing Bluetooth audio install
 
 Use one Bluetooth audio sender at a time. The package check, install,

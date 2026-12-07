@@ -149,9 +149,10 @@ dist/research/mic-fixture > dist/research/generated-mic-reports.bin
 
 ## Stock LinuxAudio baselines
 
-From the fork's source checkout, use the unchanged upstream C that
-comes with the fork. These commands generate the PID-only control and
-the historical control-slot variant. The script checks both the source
+From the fork's source checkout or extracted release package, use the
+unchanged upstream `src/ds5_membrane_sink.c`. Its Git blob is
+`b43fae7a5b161b7b2e5dd6604640414abaee6ff6`. These commands generate the
+PID-only control and the historical control-slot variant. The script checks both the source
 and the generated file against the historical digests.
 
 ```sh

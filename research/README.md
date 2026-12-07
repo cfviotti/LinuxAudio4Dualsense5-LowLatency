@@ -75,5 +75,20 @@ the detected event and cannot establish run-wide continuity by itself.
 - Executable hashes, settings and available source for saved profiles. [Historical picker catalog](PROFILE-CATALOG.md)
 - Community measurements, firmware update packages, Windows updater and PS5 source reviews. [Prior art](PRIOR-ART.md) · [Firmware investigation](FIRMWARE-BOUNDARIES.md)
 
+Use the catalog from a source checkout or extracted package. Search terms
+match names, evidence types, measurements and original source paths.
+Use `show` with a run ID to see its findings, examples and source pins.
+
+```sh
+python3 -B research/methods/catalog.py find FE24 byte8
+python3 -B research/methods/catalog.py show fe24-outgoing-byte8-step-control
+python3 -B research/methods/catalog.py --json check
+```
+
+`check` verifies that indexed files and examples are present, and compares
+each packaged exact source copy to its pinned Git blob. The source IDs for
+private inputs are pointers back to the original research checkout. Replay
+and new hardware measurements use the separate methods linked above.
+
 The archive covers the reviewed milestones above. The wider experiment
 inventory still needs per-item provenance and release review.

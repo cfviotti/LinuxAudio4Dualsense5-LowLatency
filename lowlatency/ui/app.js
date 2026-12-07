@@ -7,6 +7,8 @@ let options;
 let snapshot;
 let editingRevision;
 let editingService;
+let draftEdits = 0;
+let latestDraftLoad;
 let reloadRequired = false;
 let pending = false;
 let controllerPending = false;
@@ -108,6 +110,7 @@ function preview() {
 }
 
 function fill(recipe) {
+  draftEdits += 1;
   el("mode").value = recipe.mode;
   for (const [id, field] of Object.entries(options.fields)) {
     const input = el(id);
@@ -1162,7 +1165,7 @@ function setupSweeps() {
   copyArm.addEventListener("click", async () => {
     const selected = inspectedSweepArm;
     if (!selected || !Number.isInteger(selected.schema) || sweepArmCopyPending) return;
-    const originalDraft = JSON.stringify(formRecipe());
+    const intent = beginDraftLoad();
     const result = el("sweep-arm-result");
     const { row, schema } = selected;
     const sender = row.capture.sender_at_start || row.capture.context?.first?.sender;
@@ -1173,16 +1176,15 @@ function setupSweeps() {
       const checked = await post("/api/preview", { schema, settings: row.profile, package: sender?.build });
       if (selected !== inspectedSweepArm) return;
       result.textContent = "";
-      if (el("sweeps").hidden) return;
-      if (JSON.stringify(formRecipe()) !== originalDraft) {
-        throw new Error("The tuning draft changed while the recipe was checked. Review it before copying this arm.");
-      }
+      if (el("sweeps").hidden || !checkDraftLoad(intent)) return;
       location.hash = "#tuning";
       showPage();
       loadDraft(checked.settings);
       el("tuning-profile-result").textContent = "Loaded sweep arm " + row.number + ". " + previewMessage(checked);
     } catch (error) {
-      if (selected === inspectedSweepArm) result.textContent = error.message;
+      if (selected === inspectedSweepArm) {
+        result.textContent = latestDraftLoad === intent ? error.message : "";
+      }
     } finally {
       sweepArmCopyPending = false;
       copyArm.disabled = false;
@@ -1473,6 +1475,7 @@ async function apply(recipe, baseline = { revision: editingRevision, service_id:
     result = el("tuning-profile-result")) {
   if (pending || reloadRequired || snapshot.external_capture || snapshot.sweep_active) return;
   if (baseline.revision !== snapshot.revision || baseline.service_id !== snapshot.service_id) return;
+  draftEdits += 1;
   const originalDraft = formRecipe();
   const service = snapshot.service_id;
   pending = true;
@@ -1499,6 +1502,21 @@ async function apply(recipe, baseline = { revision: editingRevision, service_id:
     pending = false;
     preview();
   }
+}
+
+function beginDraftLoad() {
+  const intent = { edits: draftEdits, revision: snapshot.revision, service: snapshot.service_id };
+  latestDraftLoad = intent;
+  return intent;
+}
+
+function checkDraftLoad(intent) {
+  if (latestDraftLoad !== intent) return false;
+  if (reloadRequired || intent.service !== snapshot.service_id || intent.revision !== snapshot.revision
+      || intent.edits !== draftEdits) {
+    throw new Error("The tuning draft or saved profile changed. Review the editor before loading this recipe again.");
+  }
+  return true;
 }
 
 function loadDraft(recipe) {
@@ -1588,14 +1606,16 @@ function setupRecipeLibrary() {
   el("personal-load").addEventListener("click", async () => {
     const row = selected();
     if (!row || busy) return;
+    const intent = beginDraftLoad();
     busy = true;
     show();
     try {
       const result = await post("/api/preview", row);
+      if (!checkDraftLoad(intent)) return;
       loadDraft(result.settings);
       el("tuning-profile-result").textContent = previewMessage(result);
     } catch (error) {
-      status.textContent = error.message;
+      if (latestDraftLoad === intent) status.textContent = error.message;
     } finally {
       busy = false;
       show();
@@ -1659,15 +1679,17 @@ async function setupHistoricalProfiles() {
     select.disabled = false;
     select.addEventListener("change", show);
     button.addEventListener("click", async () => {
+      const intent = beginDraftLoad();
       button.disabled = true;
       select.disabled = true;
       result.textContent = "";
       try {
         const value = await post("/api/catalog/draft", { id: select.value });
+        if (!checkDraftLoad(intent)) return;
         loadDraft(value.settings);
         el("tuning-profile-result").textContent = "Recipe loaded into the editor. Apply changes to use it.";
       } catch (error) {
-        result.textContent = error.message;
+        if (latestDraftLoad === intent) result.textContent = error.message;
       } finally {
         select.disabled = false;
         show();
@@ -1817,7 +1839,10 @@ async function init() {
   for (const field of ["route", "bass", "pacing", "feedback"]) {
     el(field).addEventListener("change", () => fill(formRecipe()));
   }
-  form.addEventListener("input", preview);
+  form.addEventListener("input", () => {
+    draftEdits += 1;
+    preview();
+  });
   form.addEventListener("submit", (event) => { event.preventDefault(); apply(formRecipe()); });
   document.querySelectorAll(".restore").forEach((button) => {
     button.addEventListener("click", () => apply(options.default, snapshot, el(button.dataset.result)));
@@ -1836,6 +1861,7 @@ async function init() {
     fill(snapshot.settings);
   });
   el("keep-draft").addEventListener("click", () => {
+    draftEdits += 1;
     bindDraft(snapshot);
     preview();
   });
@@ -1844,19 +1870,22 @@ async function init() {
   });
   el("import").disabled = false;
   el("import").addEventListener("change", async (event) => {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    const intent = beginDraftLoad();
     const result = el("profile-import-result");
     result.textContent = "";
     try {
-      const file = event.target.files[0];
-      if (!file) return;
       if (file.size > 4096) throw new Error("This profile file is too large.");
-      const imported = await post("/api/preview", JSON.parse(await file.text()));
+      const profileText = await file.text();
+      if (!checkDraftLoad(intent)) return;
+      const imported = await post("/api/preview", JSON.parse(profileText));
+      if (!checkDraftLoad(intent)) return;
       loadDraft(imported.settings);
       el("tuning-profile-result").textContent = previewMessage(imported);
     } catch (error) {
-      result.textContent = error.message;
-    } finally {
-      event.target.value = "";
+      if (latestDraftLoad === intent) result.textContent = error.message;
     }
   });
   async function poll() {

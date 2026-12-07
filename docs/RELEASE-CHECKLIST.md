@@ -19,6 +19,10 @@ settings interface. The milestones below are part of the same release project.
 - Inventory all experiments and review their public evidence and license
   boundaries. Add wiring illustrations, methods, build recipes, dead ends
   and references. Keep raw examples small, distinct and replayable.
+- Run `research/methods/catalog.py --json check` with Python in a fresh
+  checkout and its extracted package. Follow a run ID to its result,
+  example and original source pins. Reconstruct the stock baseline from
+  the upstream C file included in the package.
 - Reconcile install paths, dependencies, versions, source, executable hashes,
   and attribution. Check compatibility with a pre-existing upstream service.
 
@@ -89,6 +93,10 @@ recovery and tuning behavior.
   update with a unit change, preserves a locally edited unit, and restores
   the previous enablement and running state after a failed update. Cover an
   existing disabled service and an existing enabled but stopped service.
+- Check installation and rollback with valid saved profiles in the
+  candidate's format and older supported formats. Try a corrupt JSON file
+  and a format newer than the rollback target, then confirm both are
+  preserved and setup stops before changing the service.
 - In an isolated user service manager, check a missing unit, an alternate
   same-name unit, an alias and a runtime mask. Confirm setup distinguishes
   each from an owned service and leaves the other unit alone. Check the
@@ -121,6 +129,9 @@ recovery and tuning behavior.
 - Check live readback in multiple browser windows, reconnects, mode changes,
   invalid imports, and an unsuccessful apply. Check keyboard, touch and
   controller navigation at Deck and desktop widths.
+- Delay a profile import response, then load a different recipe or edit
+  a field. Repeat with saved, historical and sweep recipes. Confirm only
+  the latest deliberate edit reaches the draft and Apply remains explicit.
 - Interrupt the initial options request, then the initial state request.
   Verify the existing tab loads once both respond and each action fires
   once. Restart with an incompatible panel shape during the connection
