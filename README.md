@@ -72,7 +72,7 @@ The individual jack readings also include an uncalibrated offset from
 the Windows capture setup. The paired difference is the clearest result
 from this rig. Game input timing, the Remote Play network path, and direct
 comparisons with PS5 or aptX LL remain outside these measurements.
-[Results and evidence](research/README.md) · [Capture method](research/CAPTURE-FORMAT.md)
+[Full endurance readings](research/HISTORY.md#4-qualification-and-its-limits) · [Results and evidence](research/README.md) · [Capture method](research/CAPTURE-FORMAT.md)
 
 ## Advanced tuning and diagnostics
 

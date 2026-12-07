@@ -113,12 +113,29 @@ with ordinary Classic page scanning measured 6.25 ms added median and
 one detected interruption in a short FE24 run. The corresponding
 upstream-with-Edge-ID arm measured 47.62 ms with zero detected cuts.
 
+The endurance recorder used WASAPI exclusive at 48 kHz, with 1,440-frame
+packets (30 ms). All three delay rows summarize the same 1,919 pairs.
+
+| Quantity | Median | p90 |
+|---|---:|---:|
+| Probe release to Deck jack in the capture | 72.76 ms | 73.00 ms |
+| Probe release to Edge jack in the capture | 78.32 ms | 78.65 ms |
+| Edge minus Deck | 5.50 ms | 5.88 ms |
+| Reported timing uncertainty | 1.64 ms | 1.82 ms |
+
+The uncertainty row describes the timing calculation. It leaves the
+common offset from the recorder uncalibrated. All 480 scored seconds
+had matched and timed coverage on one ADC timeline. Audio before the
+first anchor remains unverified. [Endurance result](examples/fe24-endurance-result.json)
+
 The two-source timing fixtures and the continuous Program used different
 start definitions. Windows shared and exclusive recorder modes also
 shifted the absolute readings for both jacks. Differences within the
 same capture are the clearest comparison. Independent medians or
 percentiles from the two jacks cannot be subtracted to derive a paired
-median or p90.
+median or p90. In the 30-second shared-polling cross-check, the Edge
+median was 33.45 ms and the paired median was 4.12 ms. Those readings use
+the earlier recorder reference. [Shared and exclusive recorder comparisons](MEASUREMENT-HISTORY.md#why-the-individual-jack-numbers-moved)
 
 In later short tests, both the earlier FE24 build and the optional
 playback build had brief dips. The Edge often took several additional

@@ -3,13 +3,39 @@
   "sender_sha256": "7a2f3fa69264e6a11a713176b89a2ebd353aa2c8f2df7ffdd41b35e31b934b72",
   "radio_policy": "Classic page scanning held off",
   "probe": "Program, -30 dBFS",
+  "recorder": {
+    "mode": "WASAPI exclusive",
+    "sample_rate_hz": 48000,
+    "native_packet_frames": 1440,
+    "native_packet_ms": 30
+  },
   "scored_s": 480.0,
   "paired_windows": 1919,
+  "timing_scope": "Deck probe release to Windows ADC for individual estimates. Absolute readings include the recorder timing reference. The paired result uses the same ADC clock.",
+  "deck_jack_ms": {
+    "median": 72.76,
+    "p90": 73.0,
+    "n": 1919
+  },
+  "edge_jack_ms": {
+    "median": 78.32,
+    "p90": 78.65,
+    "n": 1919
+  },
   "edge_minus_deck_ms": {
     "median": 5.5,
     "p90": 5.88,
     "n": 1919
   },
+  "reported_timing_uncertainty_ms": {
+    "median": 1.64,
+    "p90": 1.82,
+    "n": 1919
+  },
+  "single_capture_domain": true,
+  "full_matched_coverage": true,
+  "full_timed_coverage": true,
+  "first_content_before_first_anchor": "unverified",
   "edge_only_interruptions": 0,
   "unresolved_event_windows": 0
 }
