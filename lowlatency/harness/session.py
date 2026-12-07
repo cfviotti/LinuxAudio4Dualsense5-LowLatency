@@ -430,10 +430,10 @@ class Harness:
                 "available": local["available"], "recorder": local["recorder"], "external": True,
                 "summary": summary | {"windows": len(rows)}, "samples": rows, "context": {}}
 
-    def window_metadata(self, *, recording=None):
+    def window_metadata(self, *, recording=None, reservation=None):
         with self.lock:
-            if self.sweep_fd is not None:
-                raise RecorderBusy("Use the Sweeps page to save the comparison data.")
+            if self.sweep_fd != reservation:
+                raise RecorderBusy("Use the Sweeps page to save data from a sweep capture.")
             if recording is not None and recording != self.recording_id:
                 raise RecorderBusy("The measurement changed. Review the current chart before saving window data.")
             if not self.samples:

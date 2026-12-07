@@ -94,6 +94,12 @@ the recorded recipe against the installed controls before opening it in
 Tuning. Use **Apply changes** to activate it. Earlier receipts without a
 recorded profile version are available for inspection.
 
+Enable **Keep window data for each arm** before previewing to save
+compressed measurement windows alongside the results. Open a completed
+arm and select **Download window data** to rescore it offline. This adds
+disk usage and retains derived measurements. The audio recordings stay
+outside these downloads. [Replay and file format](../research/CAPTURE-FORMAT.md#replay-a-saved-sweep-arm)
+
 For Program and Reference, the results show Edge-only interruption
 candidates alongside the delay and the number of seconds the waveform
 screen could assess. The detector merges adjacent observations of a

@@ -259,6 +259,9 @@
               <option value="restart">Restart the sender every time</option>
             </select>
             <p id="sweep-switch-help" class="muted">A restart starts a new sender session. Use it for comparisons that need the same startup procedure.</p>
+            <div class="choices">
+              <label><input id="sweep-keep-windows" type="checkbox"> Keep window data for each arm</label>
+            </div>
             <div class="actions">
               <button id="preview-sweep" type="button" class="secondary">Preview sweep</button>
               <button id="start-sweep" type="submit" disabled>Run sweep</button>
@@ -321,6 +324,7 @@
               <div>
                 <h4>Capture and sender</h4>
                 <dl id="sweep-arm-capture" class="readback compact-readback"></dl>
+                <p hidden><a id="sweep-arm-download" download>Download window data (.json.gz)</a></p>
               </div>
             </div>
             <button id="copy-sweep-arm" type="button" class="secondary" hidden>Copy to tuning draft</button>

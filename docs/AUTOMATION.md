@@ -47,6 +47,7 @@ plan = {
     "variants": [{"fe": 23}, {}, {"fe": 25, "phase_margin_us": 700}],
     "capture": {"probe": "program", "duration_s": 6},
     "restart_each": True,
+    "keep_windows": True,
 }
 print(json.dumps(post("/api/sweep/preview", plan), indent=2))
 ```
@@ -58,6 +59,9 @@ tries all combinations and deduplicates equivalent recipes. The API allows
 256 total arms and up to 32 KiB per sweep request. Read `fields` from
 `/api/options` for allowed types and dependencies. The reference and all
 candidates use the Bluetooth headphone route.
+
+Set `keep_windows` to retain the full capture-window metadata for each
+arm that produces data. The default keeps the smaller sweep receipt.
 
 When a variant changes which settings apply, the service resets any
 inherited settings that become inactive. For example, a variant can
@@ -83,6 +87,7 @@ the same selected Harness settings.
 | `POST /api/harness/recorder` | Saves `{"settings":{"ssh_host":"…","line_in":"…"},"revision":"…"}`. Use the revision from `GET /api/harness` → `recorder`. Hardware and endpoint checks occur when a probe starts. |
 | `POST /api/sweep/stop` with `{"run":"<id>"}` | Cancels the selected run if it still owns the sweep. Use `{}` to cancel whichever run is current. Wait for `active` to clear and check playback. |
 | `GET /api/sweep/receipt` | Returns the current run's saved receipt after it stops. Pass `?run=<id>` to download a specific saved run. Receipts are stored in `dualsense-edge-lowlatency/sweeps` under `XDG_STATE_HOME` or `~/.local/state`. |
+| `GET /api/sweep/windows?run=<id>&arm=<number>` | Downloads a completed arm's retained `.windows.json.gz` file, including during the sweep. Read `capture.window_export` on the arm for its compressed byte count, SHA-256 and number of windows. |
 
 Sweep result pages include `reference`, the first recorded arm, even
 when it is outside the requested page. It is `null` until the reference

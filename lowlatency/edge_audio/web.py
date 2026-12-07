@@ -36,11 +36,12 @@ def stop_id(payload, key, pattern):
 
 def serve(config, playback, harness, sweep, radio, trace, ready):
     from session import CHOICES, DEFAULT as HARNESS_DEFAULT, ONE_PASS, RecorderBusy, save_recorder
-    from sweep import MAX_ARMS, RUN_ID, plan
+    from sweep import MAX_ARMS, RUN_ID, plan, windows_filename
 
     sweep_history = re.compile(rf"/api/sweeps(?:\?before=({RUN_ID.pattern}))?")
     sweep_page = re.compile(rf"/api/sweep\?run=({RUN_ID.pattern})(?:&before=([1-9][0-9]{{0,2}}))?")
     sweep_receipt = re.compile(rf"/api/sweep/receipt(?:\?run=({RUN_ID.pattern}))?")
+    sweep_windows = re.compile(rf"/api/sweep/windows\?run=({RUN_ID.pattern})&arm=([1-9][0-9]{{0,2}})")
 
     token = secrets.token_urlsafe(24)
     service_id = secrets.token_hex(12)
@@ -48,15 +49,20 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
     library = ProfileLibrary(config.path.with_name("profiles.json"), UI.parent)
 
     class Handler(BaseHTTPRequestHandler):
-        def send_data(self, status, data, content_type):
+        def begin_response(self, status, length, content_type, filename=None):
             self.send_response(status)
-            self.send_header("Content-Type", content_type + "; charset=UTF-8")
-            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(length))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Content-Security-Policy",
                              "default-src 'self'; frame-ancestors 'none'; object-src 'none'")
+            if filename:
+                self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
             self.end_headers()
+
+        def send_data(self, status, data, content_type):
+            self.begin_response(status, len(data), content_type + "; charset=UTF-8")
             self.wfile.write(data)
 
         def send_json(self, status, data):
@@ -131,6 +137,21 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                     self.send_json(404, {"error": "No saved sweep receipt is available."})
                 else:
                     self.send_json(200, receipt)
+            elif matches := sweep_windows.fullmatch(self.path):
+                run, arm = matches[1], int(matches[2])
+                with sweep.window_export(run, arm) as export:
+                    if export is None:
+                        self.send_json(404, {"error": "Verified window data are unavailable for this sweep arm."})
+                    else:
+                        file, size = export
+                        try:
+                            self.begin_response(200, size, "application/gzip", filename=windows_filename(run, arm))
+                            remaining = size
+                            while remaining and (chunk := file.read(min(64 * 1024, remaining))):
+                                self.wfile.write(chunk)
+                                remaining -= len(chunk)
+                        except OSError:
+                            return
             elif self.path in FILES:
                 filename, content_type = FILES[self.path]
                 self.send_data(200, (UI / filename).read_bytes(), content_type)
@@ -167,9 +188,9 @@ def serve(config, playback, harness, sweep, radio, trace, ready):
                     self.send_json(200, draft(payload["id"]))
                     return
                 if self.path == "/api/sweep/preview":
-                    profiles, capture, restart_each, design = plan(payload)
+                    profiles, capture, restart_each, design, keep_windows = plan(payload)
                     self.send_json(200, {"profiles": len(profiles), "capture": capture, "restart_each": restart_each,
-                                         "design": design})
+                                         "design": design, "keep_windows": keep_windows})
                     return
                 with actions:
                     status, response = self.mutate(payload)

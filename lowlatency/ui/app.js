@@ -974,6 +974,7 @@ function drawSweep(sweep) {
   el("sweep-design").disabled = sweep.active;
   el("sweep-variants").disabled = sweep.active;
   el("sweep-switch").disabled = sweep.active;
+  el("sweep-keep-windows").disabled = sweep.active;
   el("preview-sweep").disabled = sweep.active || sweepActionPending;
   drawSweepStart();
   el("stop-sweep").disabled = !sweep.active || sweep.stopping || sweepActionPending;
@@ -1023,6 +1024,7 @@ function drawSweepReference(page) {
     "Edge-only candidates": continuityLabel((capture.summary || capture.observed_summary)?.continuity),
     "Page scan": pageScanLabel(capture.context?.first?.page_scan),
     "Result": sweepArmStatus(capture),
+    ...(capture.window_export_error ? { "Window retention": capture.window_export_error } : {}),
   });
 }
 
@@ -1032,6 +1034,7 @@ function inspectSweepArm(page, row) {
   const { capture, profile } = row;
   const settings = page.capture_settings;
   const format = capture.capture_format;
+  const windowExport = capture.window_export;
   const sender = capture.sender_at_start || capture.context?.first?.sender;
   const unit = (value, suffix) => Number.isFinite(value) ? value + suffix : "Unavailable";
   const heading = el("sweep-arm-heading");
@@ -1054,7 +1057,20 @@ function inspectSweepArm(page, row) {
     "Page scan": pageScanLabel(capture.context?.first?.page_scan),
     "Sender executable SHA-256": sender?.build?.executable_sha256 ?? "Unavailable",
     "Result": sweepArmStatus(capture),
+    ...(windowExport ? {
+      "Saved windows": unit(windowExport.windows, ""),
+      "Compressed size": unit(windowExport.bytes, " bytes"),
+      "Window file SHA-256": windowExport.sha256 ?? "Unavailable",
+    } : {}),
   });
+  const download = el("sweep-arm-download");
+  download.parentElement.hidden = !windowExport;
+  if (windowExport) {
+    download.href = "/api/sweep/windows?run=" + encodeURIComponent(page.run) + "&arm=" + row.number;
+    download.textContent = "Download window data for arm " + row.number + " (.json.gz)";
+  } else {
+    download.removeAttribute("href");
+  }
   const copy = el("copy-sweep-arm");
   copy.hidden = !Number.isInteger(page.profile_schema);
   copy.disabled = sweepArmCopyPending;
@@ -1271,7 +1287,8 @@ function setupSweeps() {
 
   function draft() {
     const base = { base: sweepBase(), capture: captureOptions(),
-      restart_each: el("sweep-switch").value === "restart" };
+      restart_each: el("sweep-switch").value === "restart",
+      keep_windows: el("sweep-keep-windows").checked };
     if (el("sweep-design").value === "ordered") {
       let variants;
       try {
@@ -1357,6 +1374,7 @@ function setupSweeps() {
 
   el("capture-form").addEventListener("change", invalidate);
   el("sweep-switch").addEventListener("change", invalidate);
+  el("sweep-keep-windows").addEventListener("change", invalidate);
   el("sweep-design").addEventListener("change", () => {
     const ordered = el("sweep-design").value === "ordered";
     el("sweep-grid").hidden = ordered;

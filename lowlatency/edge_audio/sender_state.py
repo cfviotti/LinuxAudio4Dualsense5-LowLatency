@@ -6,10 +6,11 @@ import tempfile
 import time
 
 def atomic_write(path, value):
-    with tempfile.NamedTemporaryFile(mode='w', encoding='ascii', dir=path.parent, delete=False) as output:
+    encoded = value if isinstance(value, bytes) else value.encode('ascii')
+    with tempfile.NamedTemporaryFile(mode='wb', dir=path.parent, delete=False) as output:
         pending = Path(output.name)
         try:
-            output.write(value)
+            output.write(encoded)
             output.close()
             pending.replace(path)
         finally:

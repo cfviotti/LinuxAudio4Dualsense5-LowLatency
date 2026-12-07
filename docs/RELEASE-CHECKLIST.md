@@ -170,6 +170,12 @@ recovery and tuning behavior.
   recording using the old ID. Delay an old Harness poll across Start and
   Stop, and a live capture poll across two sweep arms. Verify the
   Sweeps chart appears only for the reported run and arm.
+- Compare sweeps with window retention on and off. Download a completed
+  arm during a sweep and after service restart. Match its compressed
+  checksum, recording ID, run, arm and window count to the receipt.
+  Rescore a complete arm and inspect a partial or unconfirmed arm.
+  Check that missing or changed artifact files cannot be downloaded
+  and that a storage failure retains already checkpointed results.
 - Restart the service with two tabs open, one with a dirty draft and one
   with a clean editor. Verify that matching numeric revisions across service
   sessions still require a draft review, and that clean tabs update their

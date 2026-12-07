@@ -2,6 +2,8 @@
 
 from contextlib import contextmanager
 from datetime import datetime, timezone
+import gzip
+from hashlib import sha256
 from heapq import nlargest
 from itertools import product
 import json
@@ -23,6 +25,7 @@ MAX_ARMS = 256
 VISIBLE_RESULTS = 50
 VISIBLE_RUNS = 25
 MAX_RECEIPT = 2 * 1024 * 1024
+MAX_WINDOW_EXPORT = 8 * 1024 * 1024
 RUN_ID = re.compile(r"[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}")
 SAVED_STATUSES = {"finished", "cancelled", "error", "interrupted"}
 INTERRUPTED_MESSAGE = "The sweep was interrupted. Showing the saved measurements."
@@ -43,6 +46,8 @@ def valid_saved_arm(row, number):
     capture = row["capture"]
     if not isinstance(capture.get("state"), str):
         return False
+    if "window_export" in capture and not valid_window_export(capture["window_export"]):
+        return False
     for key in ("summary", "observed_summary"):
         summary = capture.get(key)
         if summary is None:
@@ -54,6 +59,24 @@ def valid_saved_arm(row, number):
                                        or type(continuity.get("assessed_seconds")) not in (int, float)):
             return False
     return True
+
+
+def valid_window_export(value):
+    return (isinstance(value, dict) and type(value.get("bytes")) is int
+            and 0 < value["bytes"] <= MAX_WINDOW_EXPORT and type(value.get("windows")) is int
+            and value["windows"] > 0 and isinstance(value.get("sha256"), str)
+            and re.fullmatch(r"[0-9a-f]{64}", value["sha256"]) is not None)
+
+
+def windows_filename(run, arm):
+    return f"{run}-arm-{arm:03d}.windows.json.gz"
+
+
+def save_receipt(path, receipt):
+    data = json.dumps(receipt, separators=(",", ":")) + "\n"
+    if len(data) > MAX_RECEIPT:
+        raise OSError("The sweep receipt exceeded its storage limit.")
+    atomic_write(path, data)
 
 
 def saved_details(receipt):
@@ -92,6 +115,7 @@ def saved_details(receipt):
     return {"design": design, "total": total, "message": message, "status": status,
             "capture_settings": capture if isinstance(capture, dict) else None,
             "restart_each": restart_each if type(restart_each) is bool else None,
+            "keep_windows": receipt.get("keep_windows") is True,
             "profile_schema": profile_schema if type(profile_schema) is int else None}
 
 
@@ -117,11 +141,14 @@ def plan(request):
     ordered = isinstance(request, dict) and "variants" in request
     if ordered:
         required = {"base", "variants", "capture"}
-    if not isinstance(request, dict) or not required <= request.keys() <= required | {"restart_each"}:
+    if not isinstance(request, dict) or not required <= request.keys() <= required | {"restart_each", "keep_windows"}:
         raise ValueError("Provide one base profile, either sweep axes or ordered variants, and capture settings.")
     restart_each = request.get("restart_each", False)
     if type(restart_each) is not bool:
         raise ValueError("Choose whether to restart the sender before every comparison.")
+    keep_windows = request.get("keep_windows", False)
+    if type(keep_windows) is not bool:
+        raise ValueError("Choose whether to keep window data for each arm.")
     base = validate(request["base"])
     if base["route"] != "jack":
         raise ValueError("This measurement requires the Edge headphone route.")
@@ -138,7 +165,7 @@ def plan(request):
                 points.append(candidate_recipe(base, changes))
             except ValueError as error:
                 raise ValueError(f"Arm {number}: {error}") from error
-        return points, capture, restart_each, "ordered"
+        return points, capture, restart_each, "ordered", keep_windows
 
     axes = request["axes"]
     if (not isinstance(axes, dict) or not axes or axes.keys() - FIELDS.keys()
@@ -158,7 +185,7 @@ def plan(request):
             points.append(recipe)
     if len(points) > MAX_ARMS:
         raise ValueError(f"Include the reference within the limit of {MAX_ARMS} comparisons.")
-    return points, capture, restart_each, "grid"
+    return points, capture, restart_each, "grid", keep_windows
 
 
 class Sweep:
@@ -176,6 +203,7 @@ class Sweep:
         self.design = None
         self.capture_settings = None
         self.restart_each = None
+        self.keep_windows = False
         self.profile_schema = None
         self.rows = []
         self.message = "Ready for a profile sweep"
@@ -253,6 +281,7 @@ class Sweep:
             self.design = details["design"]
             self.capture_settings = details["capture_settings"]
             self.restart_each = details["restart_each"]
+            self.keep_windows = details["keep_windows"]
             self.profile_schema = details["profile_schema"]
             self.rows = receipt["arms"]
             self.index = len(self.rows)
@@ -266,7 +295,7 @@ class Sweep:
             return self.worker is not None and self.worker.is_alive()
 
     def start(self, request):
-        profiles, measure, restart_each, design = plan(request)
+        profiles, measure, restart_each, design, keep_windows = plan(request)
         endpoint = recorder()
         if not self.harness.wait(0):
             raise ValueError("Stop the current measurement before starting the sweep.")
@@ -284,6 +313,7 @@ class Sweep:
                 self.design = design
                 self.capture_settings = measure
                 self.restart_each = restart_each
+                self.keep_windows = keep_windows
                 self.profile_schema = SCHEMA
                 self.message = "Starting the sweep"
                 self.run_status = "running"
@@ -321,6 +351,7 @@ class Sweep:
                 "message": "Stopping the sweep and restoring the saved profile." if stopping else self.message,
                 "index": self.index, "total": self.total, "design": self.design,
                 "capture_settings": self.capture_settings, "restart_each": self.restart_each,
+                "keep_windows": self.keep_windows,
                 "profile_schema": self.profile_schema,
                 **result_page(self.run, self.rows, before)}
 
@@ -343,6 +374,71 @@ class Sweep:
                 return None
         saved = self._read_receipt(run)
         return None if saved is None else {"run": run, "receipt": saved[0]}
+
+    def _window_reference(self, run, arm):
+        with self.lock:
+            rows = self.rows if run == self.run and self.worker and self.worker.is_alive() else None
+        if rows is None:
+            saved = self._read_receipt(run)
+            rows = saved[0]["arms"] if saved else ()
+        return rows[arm - 1]["capture"].get("window_export") if arm <= len(rows) else None
+
+    @contextmanager
+    def window_export(self, run, arm):
+        reference = self._window_reference(run, arm) if RUN_ID.fullmatch(run) and 1 <= arm <= MAX_ARMS else None
+        if not valid_window_export(reference):
+            yield None
+            return
+        descriptor = file = None
+        size = reference["bytes"]
+        try:
+            with self._directory() as directory:
+                flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+                descriptor = os.open(windows_filename(run, arm), flags, dir_fd=directory)
+            info = os.fstat(descriptor)
+            if stat.S_ISREG(info.st_mode) and info.st_size == size:
+                file = os.fdopen(descriptor, "rb")
+                descriptor = None
+        except OSError:
+            pass
+        finally:
+            if descriptor is not None:
+                os.close(descriptor)
+        if file is None:
+            yield None
+            return
+        with file:
+            verified = False
+            try:
+                digest = sha256()
+                remaining = size
+                while remaining and (chunk := file.read(min(64 * 1024, remaining))):
+                    digest.update(chunk)
+                    remaining -= len(chunk)
+                if remaining == 0 and not file.read(1) and digest.hexdigest() == reference["sha256"]:
+                    file.seek(0)
+                    verified = True
+            except OSError:
+                pass
+            yield (file, size) if verified else None
+
+    def _save_windows(self, reservation, arm, profile, capture):
+        recording = capture.get("id")
+        if not recording:
+            return
+        metadata = self.harness.window_metadata(recording=recording, reservation=reservation)
+        if metadata is None:
+            return
+        if metadata["sweep_arm"] != {"run": self.run, "number": arm}:
+            raise OSError("The window data did not belong to the current sweep arm.")
+        metadata.update(sweep_profile=profile, sweep_comparison_state=capture["state"])
+        compressed = gzip.compress(json.dumps(metadata, separators=(",", ":")).encode("ascii"),
+                                   compresslevel=1, mtime=0)
+        if not 0 < len(compressed) <= MAX_WINDOW_EXPORT:
+            raise OSError("One sweep arm exceeded the window export limit.")
+        atomic_write(self.out / windows_filename(self.run, arm), compressed)
+        capture["window_export"] = {"bytes": len(compressed), "windows": len(metadata["windows"]),
+                                    "sha256": sha256(compressed).hexdigest()}
 
     def _ready(self, profile, generation):
         deadline = time.monotonic() + 15
@@ -381,7 +477,7 @@ class Sweep:
     def _run(self, profiles, options, reservation, restart_each, endpoint):
         all_rows = []
         receipt = {"capture_settings": options, "total": len(profiles), "restart_each": restart_each,
-                   "design": self.design, "profile_schema": self.profile_schema,
+                   "design": self.design, "profile_schema": self.profile_schema, "keep_windows": self.keep_windows,
                    "arms": all_rows, "status": "interrupted"}
         status, message = "interrupted", INTERRUPTED_MESSAGE
         path = self.out / (self.run + ".json")
@@ -418,7 +514,13 @@ class Sweep:
                 changes = {key: value for key, value in profile.items() if profiles[0][key] != value}
                 row = {"number": index, "profile": profile, "changes": changes, "capture": result}
                 all_rows.append(row)
-                atomic_write(path, json.dumps(receipt, indent=2) + "\n")
+                if self.keep_windows:
+                    try:
+                        self._save_windows(reservation, index, profile, result)
+                    except (OSError, RecorderBusy):
+                        result["window_export_error"] = "Could not retain this arm's window data."
+                        raise OSError(result["window_export_error"]) from None
+                save_receipt(path, receipt)
                 with self.lock:
                     self.rows = all_rows.copy()
                 if result["state"] == "error":
@@ -437,13 +539,17 @@ class Sweep:
         finally:
             try:
                 self.settings.set_trial()
+                saved_final = False
                 if all_rows:
                     try:
-                        atomic_write(path, json.dumps(receipt | {"status": status, "message": message}, indent=2) + "\n")
+                        save_receipt(path, receipt | {"status": status, "message": message})
+                        saved_final = True
                     except OSError:
                         status = "error"
                         message = "Could not save the final sweep receipt. Returning to the saved profile."
                 with self.lock:
+                    if saved_final:
+                        self.rows = all_rows.copy()
                     self.run_status = status
                     self.message = message
             finally:

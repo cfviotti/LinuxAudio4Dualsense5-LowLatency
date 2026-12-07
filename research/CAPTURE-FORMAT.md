@@ -176,6 +176,33 @@ shows the live chart once its capture matches the current run and arm.
 Between arms, the panel can retain the previous data in Harness while
 the next recipe starts.
 
+### Replay a saved sweep arm
+
+With **Keep window data for each arm** enabled, an arm with captured
+windows keeps one `.windows.json.gz` file beside the run receipt in the
+private Deck sweep state directory. The inspector shows the compressed
+file's SHA-256, size and window count. Downloads preserve those compressed
+bytes. Save the result receipt too if you need the original comparison
+summary for all arms.
+
+```sh
+sha256sum downloaded-arm.windows.json.gz
+gzip -dc downloaded-arm.windows.json.gz > downloaded-arm.windows.json
+python3 -B research/methods/replay.py score downloaded-arm.windows.json
+```
+
+For an arm recorded using the 488-second capture setting, pass
+`--duration 480` to score a 480-second span.
+
+The arm file uses the same window format as Harness. It includes the
+requested `sweep_profile` and `sweep_comparison_state` alongside the
+recording metadata. A partial or unconfirmed arm can still have useful
+timing windows. Its comparison status stays visible even when the
+standalone scorer finds matches. Release qualification uses a Harness
+capture of the saved player profile. The files contain derived measurements
+without PCM recordings. A storage failure reports an error and stops the
+sweep. Prior arm checkpoints remain available.
+
 For Program and Reference, a finished arm includes `continuity` in its
 summary. `assessed_seconds` is the union of windows with an accepted pair
 and available waveform analysis on both branches. `candidate_clusters`

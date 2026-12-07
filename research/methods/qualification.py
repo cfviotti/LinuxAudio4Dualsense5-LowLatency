@@ -105,6 +105,8 @@ def qualify(capture, verification, expected_probe):
         raise ValueError("The Harness window export is malformed.") from error
     issues = []
     config = capture.get("capture_settings")
+    if capture.get("sweep_arm") is not None:
+        issues.append("Use a Harness capture of the saved player profile for release qualification.")
     if (not isinstance(config, dict) or capture.get("route") != "Bluetooth" or capture.get("state") != "idle"
             or capture.get("recorder_mode") != "wasapi_shared" or capture.get("input_sample_rate") not in (44100, 48000)
             or capture.get("analysis_rate") != RATE or config.get("probe") != "program"
