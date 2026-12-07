@@ -2231,6 +2231,72 @@
       ]
     },
     {
+      "id": "fe38-picker-phase-reprime-recipe",
+      "date": "2026-11-26",
+      "name": "FE38 phase36 picker sender lineage and original closed source fixture",
+      "evidence_kind": "committed source recipe and retained executable metadata",
+      "archive": "PROFILE-CATALOG.md#trace-the-fe38-gameplay-build",
+      "historical_elf_sha256": "e281a67d2b2b1af3e528152bdd96a34731b33403dbe09f7ce2086ce9fea9a13e",
+      "recorded_local_input": {
+        "source_filename": "fe30-live.c",
+        "archive": "archive/senders/fe30-live.c",
+        "sha256": "239e74712d2a2d9e1efcb2c4c757acc2a31f77f4588a63fe16effee71f05cef1"
+      },
+      "provenance": [
+        {
+          "path": "notes/local-clean-25ms-profile-20261126.md",
+          "last_revision": "1388b785d6722599389bb752e212160210546201",
+          "blob": "ab6685504b0dcdea10f57631f7e5533c4b7a0861"
+        },
+        {
+          "path": "notes/local-fe28-program-integrity-physical-20261126.md",
+          "last_revision": "f50c2d487da4adde16d4dceb620b5efa8d524060",
+          "blob": "41c8cd3e0614d0de17b922adf65187be773182de"
+        },
+        {
+          "path": "analysis/linuxaudio-phase-reprime-offline/README.md",
+          "last_revision": "9215331aab9bb7f1b64fcf6788289b1ff916bb2b",
+          "blob": "d8a8a4e6a36d99d46aa87cfd11de199c1e5c3541"
+        },
+        {
+          "path": "analysis/linuxaudio-phase-reprime-offline/prepare.py",
+          "last_revision": "b260ec91418a12f1d40f952def3cbcfac4fd912f",
+          "blob": "fb58103b22a226822508a26a634260ae196ede4f",
+          "exact_copy": "archive/analysis/linuxaudio-phase-reprime-offline/prepare.py"
+        },
+        {
+          "path": "analysis/linuxaudio-phase-reprime-offline/run.sh",
+          "last_revision": "703b666651e3f4cf38f67aeb39a0821bd4d19c1a",
+          "blob": "12ac09e9c547cdb0d594e0ec6cbc40d8f1a0a7bd",
+          "exact_copy": "archive/analysis/linuxaudio-phase-reprime-offline/run.sh"
+        },
+        {
+          "path": "analysis/linuxaudio-phase-pacing-offline/prepare.py",
+          "last_revision": "703b666651e3f4cf38f67aeb39a0821bd4d19c1a",
+          "blob": "2465d272e621ee2b5cd1e9e1a351cf4613b382c5",
+          "exact_copy": "archive/analysis/linuxaudio-phase-pacing-offline/prepare.py"
+        },
+        {
+          "path": "analysis/linuxaudio-phase-pacing-offline/probe.c",
+          "last_revision": "703b666651e3f4cf38f67aeb39a0821bd4d19c1a",
+          "blob": "e7719badb7ad5c8ea6a3791146a5578b5ead08e5",
+          "exact_copy": "archive/analysis/linuxaudio-phase-pacing-offline/probe.c"
+        },
+        {
+          "path": "analysis/linuxaudio-reprime-offline/prepare.py",
+          "last_revision": "a454786271011f69842694e55acec5de3dfcba55",
+          "blob": "51f03b9b8951ae6276bd319018efc6c2e9cc1968",
+          "exact_copy": "archive/analysis/linuxaudio-reprime-offline/prepare.py"
+        },
+        {
+          "path": "analysis/linuxaudio-reprime-offline/probe.c",
+          "last_revision": "703b666651e3f4cf38f67aeb39a0821bd4d19c1a",
+          "blob": "214df893a57de4e7af453f7c8e991362c7bea5e5",
+          "exact_copy": "archive/analysis/linuxaudio-reprime-offline/probe.c"
+        }
+      ]
+    },
+    {
       "id": "fe35-picker-source-recipe",
       "date": "2026-11-26",
       "name": "Source and build lineage of the historical FE35 neo35-quiet picker sender",

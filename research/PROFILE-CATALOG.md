@@ -27,7 +27,7 @@ one-off executables outside this menu. [Timed recipes and source hashes](archive
 | Historical picker choices | Executable hash prefix | Source and release mapping |
 |---|---|---|
 | Original | `7deb9c25` preferred, `03ddcbaa` fallback | Editable legacy sender with a conditional same-sink re-prime executable. The exact source-to-binary pair remains open. The release compact lab provides current tuning. |
-| FE38 gameplay | `e281a67d` | Historical phase-paced 0x36 sender. The phase/re-prime experiment identifies its generator family. The exact build has no release player mode. |
+| FE38 gameplay | `e281a67d` | Historical phase-paced 0x36 sender and read-only research profile. [Trace the phase/re-prime build](#trace-the-fe38-gameplay-build) |
 | FE35 low latency | `9bb06e41` | Historical 0x35 sender with a 60 ms startup quiet interval. The catalog keeps it as a read-only profile. [Reconstruct the sender source](#reconstruct-the-fe35-sender-source) |
 | LinuxAudio stock baseline (Edge) | `65660791` | Legacy picker adapter. The later source-documented [upstream control](ALTERNATE-PATHS.md#upstream-with-a-single-control-byte-change) was a separate binary. |
 | FE33 compact | `45946318` | Historical upper-range 0x34 sender. The compact lab can draft the recorded FE and other compatible values. |
@@ -43,6 +43,34 @@ The compact `FE23` and `FE25` menu entries share `0cf398ef`. The timed trial
 used `489df4bd` and `0a4ac4c1` for those FE settings instead. Likewise,
 the FE24 in that timed trial was the common experimental sender, before
 the final `7a2f3fa6` feedback build. [Timing history](HISTORY.md#3-lower-delay-and-game-callback-isolation)
+
+## Trace the FE38 gameplay build
+
+The FE38 picker bundle records recipe `phase36` and executable SHA-256
+`e281a67d2b2b1af3e528152bdd96a34731b33403dbe09f7ce2086ce9fea9a13e`.
+This matches both its retained sender and the earlier experimental ELF
+used in the physical phase/re-prime trials. The ELF records GCC 16.2.1
+and a source file named `candidate.c`. The FE38 profile used the
+398-byte `0x36` report, 512-frame callbacks and a 400 µs phase margin.
+
+The original combined generator applies the phase pacer and same-sink
+re-prime to the pinned [FE30 C input](archive/senders/fe30-live.c). The
+archive preserves the exact generator files, fixture runner and both
+fake-writer sources. The code below supplies checkout paths to generate
+the closed `candidate.c` used by the fixture, with its early exit intact.
+
+```sh
+mkdir -p dist/research
+fe38_source=$(mktemp -d "$PWD/dist/research/fe38-source.XXXXXX")
+python3 -I -B research/archive/analysis/linuxaudio-phase-reprime-offline/prepare.py \
+  research/archive/senders/fe30-live.c "$fe38_source/candidate.c"
+```
+
+The historical physical recipe calls for removing the generator's
+single offline exit and compiling `candidate.c` with the archived flags
+in the recorded compiler image. Confirming that physical build still
+requires the original edited `candidate.c` and its build receipt, or a
+rebuild matching the picker ELF hash. [Original fixture runner](archive/analysis/linuxaudio-phase-reprime-offline/run.sh) · [Git provenance](index.json)
 
 ## Reconstruct the FE35 sender source
 
