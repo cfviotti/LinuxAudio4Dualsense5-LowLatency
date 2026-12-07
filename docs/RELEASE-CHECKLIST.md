@@ -593,11 +593,25 @@ Keep one verification record for the candidate you intend to publish.
 | Measurements | Recorder mode and period, probe and source hash, page scan state, precise interval, coverage, paired median and p90, and detected or unresolved events. Include individual jack estimates only when available, with their timing basis. |
 | Optional features | For each exercised feature, record the sender mode, observed output or input, restoration outcome and distinct limitations. Keep untested combinations identified. |
 
-1. Review the source and Git history for private data and third-party
-   material. Confirm the release ref is in the personal fork and
-   contains the LowLatency package workflow. The upstream publisher
-   runs if a tag points to a commit carrying its tag-triggered workflow.
+1. Review the newly reachable file versions and the final source tree
+   for private data and third-party material. Include earlier versions
+   of files that were changed or removed before release. Check local
+   addresses, account labels, credentials, private chat links, media,
+   recordings, and compiled build outputs. Inspect examples and licenses
+   before deciding whether a flagged item is publishable. Review any
+   qualification export separately, including its filenames and metadata.
+   The release ref must contain the LowLatency package workflow in the
+   personal fork. The upstream publisher runs if a tag points to a commit
+   carrying its tag-triggered workflow.
    [Candidate workflow handoff](BUILD.md#transfer-a-candidate-from-github-actions)
+
+   ```sh
+   upstream_base=54c543ad78e17dd957d71051a5950327c09bb499
+   candidate=$(git rev-parse HEAD)
+   git merge-base --is-ancestor "$upstream_base" "$candidate"
+   git rev-list --objects "$upstream_base..$candidate"
+   git ls-tree -rl "$candidate"
+   ```
 2. Use a source tag that resolves to the exact commit in the archive
    verification receipt. Verify the tag's target separately. Upload
    the qualified archive, checksum and matching `verification.json` to

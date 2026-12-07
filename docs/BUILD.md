@@ -79,6 +79,10 @@ that receipt alongside the review download. Compare independent builds to
 establish that the executable bytes can be reproduced. The metadata cannot prove
 that a downloaded executable was compiled from those source files.
 
+Once independent builds match byte for byte, keep the candidate archive,
+its checksum, the two verification receipts and the source revision.
+The temporary checkout trees are useful while investigating a mismatch.
+
 Run `python3 -B install.py check` from the extracted package to compare
 the playback binaries' recorded glibc requirement with the target Deck
 and check the libraries listed in their build receipt. The installer
