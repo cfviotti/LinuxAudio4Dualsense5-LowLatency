@@ -2,7 +2,6 @@
 
 import argparse
 import ast
-import ctypes
 import errno
 import fcntl
 from hashlib import sha256
@@ -23,6 +22,7 @@ UNIT = NAME + ".service"
 LAUNCHER = NAME + ".desktop"
 PANEL_ADDRESS = ("127.0.0.1", 43131)
 PANEL_URL = f"http://{PANEL_ADDRESS[0]}:{PANEL_ADDRESS[1]}/"
+SERVICE_PYTHON = "/usr/bin/python3"
 UPSTREAM_UNIT = "ds5-membrane-sink.service"
 ROOT = Path.home() / ".local/share" / NAME
 ACTIVATION = ROOT / "pending-activation.json"
@@ -159,9 +159,9 @@ def manifest(directory, *, allow_missing=False):
     return sha256(raw).hexdigest()
 
 
-def probe(args):
+def probe(args, *, env=None):
     try:
-        return subprocess.run(args, capture_output=True, text=True, timeout=5, check=True).stdout.strip()
+        return subprocess.run(args, capture_output=True, text=True, timeout=5, check=True, env=env).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         return None
 
@@ -204,14 +204,39 @@ def check_panel_port():
             raise RuntimeError(f"Could not reserve the local panel address {PANEL_URL}. {error.strerror}.") from error
 
 
-def library_missing(names):
-    missing = []
-    for soname in names:
-        try:
-            ctypes.CDLL(soname)
-        except OSError:
-            missing.append(soname)
-    return missing
+def service_environment():
+    # The native sender removes loader overrides. Check the same libraries
+    # without relying on paths or preload libraries from the calling shell.
+    return {key: value for key, value in os.environ.items() if not key.startswith("LD_")}
+
+
+def service_runtime(names):
+    reader = '''
+import ctypes
+import json
+import os
+import sys
+
+missing = []
+for soname in sys.argv[1:]:
+    try:
+        ctypes.CDLL(soname)
+    except OSError:
+        missing.append(soname)
+print(json.dumps([list(sys.version_info[:2]), os.confstr("CS_GNU_LIBC_VERSION") or "", missing]))
+'''
+    reply = probe([SERVICE_PYTHON, "-I", "-B", "-c", reader, *names], env=service_environment())
+    try:
+        python, runtime, missing = json.loads(reply or "null")
+    except (TypeError, ValueError) as error:
+        raise RuntimeError(f"Could not check the SteamOS service interpreter at {SERVICE_PYTHON}.") from error
+    if not (isinstance(python, list) and len(python) == 2 and all(type(part) is int for part in python)
+            and isinstance(runtime, str) and isinstance(missing, list)
+            and all(isinstance(name, str) and name in names for name in missing)):
+        raise RuntimeError(f"The SteamOS service interpreter at {SERVICE_PYTHON} returned an invalid readiness report.")
+    if python < [3, 10]:
+        raise RuntimeError(f"The audio service needs Python 3.10 or later at {SERVICE_PYTHON}.")
+    return runtime, missing
 
 
 def dependency_receipt(directory):
@@ -269,8 +294,8 @@ else:
     raise ValueError("Saved profile format does not match the preview.")
 print("profile-ready")
 '''
-    launch = [sys.executable, "-I", "-B", "-c", reader, str(directory / "edge_audio"), str(profile)]
-    if probe(launch) != "profile-ready":
+    launch = [SERVICE_PYTHON, "-I", "-B", "-c", reader, str(directory / "edge_audio"), str(profile)]
+    if probe(launch, env=service_environment()) != "profile-ready":
         raise RuntimeError("This version could not read the saved profile. See Saved profile recovery in docs/INSTALL.md.")
 
 
@@ -295,16 +320,16 @@ def preflight(directory, *, report=False):
     key = manifest(directory)
     read_unit(directory)
     check_playback_binaries(directory)
-    check_saved_profile(directory)
     receipt = dependency_receipt(directory)
     minimum, playback_libs = runtime_requirements(receipt, PLAYBACK_BINARIES, PLAYBACK_LIBS)
-    runtime = os.confstr("CS_GNU_LIBC_VERSION") or ""
+    runtime, playback_missing = service_runtime(playback_libs)
+    check_saved_profile(directory)
     version = re.fullmatch(r"glibc (\d+(?:\.\d+)+)", runtime)
     host_version = tuple(map(int, version[1].split("."))) if version else ()
     if minimum and host_version < minimum:
         raise RuntimeError(f"This build needs glibc {'.'.join(map(str, minimum))}; detected {runtime or 'unavailable'}.")
     missing = [name for name in ("systemctl", "busctl", "pactl") if not shutil.which(name)]
-    missing.extend(library_missing(playback_libs))
+    missing.extend(playback_missing)
     if missing:
         raise RuntimeError("Missing playback dependencies: " + ", ".join(missing))
     if probe(["systemctl", "--user", "show", "-p", "Version", "--value"]) is None:
@@ -344,7 +369,8 @@ def preflight(directory, *, report=False):
             probe_minimum, probe_libs = (), ()
         if probe_minimum and host_version < probe_minimum:
             lab.append("glibc " + ".".join(map(str, probe_minimum)) + " for continuous-probe")
-        lab.extend(library_missing(sorted(set(HARNESS_LIBS) | set(probe_libs))))
+        _, recorder_missing = service_runtime(sorted(set(HARNESS_LIBS) | set(probe_libs)))
+        lab.extend(recorder_missing)
         if not os.access(directory / "bin/continuous-probe", os.X_OK):
             lab.append("executable continuous-probe")
         print("Optional recorder tools missing: " + ", ".join(lab) + "." if lab
@@ -403,7 +429,7 @@ def verify_launch(unit):
     """Verify the effective launch command, including systemd drop-ins."""
     bus = ["busctl", "--user", "--json=short"]
     service = "org.freedesktop.systemd1"
-    args = ["/usr/bin/python3", "-B", str(ROOT / "current/edge_audio/service.py")]
+    args = [SERVICE_PYTHON, "-B", str(ROOT / "current/edge_audio/service.py")]
     # Early preview units had no Type directive and used systemd's simple default.
     declared_types = [line for line in unit.splitlines() if line.startswith(b"Type=")]
     if declared_types not in ([], [b"Type=notify"]):

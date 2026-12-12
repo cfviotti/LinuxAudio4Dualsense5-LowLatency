@@ -23,8 +23,10 @@ python3 -B install.py check
 
 The check verifies package files, x86-64 playback senders, their recorded
 libraries and glibc requirement, and access to the session sound server and
-user service manager. It works before pairing. The recorder has its own
-probe binary, libraries and SSH tools. The check reports missing recorder
+user service manager. It uses the same SteamOS Python as the service and
+checks libraries with loader overrides cleared. It works before pairing.
+The recorder has its own probe binary, libraries and SSH tools.
+The check reports missing recorder
 requirements separately. The installer repeats the playback checks before
 staging files or switching the service. If extracting the archive lost
 execute permissions, extract it again on the Deck before installing.
@@ -99,7 +101,9 @@ If Playback says SteamOS denied access to the Edge audio device,
 reconnect the controller in SteamOS Bluetooth settings from your logged-in
 Deck session. The service checks again for access. This check happens
 after Bluetooth connects, so the package's read-only check can succeed
-before a controller is present.
+before a controller is present. On the SteamOS 3.10.1 research Deck,
+Valve's packaged device rules granted read and write access to the
+active local session. The installer adds no device-access rule.
 
 **Tuning** lets you load, modify
 and export a compact headphone profile. **Restore tested FE24**

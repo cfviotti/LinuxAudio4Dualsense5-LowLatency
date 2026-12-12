@@ -163,6 +163,9 @@ recovery and tuning behavior.
   stops activation and that the recorder dependency only affects the
   optional readiness report. Include a recorder with a higher glibc
   requirement and a preview package that predates the dependency receipt.
+  Expose a required library only through the caller's `LD_LIBRARY_PATH`
+  and check that setup still rejects it. Check that an older or missing
+  service interpreter fails preflight even with a supported caller Python.
 - Verify the conflict check with upstream's Bluetooth unit active and
   with it enabled but stopped. Confirm LowLatency activation works once
   the upstream unit is stopped and disabled. Compare upstream's unit and
