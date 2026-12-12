@@ -343,27 +343,46 @@ class Harness:
         base = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
         self.archive = base / "dualsense-edge-lowlatency" / "latest-capture.windows.json"
         self.completed_archive = self.archive.with_name("latest-completed-capture.windows.json")
+        self.archive_ids = {}
         self.archive_error = False
 
     @staticmethod
-    def archive_identity(path):
-        try:
-            info = path.lstat()
-        except OSError:
-            return None
-        if (stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid()
-                and not info.st_mode & 0o077 and 0 < info.st_size <= ARCHIVE_LIMIT):
-            return info.st_dev, info.st_ino
-        return None
-
-    def archived_windows(self, *, recording=None, completed=False):
-        path = self.completed_archive if completed else self.archive
+    @contextmanager
+    def _archive_file(path):
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
         with os.fdopen(fd, "rb") as file:
             info = os.fstat(file.fileno())
             if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
                     or info.st_mode & 0o077 or not 0 < info.st_size <= ARCHIVE_LIMIT):
                 raise ValueError("The saved capture file is unavailable.")
+            yield file, info
+
+    def archive_recording_id(self, path):
+        try:
+            with self._archive_file(path) as (file, info):
+                # A new archive replaces the old inode. Avoid decoding its
+                # full window list again on each panel poll.
+                identity = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+                with self.lock:
+                    cached = self.archive_ids.get(path)
+                if cached is not None and cached[0] == identity:
+                    return cached[1]
+                try:
+                    saved = json.loads(file.read(ARCHIVE_LIMIT + 1))
+                except (ValueError, RecursionError):
+                    saved = None
+                recording = saved.get("recording") if isinstance(saved, dict) else None
+                if not isinstance(recording, str) or not re.fullmatch(r"[a-f0-9]{16}", recording):
+                    recording = None
+                with self.lock:
+                    self.archive_ids[path] = identity, recording
+                return recording
+        except (OSError, ValueError):
+            return None
+
+    def archived_windows(self, *, recording=None, completed=False):
+        path = self.completed_archive if completed else self.archive
+        with self._archive_file(path) as (file, info):
             raw = file.read(ARCHIVE_LIMIT + 1)
             if len(raw) != info.st_size:
                 raise ValueError("The saved capture file is unavailable.")
@@ -552,8 +571,8 @@ class Harness:
                 if self.window_revision == revision:
                     self.cached_readback = revision, readback
         summary = readback["summary"] if continuity is None else readback["summary"] | {"continuity": continuity}
-        archive = self.archive_identity(self.archive)
-        completed = self.archive_identity(self.completed_archive)
+        archive = self.archive_recording_id(self.archive)
+        completed = self.archive_recording_id(self.completed_archive)
         return {"state": state, "message": message, "available": setup["settings"] is not None,
                 "recorder": setup, "route": route,
                 "settings": settings, **readback, "summary": summary, "id": recording_id,
@@ -561,6 +580,7 @@ class Harness:
                 "sweep_arm": sweep_arm, "page_scan_timing": page_scan_timing,
                 "other_playback": other_playback, "source_geometry": source_geometry,
                 "archive_available": archive is not None, "archive_error": archive_error,
+                "archive_recording_id": archive, "completed_archive_recording_id": completed,
                 "distinct_completed_archive": completed is not None and completed != archive,
                 "sender_at_start": context["first"]["sender"] if context["first"] else None,
                 "last_sender_observation": observation, "capture_format": capture_format,
@@ -587,6 +607,8 @@ class Harness:
         return {"state": state, "message": messages.get(state, "Following the standalone recorder."),
                 "available": local["available"], "recorder": local["recorder"], "external": True,
                 "archive_available": local["archive_available"],
+                "archive_recording_id": local["archive_recording_id"],
+                "completed_archive_recording_id": local["completed_archive_recording_id"],
                 "distinct_completed_archive": local["distinct_completed_archive"],
                 "summary": summary | {"windows": len(rows)}, "samples": rows, "context": {}}
 

@@ -108,6 +108,12 @@ actual route once it is resolved. Sweeps use Bluetooth throughout.
 | `GET /api/sweep/receipt` | Returns the current run's saved receipt after it stops. Pass `?run=<id>` to download a specific saved run. Receipts are stored in `dualsense-edge-lowlatency/sweeps` under `XDG_STATE_HOME` or `~/.local/state`. |
 | `GET /api/sweep/windows?run=<id>&arm=<number>` | Downloads a completed arm's retained `.windows.json.gz` file, including during the sweep. Read `capture.window_export` on the arm for its compressed byte count, SHA-256 and number of windows. |
 
+Harness status reports `archive_recording_id` and
+`completed_archive_recording_id` for these saved files. Pass the
+corresponding ID when a download needs to match a previously observed
+capture. Keep the URL unqualified to request whichever capture is in
+that slot when the request arrives.
+
 Sweep result pages include `reference`, the first recorded arm, even
 when it is outside the requested page. It is `null` until the reference
 arm has been recorded. `capture_settings`, `restart_each` and

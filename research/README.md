@@ -40,8 +40,9 @@ python3 -B research/methods/replay.py score research/examples/short-dropout-wind
 The probe command writes one synthetic 48 kHz stereo period. The
 historical packed PCM SHA-256 was
 `e1c1793d144a73ae6f8269b82cb0ae2d9104223bc2a76e6b193e33ad675a108a`.
-Use continuous playback for the bench measurement. The waveform
-matching code needs the FFTW shared library when it runs the correlation.
+Use continuous playback for the bench measurement. Offline WAV matching
+uses FFTW for correlation and libsamplerate to convert the native
+recording to the analysis rate. [Replay dependencies](CAPTURE-FORMAT.md)
 
 The [historical endurance example](examples/fe24-endurance-result.json)
 contains the full held-scan result. The [packaged ordinary-scan example](examples/fe24-ordinary-scan-package-result.json)

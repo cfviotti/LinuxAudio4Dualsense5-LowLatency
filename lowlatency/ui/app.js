@@ -926,8 +926,17 @@ function drawCapture(state) {
   drawGamePhases(state);
   el("export-capture").disabled = captureActionPending || !state.id || state.summary.windows === 0
     || running || !!state.external || !!state.sweep_owned;
-  el("capture-archive").hidden = !state.archive_available;
-  el("completed-capture-archive").hidden = !state.distinct_completed_archive;
+  for (const [id, slot, recording] of [
+    ["capture-archive", "latest", state.archive_recording_id],
+    ["completed-capture-archive", "completed",
+      state.distinct_completed_archive ? state.completed_archive_recording_id : null],
+  ]) {
+    const section = el(id);
+    const link = section.querySelector("a");
+    section.hidden = !recording;
+    if (recording) link.href = "/api/harness/" + slot + "-windows?recording=" + encodeURIComponent(recording);
+    else link.removeAttribute("href");
+  }
   el("capture-archive-error").hidden = !state.archive_error || !!state.sweep_owned;
   for (const control of el("capture-fields").querySelectorAll("select")) control.disabled = running || !!state.sweep_owned;
   el("capture-duration_s").disabled ||= el("capture-probe").value === options.harness.one_pass.probe;

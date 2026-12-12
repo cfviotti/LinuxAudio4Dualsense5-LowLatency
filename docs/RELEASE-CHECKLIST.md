@@ -346,7 +346,9 @@ recovery and tuning behavior.
   windows. Confirm that the latest download returns the partial run and
   the completed download returns the first run by its ID. Restart the
   service and repeat both downloads. Complete a third run and confirm
-  both API downloads return it while the panel shows only one link.
+  both unqualified API downloads return it while the panel shows only
+  one link. Keep the old links from before the third run and confirm
+  both reject the download instead of returning the third recording.
 - Poll the Harness from two panels with a long capture in progress and
   after it stops. Add an absolute timing result to a previously matched
   window after the initial readback. Check that the live and completed
