@@ -734,8 +734,16 @@ function setupPacketTrace() {
     }
   });
   el("packet-export").addEventListener("click", async () => {
+    const displayed = packetTrace;
+    if (!displayed?.rows.length) return;
     try {
-      saveJson("edge-packet-trace.json", await request("/api/packets"));
+      const current = await request("/api/packets", { timeoutMs: 1000 }).catch(() => null);
+      const rows = Array.isArray(current?.rows) ? current.rows : [];
+      const currentIds = new Set(rows.map((row) => row.id));
+      const includesDisplayed = current?.generation === displayed.generation &&
+        current.cursor >= displayed.cursor && displayed.rows.every((row) => currentIds.has(row.id));
+      saveJson("edge-packet-trace.json", includesDisplayed ? current : displayed);
+      report(includesDisplayed ? "Saved packet trace." : "Saved the trace shown on the chart.");
     } catch (error) {
       report(error.message);
     }
