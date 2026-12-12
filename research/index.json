@@ -5839,6 +5839,22 @@
           "exact_copy": "archive/analysis/fe32-gameplay-profile/match_steam_menu_clip.py"
         }
       ]
+    },
+    {
+      "id": "fe24-packaged-scan-and-local-game",
+      "date": "2026-12-12",
+      "name": "Packaged FE24 ordinary scan, optional scan hold and local Sonic Mania",
+      "evidence_kind": "physical paired jack recordings and prepared Steam Deck installation",
+      "archive": "HISTORY.md#normal-scan-and-the-optional-hold-on-the-same-package",
+      "example": "examples/fe24-package-scan-and-game-result.json",
+      "provenance": [
+        {
+          "path": "research/examples/fe24-package-scan-and-game-result.json",
+          "last_revision": "0d14daf539c7d77de7f9770fcfa8f11dbd09ed9c",
+          "blob": "9c423370dc27e87c48452c7fcc35377a41ca4176",
+          "exact_copy": "examples/fe24-package-scan-and-game-result.json"
+        }
+      ]
     }
   ]
 }
