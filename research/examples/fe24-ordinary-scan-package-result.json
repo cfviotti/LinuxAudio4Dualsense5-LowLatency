@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "scope": "FE24 headphone endurance capture",
+  "target_s": 480,
+  "checks_met": false,
+  "issues": [
+    "The waveform screen did not confirm zero detected or unresolved Edge events."
+  ],
+  "archive": {
+    "source_revision": "2cf66a1527668162fc9e688a6e890539efcc6597",
+    "archive_sha256": "023302daedaa09e68ea8629418a55038b6efb11d1e69a73736e2ead107fbdfec",
+    "manifest_sha256": "538188c36a4d9f3e7cfda3bb9ed6239229137bbf4187543916bf938320f05b6f",
+    "sender_sha256": "e0daa213dd2c450f135bb5e795b720579b9c4aab325cdbd79534d8a8d6d2d9c0",
+    "probe_sha256": "9ca6c87fcc26e1a1b0e0c44e609c79f070bfa473409b69f77e384d455308eb1b"
+  },
+  "page_scan_timing_before_probe": {
+    "interval_slots": 2048,
+    "window_slots": 18
+  },
+  "expected_recorder_source_sha256": "56029cd3fe88032e2b4a882ebf0bba0f7bd59362e2a0e6b785c214efbd0369b1",
+  "recorder_source_matches": true,
+  "score": {
+    "settle_s": 0.25,
+    "startup_windows_excluded_from_latency": 1,
+    "first_content_before_first_anchor": "unverified",
+    "single_domain": true,
+    "coverage_s": 480.0,
+    "scored_s": 480.0,
+    "timed_s": 479.25,
+    "full_matched_coverage": true,
+    "full_timed_coverage": false,
+    "matched_windows": 1913,
+    "paired_windows": 1910,
+    "deck_ms": {
+      "median": 28.72,
+      "p90": 29.42,
+      "n": 1910
+    },
+    "edge_ms": {
+      "median": 33.56,
+      "p90": 35.41,
+      "n": 1910
+    },
+    "added_ms": {
+      "median": 5.0,
+      "p90": 6.38,
+      "n": 1913
+    },
+    "uncertainty_ms": {
+      "median": 1.51,
+      "p90": 1.72,
+      "n": 1910
+    },
+    "edge_only_clusters": 7,
+    "unresolved_event_windows": 8,
+    "malformed_edge_events": 0,
+    "percentile_scope": "complete windows wholly inside first 480 ADC seconds; descriptive unless coverage is full",
+    "event_scope": "paired waveform annotations; not an audible-click or physical-cause diagnosis"
+  },
+  "verification_receipt_sha256": "6cea24434f57c3206c5b20dc8d1d67e25591ceeeddcc571a39216f92a3d4a91f",
+  "qualification_method_sha256": {
+    "replay.py": "c36fedf1f3340be103eafb82a935ba570e63802618ec2a7d7d41cf63185bb02c",
+    "qualification.py": "6e3efbf068b7ee36a853be60ba3323e4c48ee4a0e78c3df8c85d8cce25f48c47",
+    "score.py": "012632f24518c0a49a084d1218ed7d928ff830ab040881e2b8accc4864284f8c",
+    "waveform.py": "87c147b8bc09b939d2bcadd8ab466670aeb1193d75edefc147556f716ee5509f",
+    "wav_capture.py": "60608a89c496ecfa86a04d3a0d191abe161f2ee92f6c49b3ad41e22bbae709a6"
+  }
+}

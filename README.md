@@ -57,14 +57,15 @@ its user service, which communicate with the stock Edge firmware.
 
 Both jacks played a known probe that one Windows Line In recorded on
 the same clock. The analysis matched the captured signals to the probe
-and screened for interruptions on the Edge branch. The table describes
-the research Deck and sender builds. The package still needs its own
-playback qualification.
+and screened for interruptions on the Edge branch. The table includes
+historical research builds and one packaged FE24 candidate. Full playback
+qualification for the release remains open.
 
 | Condition | Edge minus Deck median / p90 | Continuity |
 |---|---:|---|
 | FE24, page scan held off | **5.50 / 5.88 ms** | Zero detected cuts in 480 scored seconds |
 | FE24 with ordinary scanning | **6.25 / 7.50 ms** | One detected interruption in 30 scored seconds |
+| Packaged FE24 candidate, ordinary scanning | **5.00 / 6.38 ms** | Seven suspected Edge-only interruption clusters in 480 scored seconds. Continuity failed. |
 | Upstream sender with only Edge identification added, ordinary scanning | **47.62 / 50.00 ms** | Zero detected cuts in the matched 30-second comparison |
 
 P90 is the value that about 90% of measured windows were at or below.

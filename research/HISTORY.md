@@ -128,6 +128,26 @@ common offset from the recorder uncalibrated. All 480 scored seconds
 had matched and timed coverage on one ADC timeline. Audio before the
 first anchor remains unverified. [Endurance result](examples/fe24-endurance-result.json)
 
+### Ordinary scanning on a packaged FE24 candidate
+
+On December 12, 2026, package revision `2cf66a1` completed 480
+scored seconds with the optional scan hold off, normal page scanning on
+and the sender at 512 frames. The recorder used WASAPI shared at 44.1 kHz.
+The Edge measured 5.00 ms median and 6.38 ms p90 behind the wired jack.
+The verifier accepted the latency, coverage and build checks. It failed
+continuity because it found seven suspected Edge-only interruption
+clusters and eight windows with unresolved event annotations.
+
+All seven clusters included attenuation that the energy detector flagged
+while the wired branch stayed matched. Three also had waveform shifts
+that could indicate a replay or skip. The waveform evidence does not
+establish either mechanism. The raw PCM was not saved, so the detector
+flags do not independently establish what a listener heard. This run
+used a different build and recorder mode from the historical held-scan
+run. It cannot isolate the effect of page scanning. [Ordinary-scan verifier summary](examples/fe24-ordinary-scan-package-result.json)
+
+### Comparing the recorder modes
+
 The two-source timing fixtures and the continuous Program used different
 start definitions. Windows shared and exclusive recorder modes also
 shifted the absolute readings for both jacks. Differences within the

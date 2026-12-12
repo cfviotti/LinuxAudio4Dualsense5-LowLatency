@@ -8,6 +8,7 @@ headphone jack is the test output.
 |---|---:|---|
 | Final FE24, page scanning held off | 5.50 / 5.88 ms | Zero detected cuts in 480 scored seconds |
 | Final FE24, ordinary page scanning | 6.25 / 7.50 ms | One detected interruption in 30 scored seconds |
+| [Packaged FE24 candidate, ordinary scan](examples/fe24-ordinary-scan-package-result.json) | 5.00 / 6.38 ms | Seven suspected Edge-only interruption clusters in 480 scored seconds |
 | Upstream LinuxAudio adapted to recognize the Edge device ID, ordinary scan | 47.62 / 50.00 ms | Zero detected cuts in the same 30-second comparison |
 | [Native USB Edge audio, separate 30-second run](MEASUREMENT-HISTORY.md#native-usb-and-bluetooth-through-the-same-recorder) | 43.00 / 43.12 ms | Zero detected cuts |
 
@@ -42,8 +43,10 @@ historical packed PCM SHA-256 was
 Use continuous playback for the bench measurement. The waveform
 matching code needs the FFTW shared library when it runs the correlation.
 
-The [endurance example](examples/fe24-endurance-result.json) contains
-the measurements reported for the full run. The [dropout example](examples/short-dropout-window-excerpt.json)
+The [historical endurance example](examples/fe24-endurance-result.json)
+contains the full held-scan result. The [packaged ordinary-scan example](examples/fe24-ordinary-scan-package-result.json)
+contains the public verifier summary for a separate run that failed
+continuity. The [dropout example](examples/short-dropout-window-excerpt.json)
 contains four seconds of detector windows from the ordinary-scan comparison.
 It retains interval and signal evidence used by the scorer and replaces the
 capture ID and time origin. It contains no audio. The excerpt illustrates
