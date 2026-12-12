@@ -23,22 +23,22 @@ MAX_FRAMES = 1000000
 
 
 def port(rows, name, direction, channel):
-    node = node(rows, name)
-    if not node:
+    owner = node(rows, name)
+    if not owner:
         return None
     matches = [row['id'] for row in rows if row['type'] == 'PipeWire:Interface:Port'
-               and (props := row['info']['props']).get('node.id') == node['id']
+               and (props := row['info']['props']).get('node.id') == owner['id']
                and props.get('port.direction') == direction
                and props.get('port.name', '').endswith(channel)]
     return matches[0] if len(matches) == 1 else None
 
 
 def source_links(rows, name):
-    node = node(rows, name)
-    if not node:
+    owner = node(rows, name)
+    if not owner:
         return set()
     source_ports = {row['id'] for row in rows if row['type'] == 'PipeWire:Interface:Port'
-                    and row['info']['props'].get('node.id') == node['id']
+                    and row['info']['props'].get('node.id') == owner['id']
                     and row['info']['props'].get('port.direction') == 'out'}
     return {(row['info']['output-port-id'], row['info']['input-port-id'])
             for row in rows if row['type'] == 'PipeWire:Interface:Link'
