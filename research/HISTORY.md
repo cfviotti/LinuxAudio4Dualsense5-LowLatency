@@ -146,6 +146,38 @@ flags do not independently establish what a listener heard. This run
 used a different build and recorder mode from the historical held-scan
 run. It cannot isolate the effect of page scanning. [Ordinary-scan verifier summary](examples/fe24-ordinary-scan-package-result.json)
 
+### Normal scan and the optional hold on the same package
+
+The December 12 package `814c4cb` ran two separate 488-second
+Program captures on the prepared Deck. Both used the built-in
+Bluetooth adapter, sealed FE24, a 512-frame sender and the same
+stereo WASAPI shared input at 44.1 kHz. The program was set to
+−30 dBFS and the detector used 500 ms windows. Both results cover
+480 scored seconds of matched waveform, beginning 0.25 seconds
+into the recording.
+
+| Classic page scan | Edge minus Deck median / p90 | Edge-only candidate clusters | Unresolved windows |
+|---|---:|---:|---:|
+| Ordinary | 4.62 / 5.62 ms | 4 | 4 |
+| Held off with the optional helper | 4.50 / 4.88 ms | 0 | 0 |
+
+The held run finished within one lease and the operator verified
+restoration of the original adapter settings. The ordinary-scan
+verifier still reports a continuity failure for the ordinary run.
+The two runs used identical package binaries and were started
+separately, so they leave start-to-start variability and behavior
+through lease renewal open. The count describes a waveform screen.
+The measurements cannot identify the cause of a cut or show that
+the audio was audible to a particular listener.
+
+On this same archive, Sonic Mania ran at 256 frames while the
+Edge sender stayed at 512. The timed recovery probe returned to
+a 5.25 ms paired median in fixed intervals before launch and
+after exit. The two-version installer test verified install,
+update, rollback and uninstall with an existing Bluetooth pairing.
+First-time setup and pairing, physical game input and Remote Play
+were outside these checks. [Exact package evidence](examples/fe24-package-scan-and-game-result.json)
+
 ### Comparing the recorder modes
 
 The two-source timing fixtures and the continuous Program used different

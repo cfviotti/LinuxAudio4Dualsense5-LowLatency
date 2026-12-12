@@ -3,8 +3,10 @@
 I built this because I wanted to stream games from my PC to my Steam Deck
 on the couch and use the headphone jack on my DualSense Edge without
 hearing obvious audio delay. I vibe-coded it in my free time for my own
-setup. In one eight-minute test with Classic Bluetooth page scanning
-held off, the Edge jack was about **6 ms behind the Deck’s wired jack**.
+setup. In an eight-minute test with the optional Classic Bluetooth
+scan hold, the Edge jack was **4.88 ms behind the Deck’s wired jack at
+p90**, with zero detected interruptions. Ordinary scanning had
+similarly low delay and intermittent cuts on the same Deck.
 I’m sharing the software and the investigation so people and coding
 agents can reproduce the measurements, question the results and bring
 useful changes to projects they maintain. I don’t plan to actively
@@ -18,8 +20,9 @@ December 2026. [GeorgLegato’s LinuxAudio4Dualsense5](https://github.com/GeorgL
 
 ## Install and play
 
-The first LowLatency download is pending verification on a clean Steam Deck.
-To prepare a local candidate, start by building the package from this branch.
+Install, update, rollback and uninstall passed on the prepared research
+Deck. First setup and pairing on a clean SteamOS installation remain open.
+To try the local build, build the package from this branch.
 [Build from source](docs/BUILD.md)
 
 1. Verify and extract the package. Run the installer once from your regular
@@ -57,22 +60,25 @@ its user service, which communicate with the stock Edge firmware.
 
 Both jacks played a known probe that one Windows Line In recorded on
 the same clock. The analysis matched the captured signals to the probe
-and screened for interruptions on the Edge branch. The table includes
-historical research builds and one packaged FE24 candidate. Full playback
-qualification for the release remains open.
+and screened for interruptions on the Edge branch. The two packaged
+rows compare separate starts of archive `814c4cb` on one Deck. Full
+playback qualification with ordinary scanning remains open.
 
 | Condition | Edge minus Deck median / p90 | Continuity |
 |---|---:|---|
-| FE24, page scan held off | **5.50 / 5.88 ms** | Zero detected cuts in 480 scored seconds |
-| FE24 with ordinary scanning | **6.25 / 7.50 ms** | One detected interruption in 30 scored seconds |
-| Packaged FE24 candidate, ordinary scanning | **5.00 / 6.38 ms** | Seven suspected Edge-only interruption clusters in 480 scored seconds. Continuity failed. |
+| Packaged FE24 with optional scan hold | **4.50 / 4.88 ms** | Zero detected cuts and unresolved windows in 480 scored seconds |
+| Packaged FE24 with ordinary scanning | **4.62 / 5.62 ms** | Four suspected Edge-only interruptions and four unresolved windows in 480 scored seconds |
+| Historical FE24 with page scan held off | **5.50 / 5.88 ms** | Zero detected cuts in 480 scored seconds |
 | Upstream sender with only Edge identification added, ordinary scanning | **47.62 / 50.00 ms** | Zero detected cuts in the matched 30-second comparison |
 
 P90 is the value that about 90% of measured windows were at or below.
 The individual jack readings also include an uncalibrated offset from
 the Windows capture setup. The paired difference is the clearest result
 from this rig. Game input timing, the Remote Play network path, and direct
-comparisons with PS5 or aptX LL remain outside these measurements.
+comparisons with PS5 or aptX LL remain outside these measurements. Local
+Sonic Mania timing recovered after closing the game. Physical game input,
+Remote Play on this package and playback across a scan-hold renewal
+remain open.
 [Full endurance readings](research/HISTORY.md#4-qualification-and-its-limits) · [Results and evidence](research/README.md) · [Capture method](research/CAPTURE-FORMAT.md)
 
 ## Advanced tuning and diagnostics

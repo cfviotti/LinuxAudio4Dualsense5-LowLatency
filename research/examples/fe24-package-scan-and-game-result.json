@@ -1,0 +1,164 @@
+{
+  "schema": 1,
+  "measurement_date": "2026-12-12",
+  "build": {
+    "source_revision": "814c4cb8c1ac08b31642ad2bf150762cf5f7a7b6",
+    "archive_sha256": "24ee7d0ac40da7428a271e033dae4219307acf9c0fd459a248a16e583c947e77",
+    "manifest_sha256": "8fb1ff953a1b76a8a06ac2a0eb10c9ebe98aef981f54d369bf960fec92cfb0d5",
+    "sender_sha256": "e0daa213dd2c450f135bb5e795b720579b9c4aab325cdbd79534d8a8d6d2d9c0",
+    "probe_sha256": "9ca6c87fcc26e1a1b0e0c44e609c79f070bfa473409b69f77e384d455308eb1b"
+  },
+  "device_scope": "One prepared Steam Deck with its built-in Bluetooth and one DualSense Edge. Windows stereo Line In shared mode at 44.1 kHz.",
+  "capture_basis": "Jack times are relative to a common software release and include Windows timing offset. The jack difference uses the common ADC.",
+  "ordinary_scan_endurance": {
+    "checks_met": false,
+    "score": {
+      "coverage_s": 480.0,
+      "added_ms": {
+        "median": 4.62,
+        "p90": 5.62,
+        "n": 1917
+      },
+      "deck_ms": {
+        "median": 28.5,
+        "p90": 29.17,
+        "n": 1914
+      },
+      "edge_ms": {
+        "median": 32.83,
+        "p90": 34.06,
+        "n": 1914
+      },
+      "matched_windows": 1917,
+      "edge_only_clusters": 4,
+      "unresolved_event_windows": 4
+    }
+  },
+  "optional_held_scan_endurance": {
+    "checks_met": true,
+    "score": {
+      "coverage_s": 480.0,
+      "added_ms": {
+        "median": 4.5,
+        "p90": 4.88,
+        "n": 1919
+      },
+      "deck_ms": {
+        "median": 27.83,
+        "p90": 28.56,
+        "n": 1916
+      },
+      "edge_ms": {
+        "median": 32.34,
+        "p90": 33.09,
+        "n": 1916
+      },
+      "matched_windows": 1919,
+      "edge_only_clusters": 0,
+      "unresolved_event_windows": 0
+    },
+    "limit": "One bounded hold, no renewal. The separate administrator helper can delay incoming Classic Bluetooth connections."
+  },
+  "sonic_local": [
+    {
+      "phase": "before_game",
+      "paired_adc_seconds": 34.0,
+      "edge_minus_deck_ms": {
+        "median": 5.5,
+        "p90": 5.75,
+        "n": 134
+      },
+      "deck_ms": {
+        "median": 28.67,
+        "p90": 32.11,
+        "n": 130
+      },
+      "edge_ms": {
+        "median": 34.41,
+        "p90": 37.5,
+        "n": 130
+      },
+      "observed_edge_callback_frames": [
+        512
+      ]
+    },
+    {
+      "phase": "game_running",
+      "paired_adc_seconds": 27.25,
+      "edge_minus_deck_ms": {
+        "median": 5.62,
+        "p90": 5.88,
+        "n": 107
+      },
+      "deck_ms": {
+        "median": 28.37,
+        "p90": 28.54,
+        "n": 106
+      },
+      "edge_ms": {
+        "median": 34.05,
+        "p90": 34.22,
+        "n": 106
+      },
+      "observed_edge_callback_frames": [
+        512
+      ]
+    },
+    {
+      "phase": "after_game",
+      "paired_adc_seconds": 20.25,
+      "edge_minus_deck_ms": {
+        "median": 5.38,
+        "p90": 5.62,
+        "n": 80
+      },
+      "deck_ms": {
+        "median": 29.34,
+        "p90": 30.03,
+        "n": 76
+      },
+      "edge_ms": {
+        "median": 34.58,
+        "p90": 35.28,
+        "n": 76
+      },
+      "observed_edge_callback_frames": [
+        512
+      ]
+    }
+  ],
+  "prepared_deck_installation": {
+    "predecessor_revision": "89fe69fa8be6a05568ad28a66bb8c26dec800bbb",
+    "operations": [
+      "install predecessor",
+      "update candidate",
+      "roll back predecessor",
+      "update candidate",
+      "uninstall"
+    ],
+    "verified": [
+      "package manifest links",
+      "running FE24 manifest readback",
+      "ordinary scanning",
+      "previous output restored",
+      "previous service states restored",
+      "launcher removed"
+    ]
+  },
+  "open_checks": [
+    "ordinary-scan continuity",
+    "first install and pairing on a fresh SteamOS account",
+    "physical game input on the package",
+    "Remote Play on the package",
+    "scan hold renewal"
+  ],
+  "method": {
+    "probe": "Program",
+    "level_dbfs": -30,
+    "window_ms": 500,
+    "scored_duration_s": 480,
+    "classic_page_interval_slots": 2048,
+    "classic_page_window_slots": 18,
+    "raw_recordings_included": false
+  }
+}

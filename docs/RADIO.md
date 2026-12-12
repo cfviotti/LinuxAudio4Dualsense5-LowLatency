@@ -81,7 +81,14 @@ the same sender and route. Each scored segment was 84 seconds. The paired
 Edge-over-Deck p90 was **7.00 → 6.88 → 6.50 ms**. The slow swing stayed around
 **4.1–4.3 ms**. The 280-second capture was clean across both switches. This
 comparison did not establish a latency or drift benefit from holding page
-scan. Separate short and long receipts use different durations, so they
-cannot establish an endurance advantage for FE24. The release's optional
-control still needs verification on the packaged player.
-[Physical bracket method and results](../research/SYSTEM-POLICY.md#the-physical-scan-bracket)
+scan.
+
+The packaged `814c4cb` player later completed 480 scored seconds while
+the optional scan hold stayed active. The Edge measured 4.50 ms median
+and 4.88 ms p90 behind wired, with zero detected cuts and unresolved
+windows. The adapter returned to its recorded normal scan settings after
+that run. A separate normal-scan start with the same archive measured
+4.62 ms median and 5.62 ms p90, with four suspected interruptions and
+four unresolved windows. Results from one Deck and separate starts
+leave repeatability and the renewal interval open.
+[Historical bracket method](../research/SYSTEM-POLICY.md#the-physical-scan-bracket) · [Packaged evidence](../research/HISTORY.md#normal-scan-and-the-optional-hold-on-the-same-package)
