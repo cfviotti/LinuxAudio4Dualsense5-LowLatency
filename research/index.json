@@ -5855,6 +5855,26 @@
           "exact_copy": "examples/fe24-package-scan-and-game-result.json"
         }
       ]
+    },
+    {
+      "id": "fe24-normal-scan-cut-timing",
+      "date": "2026-12-12",
+      "name": "Native stereo verification of FE24 cuts and per-report host timing",
+      "evidence_kind": "physical paired analog diagnostics and offline timing replay",
+      "archive": "HISTORY.md#what-the-normal-scan-cuts-looked-like",
+      "example": "examples/fe24-normal-scan-cut-timing.json",
+      "provenance": [
+        {
+          "path": "notes/linuxaudio-lowlatency-release-draft.md",
+          "last_revision": "577ecd267cc5797a4a5d51fefe6aab9c1460f372",
+          "blob": "71c0d92aec378147d47f146f9c37abb95882ebe8"
+        },
+        {
+          "path": "analysis/release-archive/assess_write_readiness.py",
+          "last_revision": "577ecd267cc5797a4a5d51fefe6aab9c1460f372",
+          "blob": "349475e52da152e45d2f0bcb3bae810fbfc82f5f"
+        }
+      ]
     }
   ]
 }

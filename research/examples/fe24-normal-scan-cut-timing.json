@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "measurement_date": "2026-12-12",
+  "reference_package_revision": "814c4cb8c1ac08b31642ad2bf150762cf5f7a7b6",
+  "setup": {
+    "controller": "DualSense Edge",
+    "adapter": "Steam Deck built-in Bluetooth",
+    "classic_page_scan": "ordinary",
+    "fe": 24,
+    "compact_byte_8": 32,
+    "pipewire_callback_frames": 512,
+    "recorder": "Windows stereo Line In, WASAPI shared, 44.1 kHz",
+    "sent_signal": "Program probe, -30 dBFS"
+  },
+  "measurements": [
+    {
+      "scope": "Original package sender with native stereo and independent input observer",
+      "scored_seconds": 175,
+      "confirmed_interruption_clusters": 1,
+      "adc_onset_s": 46.54125,
+      "edge_drop_approx_db": 34,
+      "deck_local_change_within_db": 2,
+      "recorder_discontinuity_near_event": false,
+      "previous_host_input_gap_ms": 22.681,
+      "onset_after_host_gap_end_bound_ms": [7.505, 10.052]
+    },
+    {
+      "scope": "Trace-only sender derived from the measured package source",
+      "sender_sha256": "a6fa33a5a008d0f3019046570508992d427ddf8fcc9eeda8063966a0d84f11da",
+      "scored_seconds": 175,
+      "confirmed_interruption_clusters": 1,
+      "additional_inconclusive_clusters": 1,
+      "adc_onset_s": 32.3825,
+      "previous_host_input_gap_ms": 21.493,
+      "onset_after_host_gap_end_bound_ms": [3.264, 7.337],
+      "successful_trace_writes": 17142,
+      "matched_source_callbacks": 16848,
+      "source_callbacks": 16850,
+      "isolated_earlier_headroom_median_us": 168.4,
+      "isolated_earlier_headroom_p90_us": 411.3,
+      "estimated_expected_content_write_before_host_gap_start_ms": 13.662,
+      "estimated_expected_content_write_earlier_headroom_us": 2.6
+    }
+  ],
+  "offline_timing_replay": {
+    "writes": 16946,
+    "observed_host_gaps": 152,
+    "assumed_risk_band_before_gap_start_ms": [11, 15],
+    "minimum_budget_with_exact_gap_times_and_no_guard_ms": 2.914,
+    "minimum_budget_with_exact_gap_times_and_1ms_guard_ms": 5.832,
+    "minimum_budget_with_instant_encoding_exact_gap_times_and_1ms_guard_ms": 5.703,
+    "experimental_causal_schedules_improved_long_gap_risk_counts": false
+  },
+  "limitations": [
+    "Host read and write times do not identify over-the-air delivery or controller playout.",
+    "The hypothetical risk band and budget replay are exploratory. They do not predict the number of audible cuts.",
+    "Neither diagnostic is an ordinary-scan release qualification. The native audio and full packet timestamps are private."
+  ]
+}

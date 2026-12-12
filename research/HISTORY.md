@@ -178,6 +178,28 @@ update, rollback and uninstall with an existing Bluetooth pairing.
 First-time setup and pairing, physical game input and Remote Play
 were outside these checks. [Exact package evidence](examples/fe24-package-scan-and-game-result.json)
 
+### What the normal-scan cuts looked like
+
+Separate diagnostics kept the original 44.1 kHz stereo samples and
+also observed when controller input arrived at the host. Both runs
+confirmed an interruption in the Edge branch. In the first, Edge
+level fell about 34 dB while the wired signal stayed within 2 dB
+of its baseline. The recorder reported no timing interruption
+around the dip. Both dips began within 11 ms of the end of a
+host input gap longer than 21 ms. Short gaps at the same phase
+also occurred during clear audio.
+
+A trace-only sender joined 16,848 of 16,850 probe callbacks to
+the host writer. Most reports had less than half a millisecond
+of room to move earlier with their neighbors fixed. In an offline
+replay of one suspected timing interval, a 2–3 ms allowance and
+a causal predictor left the counts near long gaps unchanged.
+Even a schedule using exact future gap times needed a budget
+of 5.83 ms to clear every hypothetical interval with a 1 ms
+guard. This is a host scheduling result. The receiver's cause
+and the effect of new pacing on audible cuts remain open.
+[Scalar diagnostic example](examples/fe24-normal-scan-cut-timing.json)
+
 ### Comparing the recorder modes
 
 The two-source timing fixtures and the continuous Program used different
