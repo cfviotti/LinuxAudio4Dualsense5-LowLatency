@@ -315,7 +315,12 @@ recovery and tuning behavior.
   return to their defaults and the saved bass-enabled recipe can be loaded
   again. Check that Apply and Restore report pending and final outcomes
   beside the correct button. Check error messages beside the Harness,
-  Diagnostics and profile import controls that triggered them.
+  Diagnostics and profile import controls that triggered them. Simulate
+  a sender failure after Apply turns the mic off or after **Restore tested
+  FE24**. Verify the saved profile and the next launch keep it off.
+  Supply fresh mic telemetry before the first playback write. Confirm
+  both readouts agree about the mic and that the panel still waits for
+  playback confirmation.
 - Compare Saved, Requested and Confirmed in Playback and Tuning during an
   API-driven sweep. Include a temporary arm with the same values as the
   saved recipe, a disconnected controller and a sender handoff. Delay an

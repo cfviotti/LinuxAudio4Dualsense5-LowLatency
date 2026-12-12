@@ -68,9 +68,11 @@ def meters(path, packet, now):
 
 
 def confirmed_settings(packet):
+    mic = packet.get("feature_mic")
+    # The optional input can report its configuration before playback writes.
+    values = {"mic": bool(mic)} if type(mic) is int and mic in (0, 1) else {}
     if not packet.get("sent"):
-        return {}
-    values = {}
+        return values
     fields = {
         "fe": ("fe", int),
         "codec": ("codec_applied", lambda v: "low_delay" if v else "audio"),
@@ -81,7 +83,7 @@ def confirmed_settings(packet):
         "stats_interval_ms": ("sample_period_ms", str),
         "feedback": ("lab_feedback_fixed", lambda v: "fixed" if v else "adaptive"),
         "route": ("feature_route", str),
-        **{key: ("feature_" + key, bool) for key in FEATURES},
+        **{key: ("feature_" + key, bool) for key in FEATURES if key != "mic"},
         **{key: ("feature_" + key, int) for key in BASS_FIELDS},
     }
     for key, (field, convert) in fields.items():
@@ -210,7 +212,7 @@ class Playback:
             confirmed = result["confirmed"]
             mic_age = confirmed.get("mic_age_ms")
             level = confirmed.get("mic_level")
-            microphone["configured"] = bool(confirmed["feature_mic"]) if "feature_mic" in confirmed else None
+            microphone["configured"] = result["confirmed_settings"].get("mic")
             microphone["decoded"] = confirmed.get("mic_decoded") if microphone["configured"] else None
             last_decode_age = (mic_age + age if microphone["configured"]
                                and type(mic_age) is int and mic_age >= 0 else None)
@@ -452,6 +454,8 @@ class Playback:
 
     def rollback(self, failed, previous, reason):
         if failed["trial"] or previous is None or failed["settings"] == previous:
+            return False
+        if previous["mic"] and not failed["settings"]["mic"]:
             return False
         return self.config.restore(previous, failed["revision"], reason)
 

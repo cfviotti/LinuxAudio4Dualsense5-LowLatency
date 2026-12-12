@@ -35,6 +35,10 @@ the interface or settings schema, the tab pauses its controls and offers
 | Re-prime sender | Requests a bounded queue and encoder re-prime from the active sender. The acknowledgment counter shows whether the sender resumed. Expect a brief interruption. |
 | Restart sender | Opens a fresh stream using the saved profile. Diagnostics offers this separately from re-prime for comparisons that need a fresh start. Finish any capture before restarting. |
 
+The service can restore a previous working profile when the requested
+sender fails to open. If the requested profile turns the microphone
+off, a failed start keeps that setting off.
+
 The sender retains the Edge-only 512-frame schedule and 512-to-480
 sample conversion. Its format is compact report 0x34. The optional
 playback and mic lab has different report requirements. Profiles verify
