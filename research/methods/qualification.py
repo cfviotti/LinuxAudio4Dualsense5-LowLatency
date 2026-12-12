@@ -43,6 +43,7 @@ def fe24_launch(context, identity):
     launch, stream = sender.get("launch"), sender.get("stream_started_monotonic_ms")
     prime = sender.get("reprime_completed")
     if (sender.get("mode") != "final" or settings.get("fe") != 24 or settings.get("codec") != "low_delay"
+            or settings.get("compact_prefix8") != "32"
             or sender.get("frames") != 512 or sender.get("requested_frames") != 512
             or sender.get("report_id") != 0x34 or sender.get("startup_primed") is not True
             or not isinstance(launch, str) or not launch or type(stream) is not int or stream <= 0
@@ -172,7 +173,7 @@ def qualify(capture, verification, *, expected_probe, expected_recorder):
     contexts = scored_contexts(contexts, selected)
     launches = {fe24_launch(context, identity) for context in contexts}
     if len(launches) != 1 or None in launches:
-        issues.append("Every scored window needs current scan-on readback and the same confirmed FE24 launch, stream and re-prime.")
+        issues.append("Every scored window needs scan-on readback and the same confirmed FE24 launch, stream and re-prime, with compact byte 8 at 32.")
 
     if not summary["full_matched_coverage"] or summary.get("unanchored_windows"):
         issues.append("The export lacks 480 continuous seconds of verified paired waveform coverage.")

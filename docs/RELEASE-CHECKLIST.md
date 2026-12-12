@@ -628,7 +628,8 @@ recovery and tuning behavior.
 
 2. **Confirm the route and scan condition.** Use the built-in adapter,
    the Edge headset jack and the sealed FE24 recipe. Check actual
-   sender readback for FE 24, report `0x34` and 512 callback frames.
+   sender readback for FE 24, report `0x34`, compact byte 8 at 32,
+   and 512 callback frames.
    Check Diagnostics and the saved capture context for ordinary page
    scanning on, with the optional scan hold inactive. Record unknown
    radio readback as unknown. If the export has pre-probe scan timing,
