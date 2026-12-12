@@ -1914,11 +1914,9 @@ async function apply(recipe, {
         bindDraft(snapshot);
       }
       result.textContent = "Previous profile restored. " + restore.reason;
-    } else if (sameProfile(formRecipe(), originalDraft)) {
-      bindDraft(snapshot);
-      fill(snapshot.settings);
     } else if (stillSaved) {
       bindDraft(snapshot);
+      if (sameProfile(formRecipe(), originalDraft)) fill(snapshot.settings);
     }
     if (!restore) {
       const message = stillSaved ? savedMessage : "The saved profile changed after Apply.";

@@ -322,6 +322,11 @@ recovery and tuning behavior.
   older state response and edit a draft during Apply to check that newer
   state and newer draft edits survive. Check that old sender telemetry is
   cleared as the service hands over to the new stream.
+- Delay the readback after Apply, then save a different profile in a
+  second tab. When the first tab receives the newer saved profile, check
+  that the editor retains its draft and offers **Keep this draft** and
+  **Reload saved profile**. Repeat with no second save and check that
+  the editor follows its own acknowledged save.
 - In the isolated panel, supply sender feedback with a different pacing
   policy or bass setting from the requested profile. Check that Confirmed
   shows the sender's dependent settings and describes the disagreement in
