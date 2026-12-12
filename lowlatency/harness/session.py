@@ -716,35 +716,36 @@ class Harness:
             return None
 
         clock = Thread(target=collect_clock, daemon=True)
-        clock.start()
-        try:
-            mode = settings["probe"]
-            deck, edge, pcm = probe(normalize_options({k: settings[k] for k in ("probe", "level_db")}))
-            window = RATE * settings["window_ms"] // 1000
-            matcher = Matcher(deck, edge, window, window // 2, pilot=mode == "pilot",
-                              linear_frames=PRBS_ANALYSIS_FRAMES if mode == "prbs" else None)
-            with ExitStack() as stack:
-                stack.callback(matcher.close)
-                capture = stack.enter_context(WasapiStream(ssh, friendly_name, seconds, self.cancel))
-                converted = stack.enter_context(StereoResampler(capture.format.rate))
-                with self.lock:
-                    self.input_rate = capture.format.rate
-                    self.probe_hash = sha256(pcm).hexdigest()
-                    self.recorder_source_hash = capture.source_sha256
-                source = stack.enter_context(ProbeSource(
+        mode = settings["probe"]
+        deck, edge, pcm = probe(normalize_options({k: settings[k] for k in ("probe", "level_db")}))
+        window = RATE * settings["window_ms"] // 1000
+        matcher = Matcher(deck, edge, window, window // 2, pilot=mode == "pilot",
+                          linear_frames=PRBS_ANALYSIS_FRAMES if mode == "prbs" else None)
+        with ExitStack() as stack:
+            stack.callback(matcher.close)
+            with ExitStack() as preparation:
+                # Link and verify the source while it still emits silence.
+                source = preparation.enter_context(ProbeSource(
                     pcm, output=work, cancel=self.cancel, wired_sink=wired, edge_sink=output,
                     repeat=mode != "prbs", graph_check=check_output))
                 build = running_binary(source.proc, "continuous-probe", self.playback.manifest,
                                        self.playback.manifest_sha256)
-                with self.lock:
-                    self.probe_build = build
-                source.arm()
-                self._set_state("waiting", "Matching both headphone outputs")
-                self._consume(capture, converted, source, matcher, mode, settings,
-                              echoes, pending, spans, qpc_at, scan_readback, expected_profile)
-        finally:
-            clock_cancel.set()
-            clock.join(timeout=8)
+                clock.start()
+                stack.callback(clock.join, timeout=8)
+                stack.callback(clock_cancel.set)
+                capture = stack.enter_context(WasapiStream(ssh, friendly_name, seconds, self.cancel))
+                converted = stack.enter_context(StereoResampler(capture.format.rate))
+                # After arming, stop playback before waiting on recorder cleanup.
+                stack.enter_context(preparation.pop_all())
+            with self.lock:
+                self.input_rate = capture.format.rate
+                self.probe_hash = sha256(pcm).hexdigest()
+                self.recorder_source_hash = capture.source_sha256
+                self.probe_build = build
+            source.arm()
+            self._set_state("waiting", "Matching both headphone outputs")
+            self._consume(capture, converted, source, matcher, mode, settings,
+                          echoes, pending, spans, qpc_at, scan_readback, expected_profile)
 
     def _consume(self, capture, converted, source, matcher, mode, settings,
                  echoes, pending, spans, qpc_at, scan_readback, expected_profile):
