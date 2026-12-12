@@ -321,7 +321,11 @@ recovery and tuning behavior.
   saved recipe, a disconnected controller and a sender handoff. Delay an
   older state response and edit a draft during Apply to check that newer
   state and newer draft edits survive. Check that old sender telemetry is
-  cleared as the service hands over to the new stream.
+  cleared as the service hands over to the new stream. Simulate a sender
+  disconnect while the service reads packet data and again while it
+  checks the SteamOS output. Confirm the response drops the old sender
+  build, output and live controls. Confirm a replacement sender shows
+  its own state while waiting for its first telemetry.
 - Delay the readback after Apply, then save a different profile in a
   second tab. When the first tab receives the newer saved profile, check
   that the editor retains its draft and offers **Keep this draft** and

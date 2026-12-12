@@ -157,30 +157,41 @@ class Playback:
                          "sender_build": sender_build, "controller_access_denied": controller_access_denied}
 
     def state(self):
+        with self.lock:
+            instance = self.info.get("sender_instance")
+            stream = self.info.get("sender_stream")
+            running = self.info["running"]
+        microphone = microphone_status(instance) if running and running["mic"] and instance else None
+        packet = packet_snapshot(self.stats) if running else {}
+        try:
+            output = subprocess.check_output(["pactl", "get-default-sink"], text=True, timeout=2).strip()
+        except (OSError, subprocess.SubprocessError):
+            output = None
+        stamp = packet.get("sample_ms")
+        now = time.monotonic_ns() // 1_000_000
+        age = now - stamp if type(stamp) is int else None
+        meter = meters(self.meter, packet, now) if age is not None and 0 <= age <= 2500 else None
         result_controller = self.controller_status()
+        desired = self.config.desired()
+        # The sender can change while reading PipeWire or the telemetry files.
+        # Publish the latest worker report, and discard samples from a previous stream.
         with self.lock:
             result = dict(self.info)
             result["events"] = list(reversed(self.events))
             result["headset_jack"] = self.observed_jack
             busy = self.pending_reprime is not None or self.inflight_reprime is not None
+        same_sender = result.pop("sender_instance", None) == instance
+        same_stream = result.pop("sender_stream", None) == stream
+        current = (same_sender and same_stream
+                   and (stream is None or not packet or packet.get("stream") == stream))
+        if not same_sender:
+            microphone = None
+            output = None
         result["controller"] = result_controller
-        instance = result.pop("sender_instance", None)
-        stream = result.pop("sender_stream", None)
         running = result["running"]
-        microphone = microphone_status(instance) if running and running["mic"] and instance else None
-        packet = packet_snapshot(self.stats) if result["running"] else {}
-        current = True
-        with self.lock:
-            if self.info.get("sender_instance") != instance:
-                current = False
-                microphone = None
-            elif (self.info.get("sender_stream") != stream
-                    or (stream is not None and packet and packet.get("stream") != stream)):
-                current = False
-        stamp = packet.get("sample_ms")
         now = time.monotonic_ns() // 1_000_000
         age = now - stamp if type(stamp) is int else None
-        valid = current and type(packet.get("stream")) is int and age is not None and 0 <= age <= 2500
+        valid = running is not None and current and type(packet.get("stream")) is int and age is not None and 0 <= age <= 2500
         if running is None:
             telemetry_status = "stopped"
         elif not current:
@@ -207,18 +218,13 @@ class Playback:
             microphone["level"] = (level if last_decode_age is not None and last_decode_age <= 2000
                                     and type(level) is int and 0 <= level <= 100 else None)
         result["microphone"] = microphone
-        result["meter"] = meters(self.meter, packet, now) if valid else None
+        result["meter"] = meter if valid else None
         result["reprime_ready"] = (not busy and result["output_ready"] and result["startup_primed"]
                                    and self.reprime_available(result["confirmed"]))
-        desired = self.config.desired()
         result["restart_ready"] = (result["output_ready"] and not desired["trial"]
                                    and result.get("sender_generation") == desired["sender_generation"]
                                    and result["running"] == desired["settings"])
-        try:
-            result["output"] = subprocess.check_output(
-                ["pactl", "get-default-sink"], text=True, timeout=2).strip()
-        except (OSError, subprocess.SubprocessError):
-            result["output"] = None
+        result["output"] = output
         result["edge_output"] = sink_name(result["running"]) if result["output_ready"] else None
         return result
 
