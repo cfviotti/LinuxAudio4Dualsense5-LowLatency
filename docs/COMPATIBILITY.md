@@ -7,7 +7,7 @@ release package still needs its own hardware checks.
 
 | Feature | Research evidence and implementation | What needs verification |
 |---|---|---|
-| Bluetooth Edge headphones | Archive `814c4cb` passed eight minutes with the optional scan hold. The same archive flagged four suspected Edge-only interruptions with ordinary scan. | Stable ordinary-scan playback, a hold renewal, and fresh setup on SteamOS. |
+| Bluetooth Edge headphones | Archives `814c4cb` and `5b521d7` each passed eight minutes with the scan hold. The latter restored scanning at renewal, reacquired the hold, and restored normal scanning when the output changed. The earlier archive flagged four suspected Edge-only interruptions with ordinary scanning. | Fresh setup on SteamOS and longer playback across multiple renewals. |
 | Controller input and native Steam audio | The service launches the sender in audio-only mode. Local Sonic Mania carried audio to the Edge sink and paired delay recovered after exit. Installer update, rollback and cleanup passed on the prepared Deck. | Physical game buttons and haptics, normal game audio at the physical jack, Steam interface sounds and Remote Play on the package. |
 | Edge controller speaker | The lab offers a separate output without requiring a headset. It retains upstream's left-channel speaker and right-channel bass-vibration mapping. | Physical response to left and right playback, usable volume and return to the headphone route. |
 | Audio-driven bass vibration | A stereo pulse test verified outgoing bass-vibration bytes while the headphone path played. | Physical motor response in that test and interaction with ordinary game rumble. |

@@ -5875,6 +5875,21 @@
           "blob": "349475e52da152e45d2f0bcb3bae810fbfc82f5f"
         }
       ]
+    },
+    {
+      "id": "fe24-held-release-and-renewal",
+      "date": "2026-12-12",
+      "name": "Exact FE24 held-scan qualification and one lease renewal",
+      "evidence_kind": "physical paired analog recordings and adapter restoration",
+      "archive": "HISTORY.md#release-candidate-under-the-hold",
+      "example": "examples/fe24-held-release-result.json",
+      "provenance": [
+        {
+          "path": "notes/linuxaudio-lowlatency-release-draft.md",
+          "last_revision": "1d58e18c1299f8d90d0f5f47e0ee3a75fc3ca4e9",
+          "blob": "aa67268bdb6ad42581202bf25c2eaf13e7955deb"
+        }
+      ]
     }
   ]
 }

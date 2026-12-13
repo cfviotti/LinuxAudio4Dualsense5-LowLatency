@@ -89,6 +89,13 @@ and 4.88 ms p90 behind wired, with zero detected cuts and unresolved
 windows. The adapter returned to its recorded normal scan settings after
 that run. A separate normal-scan start with the same archive measured
 4.62 ms median and 5.62 ms p90, with four suspected interruptions and
-four unresolved windows. Results from one Deck and separate starts
-leave repeatability and the renewal interval open.
-[Historical bracket method](../research/SYSTEM-POLICY.md#the-physical-scan-bracket) · [Packaged evidence](../research/HISTORY.md#normal-scan-and-the-optional-hold-on-the-same-package)
+four unresolved windows.
+
+Archive `5b521d7` repeated the held-scan test at **4.50 ms median
+and 4.75 ms p90**, with zero detected cuts and unresolved windows in
+480 scored seconds. In a separate recording on the same sender
+stream, the player restored scanning, acquired a new hold and
+restored scanning again when playback left the Edge output. The
+57 scored seconds around that renewal had zero detected cuts and
+unresolved windows. These checks cover one Deck and one renewal.
+[Historical bracket method](../research/SYSTEM-POLICY.md#the-physical-scan-bracket) · [Release archive result](../research/examples/fe24-held-release-result.json)

@@ -178,6 +178,22 @@ update, rollback and uninstall with an existing Bluetooth pairing.
 First-time setup and pairing, physical game input and Remote Play
 were outside these checks. [Exact package evidence](examples/fe24-package-scan-and-game-result.json)
 
+### Release candidate under the hold
+
+The exact `5b521d7` archive passed the held-scan qualifier at
+**4.50 ms median and 4.75 ms p90** over the Deck jack.
+All 1,919 windows in the 480-second interval matched, with zero
+detected cuts or unresolved windows. The live sender and probe
+matched that archive's verifier receipt.
+
+A separate 60-second probe captured one hold renewal on the same
+sender stream. The scan readback showed ordinary scanning restored
+and then a new confirmed hold. It found zero detected cuts in the
+57-second scored span. One unresolved startup window was outside
+that span. Selecting the Deck output released the second hold.
+The adapter settings, prior output, and user services were restored.
+[Qualification and renewal receipt](examples/fe24-held-release-result.json)
+
 ### What the normal-scan cuts looked like
 
 Separate diagnostics kept the original 44.1 kHz stereo samples and

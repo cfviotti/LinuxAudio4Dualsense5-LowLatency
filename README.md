@@ -4,7 +4,7 @@ I built this because I wanted to stream games from my PC to my Steam Deck
 on the couch and use the headphone jack on my DualSense Edge without
 hearing obvious audio delay. I vibe-coded it in my free time for my own
 setup. In an eight-minute test with the optional Classic Bluetooth
-scan hold, the Edge jack was **4.88 ms behind the Deck’s wired jack at
+scan hold, the Edge jack was **4.75 ms behind the Deck’s wired jack at
 p90**, with zero detected interruptions. Ordinary scanning had
 similarly low delay and intermittent cuts on the same Deck.
 I’m sharing the software and the investigation so people and coding
@@ -66,14 +66,15 @@ its user service, which communicate with the stock Edge firmware.
 
 Both jacks played a known probe that one Windows Line In recorded on
 the same clock. The analysis matched the captured signals to the probe
-and screened for interruptions on the Edge branch. The two packaged
-rows compare separate starts of archive `814c4cb` on one Deck. Full
-playback qualification with ordinary scanning remains open.
+and screened for interruptions on the Edge branch. The current held
+result used archive `5b521d7`. The two earlier packaged results used
+separate starts of archive `814c4cb` on the same Deck.
 
 | Condition | Edge minus Deck median / p90 | Continuity |
 |---|---:|---|
-| Packaged FE24 with optional scan hold | **4.50 / 4.88 ms** | Zero detected cuts and unresolved windows in 480 scored seconds |
-| Packaged FE24 with ordinary scanning | **4.62 / 5.62 ms** | Four suspected Edge-only interruptions and four unresolved windows in 480 scored seconds |
+| Packaged FE24 with scan hold, `5b521d7` | **4.50 / 4.75 ms** | Zero detected cuts and unresolved windows in 480 scored seconds |
+| Earlier packaged FE24 with scan hold, `814c4cb` | **4.50 / 4.88 ms** | Zero detected cuts and unresolved windows in 480 scored seconds |
+| Packaged FE24 with ordinary scanning, `814c4cb` | **4.62 / 5.62 ms** | Four suspected Edge-only interruptions and four unresolved windows in 480 scored seconds |
 | Historical FE24 with page scan held off | **5.50 / 5.88 ms** | Zero detected cuts in 480 scored seconds |
 | Upstream sender with only Edge identification added, ordinary scanning | **47.62 / 50.00 ms** | Zero detected cuts in the matched 30-second comparison |
 
@@ -82,8 +83,9 @@ The individual jack readings also include an uncalibrated offset from
 the Windows capture setup. The paired difference is the clearest result
 from this rig. Game input timing, the Remote Play network path, and direct
 comparisons with PS5 or aptX LL remain outside these measurements. Local
-Sonic Mania timing recovered after closing the game. Physical game input,
-Remote Play on this package and playback across a scan-hold renewal
+Sonic Mania timing recovered after closing the game in the earlier
+package. A separate probe on `5b521d7` detected no cuts across one
+hold renewal. Physical game input and Remote Play on this package
 remain open.
 [Full endurance readings](research/HISTORY.md#4-qualification-and-its-limits) · [Results and evidence](research/README.md) · [Capture method](research/CAPTURE-FORMAT.md)
 

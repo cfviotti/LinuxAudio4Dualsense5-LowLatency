@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "measurement_date": "2026-12-12",
+  "qualification": {
+    "schema": 1,
+    "scope": "FE24 headphone endurance capture",
+    "target_s": 480,
+    "scan": "held",
+    "checks_met": true,
+    "issues": [],
+    "archive": {
+      "source_revision": "5b521d7a77d5d10149a462c20c7866f1a15c6e57",
+      "archive_sha256": "b15c0f29e9a750d7cb2226a1ce61e4383f404fd79d6361628318af40bb31cab1",
+      "manifest_sha256": "2b214de3c42cae15aa9e210d10c79320424e8156335c14a2a6bf8b502e0e3fae",
+      "sender_sha256": "e0daa213dd2c450f135bb5e795b720579b9c4aab325cdbd79534d8a8d6d2d9c0",
+      "probe_sha256": "9ca6c87fcc26e1a1b0e0c44e609c79f070bfa473409b69f77e384d455308eb1b"
+    },
+    "page_scan_timing_before_probe": {
+      "interval_slots": 2048,
+      "window_slots": 18
+    },
+    "expected_recorder_source_sha256": "56029cd3fe88032e2b4a882ebf0bba0f7bd59362e2a0e6b785c214efbd0369b1",
+    "recorder_source_matches": true,
+    "score": {
+      "settle_s": 0.25,
+      "startup_windows_excluded_from_latency": 1,
+      "first_content_before_first_anchor": "unverified",
+      "single_domain": true,
+      "coverage_s": 480.0,
+      "scored_s": 480.0,
+      "timed_s": 479.25,
+      "full_matched_coverage": true,
+      "full_timed_coverage": false,
+      "matched_windows": 1919,
+      "paired_windows": 1916,
+      "deck_ms": {
+        "median": 28.08,
+        "p90": 28.91,
+        "n": 1916
+      },
+      "edge_ms": {
+        "median": 32.41,
+        "p90": 33.27,
+        "n": 1916
+      },
+      "added_ms": {
+        "median": 4.5,
+        "p90": 4.75,
+        "n": 1919
+      },
+      "uncertainty_ms": {
+        "median": 1.53,
+        "p90": 1.8,
+        "n": 1916
+      },
+      "edge_only_clusters": 0,
+      "unresolved_event_windows": 0,
+      "malformed_edge_events": 0,
+      "percentile_scope": "complete windows wholly inside first 480 ADC seconds; descriptive unless coverage is full",
+      "event_scope": "paired waveform annotations; not an audible-click or physical-cause diagnosis"
+    },
+    "verification_receipt_sha256": "2af7569ca156edc1fac34277d2d68eb435de4e6dcabdf3e7314712b715db635f",
+    "qualification_method_sha256": {
+      "replay.py": "001e0bddb6b25504716ae625852c4f22bf9a2714b979161f044d3aebeb760aeb",
+      "qualification.py": "f16ff2f431a447222a92ef6efd51a263fa68501f997650f62f49185ed0e2d858",
+      "score.py": "012632f24518c0a49a084d1218ed7d928ff830ab040881e2b8accc4864284f8c",
+      "waveform.py": "87c147b8bc09b939d2bcadd8ab466670aeb1193d75edefc147556f716ee5509f",
+      "wav_capture.py": "60608a89c496ecfa86a04d3a0d191abe161f2ee92f6c49b3ad41e22bbae709a6"
+    }
+  },
+  "renewal": {
+    "scope": "one renewal while the same FE24 sender and stereo probe were active",
+    "restored_between_distinct_leases": true,
+    "route_change_restored_scanning": true,
+    "scan_contexts": [
+      {
+        "after_adc_s": 0.01,
+        "scan": false,
+        "hold": "held"
+      },
+      {
+        "after_adc_s": 16.71,
+        "scan": false,
+        "hold": "restoring"
+      },
+      {
+        "after_adc_s": 16.85,
+        "scan": true,
+        "hold": "restoring"
+      },
+      {
+        "after_adc_s": 17.52,
+        "scan": true,
+        "hold": "waiting"
+      },
+      {
+        "after_adc_s": 17.78,
+        "scan": true,
+        "hold": "starting"
+      },
+      {
+        "after_adc_s": 17.97,
+        "scan": false,
+        "hold": "starting"
+      },
+      {
+        "after_adc_s": 18.1,
+        "scan": false,
+        "hold": "held"
+      }
+    ],
+    "score": {
+      "coverage_s": 57.0,
+      "full_matched_coverage": true,
+      "matched_windows": 227,
+      "added_ms": {
+        "median": 3.38,
+        "p90": 6.12,
+        "n": 227
+      },
+      "edge_only_clusters": 0,
+      "unresolved_event_windows": 0,
+      "edge_only_adc_onsets_s": []
+    }
+  },
+  "limits": [
+    "Prepared Deck with an existing pairing and scoped helper.",
+    "The renewal score excludes an unresolved startup window before the scored span.",
+    "The renewal and route restoration each occurred once during this test."
+  ]
+}
