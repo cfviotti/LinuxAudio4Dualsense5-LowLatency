@@ -324,3 +324,15 @@ Both spans used the same Windows recorder and Program probe. There
 were zero unresolved windows. This was a disconnect and recovery
 check with an existing bond. The test left sleep, suspend, physical
 headphone jack changes and first pairing open.
+
+### Gaming Mode volume on the wired jack
+
+On December 13, 2026 UTC, changing Gaming Mode's **Audio → Output**
+slider from 75.0% to 39.3% lowered the 700 Hz reference signal at the
+Deck's physical headphone jack. The change was 14.61 dB before
+installation, 14.37 dB with draft `9aed5ac` installed and 14.45 dB
+after removal. The same Windows Line In captured the wired branch in
+all three conditions. Each trial restored the original route and
+volume. This verifies the software slider and the wired signal level.
+The hardware volume buttons, speakers and live Steam menu sounds
+remain separate checks.
