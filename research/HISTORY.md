@@ -305,3 +305,22 @@ first-time pairing were outside the test. You can reproduce the
 comparison with the same probe and recorder settings, one continuous
 capture, and the gameplay markers.
 [Gameplay qualification method](../docs/RELEASE-CHECKLIST.md#qualify-the-fe24-headphone-profile)
+
+### Reconnecting the existing Bluetooth bond
+
+On the exact `9aed5ac` draft, a BlueZ disconnect removed the Edge
+output and restored ordinary scanning. The controller remained
+paired. The host's reconnect request alone did not restore the link.
+Pressing PS brought back the same bond, a new Edge sink and its
+previous gain and mute state. The probe then ran with the scan hold
+active again.
+
+| 12-second scored span | Edge over wired median / p90 | Matched windows | Detected Edge-only cuts |
+|---|---:|---:|---:|
+| Before disconnect | 5.12 / 5.75 ms | 47/47 | 0 |
+| After reconnect | 5.00 / 6.38 ms | 47/47 | 0 |
+
+Both spans used the same Windows recorder and Program probe. There
+were zero unresolved windows. This was a disconnect and recovery
+check with an existing bond. The test left sleep, suspend, physical
+headphone jack changes and first pairing open.
