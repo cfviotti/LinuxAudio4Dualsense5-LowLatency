@@ -22,12 +22,11 @@ December 2026. [GeorgLegato’s LinuxAudio4Dualsense5](https://github.com/GeorgL
 
 Install, update, rollback and uninstall passed on the prepared research
 Deck. First setup and pairing on a clean SteamOS installation remain open.
-The installer release is in draft. For testing, build from source or
-use a GitHub Actions review artifact.
-[Build from source](docs/BUILD.md) · [Review builds](docs/BUILD.md#transfer-a-candidate-from-github-actions)
+Get the package and checksum from GitHub.
+[Releases](https://github.com/cfviotti/LinuxAudio4Dualsense5-LowLatency/releases) · [Build from source](docs/BUILD.md)
 
-1. Verify and extract the package. Run the installer once from your regular
-   SteamOS account.
+1. Verify and extract the package. Run it from your regular SteamOS account
+   using one of the commands below.
 2. Pair your DualSense Edge in SteamOS and plug headphones into the Edge.
 3. Choose **DualSense Edge headphones (BT-LL)** in the Gaming Mode audio
    menu. The service detects the headset jack and makes the output available.
@@ -38,13 +37,14 @@ in Desktop Mode. It stores the program and recipes in your home
 directory. Install, update, rollback and uninstall run from the
 regular account.
 
-To reproduce the tested FE24 setup, install the optional page-scan
-helper once with administrator permission and turn the hold on in
-**Diagnostics → Classic Bluetooth page scan**. The helper can pause
-scanning while the Edge headphone output is selected. New Classic
-Bluetooth devices can take longer to connect during a pause. The hold
-starts off after a service restart. Turn it on again in Diagnostics
-without entering your password.
+| Playback choice | Install command | Results on the research Deck |
+| --- | --- | --- |
+| **FE29, default without `sudo`** | `python3 -B install.py install` | 9.88 ms p90 over wired in one clean eight-minute run. The repeat stopped early. |
+| **FE24, lowest verified delay with clean runs** | `python3 -B install.py install --profile fe24-scan-hold` | 4.75–4.88 ms p90 in two clean eight-minute runs. One-time `sudo` sets up a scoped helper. Other incoming Classic Bluetooth connections can take longer while the hold is active. |
+| **FE24 without `sudo`** | `python3 -B install.py install --profile fe24-normal` | 5.62 ms p90 in one eight-minute run, with four suspected interruptions. |
+
+All three commands prepare the profile for normal playback in Gaming Mode.
+Use `--profile fe29` to return to FE29 on an existing installation.
 [Installation, rollback and removal](docs/INSTALL.md) · [Page-scan hold setup](docs/RADIO.md)
 
 ## What changed from upstream

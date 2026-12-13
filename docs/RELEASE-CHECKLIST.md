@@ -1,8 +1,9 @@
 # Release checklist
 
-The installer release is in draft. Use the sequence below to finish
-qualification on a clean SteamOS test setup. The detailed procedures
-cover exact builds, recovery cases and measurement methods.
+Use this checklist to qualify future builds and hardware setups. The
+initial Edge release uses a clean-account installer check. First pairing
+on a factory-clean Deck and standard DualSense compatibility remain open.
+The detailed procedures cover those checks, recovery and measurements.
 
 ## Next release checks in order
 
@@ -19,7 +20,9 @@ live output-name checks. Keep each result with its source and manifest.
    research Deck pairing and use a separate unpaired SteamOS test setup
    for first-use qualification.
 2. **Install and pair.** Install as the regular user before the first
-   pairing. The service should wait with no Edge output. Pair in SteamOS,
+   pairing. Confirm a new account starts with FE29, and that each explicit
+   installer choice selects the expected recipe and startup scan setting.
+   The service should wait with no Edge output. Pair in SteamOS,
    plug the headset into the Edge, choose the new output, and confirm
    stereo playback at the jack without launching a second sender.
 3. **Exercise the everyday controls.** Hear ordinary game audio at the

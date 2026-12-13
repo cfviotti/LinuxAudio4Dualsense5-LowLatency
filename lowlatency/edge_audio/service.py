@@ -674,7 +674,7 @@ def main():
     playback = Playback(config, runtime)
     trace = PacketTrace(playback)
     harness = Harness(playback, trace.generation)
-    radio = ClassicScan(playback, harness, SINK)
+    radio = ClassicScan(playback, harness, SINK, requested=config.scan_at_start)
     sweep = Sweep(config, playback, harness, radio)
     worker_failure = []
 

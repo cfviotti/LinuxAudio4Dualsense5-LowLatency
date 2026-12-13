@@ -9,14 +9,19 @@ during capture. [Measurement fields](../research/CAPTURE-FORMAT.md)
 Page scan lets other Classic Bluetooth devices initiate a connection to the
 Deck. A pause may delay those connections. On the tested Deck it leaves the
 current Edge connection available. Normal playback delegates radio policy to
-SteamOS. The optional experiment is off at each service start and uses the
-built-in UART adapter. It leaves Wi-Fi, LE discovery, pairing and the saved
-BlueZ configuration alone.
+SteamOS. The optional hold uses the built-in UART adapter. It leaves
+Wi-Fi, LE discovery, pairing and the saved BlueZ configuration alone.
 
 ## Set up the optional helper
 
-Use the following command from the extracted release directory. In a source
-checkout the script is under `lowlatency/radio/`.
+From an extracted release, `python3 -B install.py install --profile fe24-scan-hold`
+sets up the helper and makes FE24 with the hold your startup choice. The
+installer asks for administrator permission if the helper is missing. A
+hold request waits for a connected Edge, a plugged-in jack, and the Edge
+headphone output to be selected in SteamOS.
+
+If you only want to install the helper for use in Diagnostics, run this
+command. In a source checkout the script is under `lowlatency/radio/`.
 
 ```sh
 bash radio/install_scan_hold_access.sh --install
@@ -29,7 +34,7 @@ start or stop the one bounded scan-hold unit. Helper logs are saved under the
 Deck user's `~/.local/state/edge-audio/admin/` by default. The player checks
 the installed helper's exact contents and uses noninteractive authorization.
 
-Enable the experiment in **Diagnostics → Classic Bluetooth page scan**. The
+For a temporary change, use **Diagnostics → Classic Bluetooth page scan**. The
 adapter readback and its timestamp tell you whether page scan is physically
 on or off. The experiment can be requested while it waits for the paired Edge
 to connect, its 3.5 mm jack to be plugged in, and its headphone output to be
@@ -39,7 +44,7 @@ differs. The player's normal harness can measure while a hold is active.
 An external capture holding the shared rig lock takes precedence. The hold
 checks that the selected output belongs to the current LowLatency sender.
 
-Turn the experiment off, select a different output, unplug the Edge jack or
+Turn the experiment off for the session, select a different output, unplug the Edge jack or
 disconnect the controller to end the hold. The system unit restores the
 original scan policy when the session ends. It also has a 520-second maximum
 runtime if its connection to the player is lost. Long sessions can include a
@@ -56,9 +61,9 @@ allowing another pause. Diagnostics keeps the adapter readback visible and
 shows the last confirmed restoration time. Normal audio can start while
 the radio check is pending.
 
-To remove the optional system files, turn the experiment off and wait for
-the adapter readback to show the restored state. Then run the separate
-removal command from the extracted release.
+To remove the optional system files, first select a normal-scanning profile
+with the installer and wait for the adapter readback to show the restored
+state. Then run the removal command from the extracted release.
 
 ```sh
 bash radio/install_scan_hold_access.sh --remove
@@ -100,10 +105,10 @@ restored scanning again when playback left the Edge output. The
 unresolved windows. These checks cover one Deck and one renewal.
 [Historical bracket method](../research/SYSTEM-POLICY.md#the-physical-scan-bracket) · [Release archive result](../research/examples/fe24-held-release-result.json)
 
-### Experimental option without the helper
+### FE29 with normal scanning
 
-FE29 in Tuning completed one 480-second run with normal scanning at
+The FE29 recipe used by the installer completed one 480-second run with normal scanning at
 9.62 ms median and 9.88 ms p90 over wired, with zero detected cuts.
 In the repeat, the sender stopped after waking too late for a playback
-deadline. The capture ended after about 25 seconds, so FE29 remains
-experimental. The reason for the late wake is unknown.
+deadline. The capture ended after about 25 seconds, so repeatability
+remains open. The reason for the late wake is unknown.

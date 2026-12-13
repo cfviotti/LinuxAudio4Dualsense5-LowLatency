@@ -95,16 +95,18 @@ def helper(action):
 
 
 class ClassicScan:
-    def __init__(self, playback, harness, sink):
+    def __init__(self, playback, harness, sink, *, requested=False):
         self.playback = playback
         self.harness = harness
         self.sink = sink
         self.runtime = playback.runtime.parent
         self.checkpoint = playback.runtime / 'classic-scan-baseline.json'
         self.lock = Lock()
-        self.requested = False
-        self.state = 'off'
-        self.message = 'SteamOS controls page scanning.'
+        self.requested_at_start = requested
+        self.requested = requested
+        self.state = 'waiting' if requested else 'off'
+        self.message = ('Waiting to check the scoped Classic page scan helper.' if requested
+                        else 'SteamOS controls page scanning.')
         self.readback = None
         self.observed_at_ms = None
         self.observed_monotonic = None
@@ -114,7 +116,8 @@ class ClassicScan:
     def status(self):
         with self.lock:
             fresh = self.observed_monotonic is not None and time.monotonic() - self.observed_monotonic <= 5
-            return dict(requested=self.requested, state=self.state, message=self.message,
+            return dict(requested=self.requested, requested_at_start=self.requested_at_start,
+                        state=self.state, message=self.message,
                         page_scan=self.readback if fresh else None,
                         observed_at_ms=self.observed_at_ms if fresh else None,
                         restored_at_ms=self.restored_at_ms,
@@ -288,6 +291,8 @@ class ClassicScan:
                 self.playback.stop.wait(2)
                 continue
             try:
+                if not available:
+                    raise RuntimeError('The scoped Classic page scan helper is unavailable. SteamOS controls page scanning.')
                 self.update('waiting', 'Waiting for a connected Edge with its jack plugged in and its output selected.')
                 target = self.eligible_edge()
                 if target:

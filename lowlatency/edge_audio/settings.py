@@ -77,6 +77,11 @@ FIELDS.update({
                           "modes": ["adjustable"], "apply": "live", "group": "Diagnostics"},
 })
 DEFAULT = {"mode": "final", **{key: field["default"] for key, field in FIELDS.items()}}
+INSTALL_PROFILES = {
+    "fe29": (DEFAULT | {"mode": "adjustable", "fe": 29}, False),
+    "fe24-scan-hold": (DEFAULT, True),
+    "fe24-normal": (DEFAULT, False),
+}
 FIXED = {
     "Input rate": "48 kHz", "PipeWire block": "512 frames", "Opus frame": "480 samples",
     "Channels": "Stereo on headphones",
@@ -140,9 +145,14 @@ class Settings:
         self.path = directory / "profile.json"
         self.controller_path = directory / "controller.json"
         self.lock = threading.Lock()
+        self.scan_at_start = False
         if self.path.exists():
             # Parse strictly here. An unreadable settings file needs repair, not silent replacement.
-            self.recipe = normalize_profile(json.loads(self.path.read_text()))
+            document = json.loads(self.path.read_text())
+            self.recipe = normalize_profile(document)
+            self.scan_at_start = document.get("classic_scan_hold", False)
+            if type(self.scan_at_start) is not bool:
+                raise ValueError("The saved Classic page scan preference needs an on or off value.")
         else:
             self.recipe = dict(DEFAULT)
         try:
@@ -214,7 +224,8 @@ class Settings:
                     "restart_requested": restart and changed, "sender_generation": self.sender_generation}
 
     def _save(self, recipe):
-        atomic_write(self.path, json.dumps({"schema": SCHEMA, "settings": recipe}) + "\n")
+        atomic_write(self.path, json.dumps({"schema": SCHEMA, "settings": recipe,
+                                            "classic_scan_hold": self.scan_at_start}) + "\n")
         self.recipe = recipe
         self.revision += 1
 

@@ -28,6 +28,7 @@ ROOT = Path.home() / ".local/share" / NAME
 ACTIVATION = ROOT / "pending-activation.json"
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 UNIT_PATH = CONFIG / "systemd/user" / UNIT
+PROFILE_PATH = CONFIG / NAME / "profile.json"
 HERE = Path(__file__).resolve().parent
 PLAYBACK_LIBS = ("libpipewire-0.3.so.0", "libopus.so.0", "libz.so.1")
 PLAYBACK_BINARIES = ("sender-bin", "sender-adjustable", "sender-optional")
@@ -36,6 +37,12 @@ GLIBC_SYMBOL = re.compile(r"GLIBC_\d+(?:\.\d+)+")
 LIBRARY_NAME = re.compile(r"[a-zA-Z0-9_+.-]+\.so(?:\.[a-zA-Z0-9_.-]+)?")
 ENABLEMENT = {"enabled", "enabled-runtime", "disabled"}
 STOPPED = {"inactive", "failed"}
+PLAYBACK_OPTIONS = """Choose a playback profile on install:
+  fe29 (fresh-install default)   No sudo, 9.88 ms p90 over wired in one clean run. Repeat ended early.
+  fe24-scan-hold                 One-time sudo, 4.75–4.88 ms p90 in two clean runs.
+                                 May delay other incoming Classic Bluetooth connections.
+  fe24-normal                    No sudo, 5.62 ms p90. The test flagged suspected cuts.
+Updates and reinstalls keep existing settings unless you choose --profile with install."""
 
 
 def systemctl(*args, check=True):
@@ -467,7 +474,50 @@ def unit_state():
     return enabled, active in running
 
 
-def restore_activation(before, current, rollback, enabled, active):
+def read_profile():
+    if PROFILE_PATH.is_symlink() or PROFILE_PATH.parent.is_symlink():
+        raise RuntimeError("The playback profile must be a local configuration file.")
+    if not PROFILE_PATH.exists():
+        return None
+    if not PROFILE_PATH.is_file():
+        raise RuntimeError("The playback profile is not a regular file.")
+    return PROFILE_PATH.read_text(encoding="utf-8")
+
+
+def write_config(path, contents):
+    path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=path.parent) as folder:
+        pending = Path(folder) / path.name
+        pending.write_text(contents, encoding="utf-8")
+        pending.chmod(0o600)
+        pending.replace(path)
+
+
+def prepare_profile(target, choice):
+    # Import the schema and the existing privileged helper check from the verified package.
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(target / "edge_audio"))
+    from settings import INSTALL_PROFILES, SCHEMA, validate
+
+    recipe, hold = INSTALL_PROFILES[choice]
+    if hold:
+        from radio import helper
+
+        def authorized():
+            try:
+                result = subprocess.run(helper("verify"), capture_output=True, text=True, timeout=5)
+            except (OSError, RuntimeError, subprocess.TimeoutExpired):
+                return False
+            return result.returncode == 0 and result.stdout.strip() == "Edge scan access ready"
+
+        if not authorized():
+            subprocess.run(["/usr/bin/bash", str(target / "radio/install_scan_hold_access.sh"), "--install"], check=True)
+            if not authorized():
+                raise RuntimeError("The Classic page scan helper could not be verified. Choose fe29 for setup without sudo.")
+    return json.dumps({"schema": SCHEMA, "settings": validate(recipe), "classic_scan_hold": hold}) + "\n"
+
+
+def restore_activation(before, current, rollback, enabled, active, profile):
     state = resolved_unit()
     if UNIT_PATH.is_file():
         if state is None:
@@ -482,6 +532,15 @@ def restore_activation(before, current, rollback, enabled, active):
                 systemctl("disable", *(["--runtime"] if state["UnitFileState"] == "enabled-runtime" else []), UNIT)
     elif state is not None and (state["ActiveState"] not in STOPPED or state["Job"]):
         raise RuntimeError("The LowLatency service is running or has a scheduled job without its installed unit file.")
+    if profile is not None:
+        saved = read_profile()
+        if saved == profile["after"]:
+            if profile["before"] is None:
+                PROFILE_PATH.unlink()
+            else:
+                write_config(PROFILE_PATH, profile["before"])
+        elif saved != profile["before"]:
+            raise RuntimeError("The playback profile changed outside the installer during activation.")
     set_link("current", current)
     set_link("previous", rollback)
     set_unit(before)
@@ -535,7 +594,7 @@ def recover_activation():
         raise RuntimeError("The pending activation record is not a regular file.")
     record = json.loads(ACTIVATION.read_text(encoding="utf-8"))
     required = {"target", "current", "previous", "unit", "enabled", "active"}
-    if (not isinstance(record, dict) or set(record) != required
+    if (not isinstance(record, dict) or not required <= record.keys() <= required | {"profile"}
             or type(record["active"]) is not bool
             or not isinstance(record["enabled"], str) or record["enabled"] not in ENABLEMENT
             or record["target"] is None):
@@ -544,6 +603,11 @@ def recover_activation():
         value = record[field]
         if value is not None and (not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value)):
             raise ValueError("The pending activation record contains an invalid identifier.")
+    profile = record.get("profile")
+    if "profile" in record and (not isinstance(profile, dict) or profile.keys() != {"before", "after"}
+                                or not isinstance(profile["after"], str)
+                                or profile["before"] is not None and not isinstance(profile["before"], str)):
+        raise ValueError("The pending playback profile record is invalid.")
     versions = (ROOT / "versions").resolve()
     target = versions / record["target"]
     current = versions / record["current"] if record["current"] is not None else None
@@ -570,11 +634,11 @@ def recover_activation():
             or installed("previous") not in (current, previous)
             or (present not in (None, before) and present != unit_for(target))):
         raise RuntimeError("Installed files have changed since activation started. Check the service and install links before recovering.")
-    restore_activation(before, current, previous, record["enabled"], record["active"])
+    restore_activation(before, current, previous, record["enabled"], record["active"], profile)
     ACTIVATION.unlink()
 
 
-def activate(target):
+def activate(target, profile=None):
     desired = unit_for(target)
     # Package staging can outlast the checks at the start of the command.
     before = check_ownership()
@@ -586,9 +650,14 @@ def activate(target):
         check_panel_port()
     save_activation(target, previous, former_rollback, before, enabled, active)
     try:
+        if before is not None and (profile is not None or target != previous or before != desired):
+            systemctl("stop", UNIT)
+        if profile is not None:
+            record = json.loads(ACTIVATION.read_text(encoding="utf-8"))
+            record["profile"] = {"before": read_profile(), "after": profile}
+            write_config(ACTIVATION, json.dumps(record))
+            write_config(PROFILE_PATH, profile)
         if target != previous or before != desired:
-            if before is not None:
-                systemctl("stop", UNIT)
             # Preserve a usable rollback target before changing what systemd starts.
             set_link("previous", previous)
             set_link("current", target)
@@ -757,15 +826,14 @@ def report_status():
 
 
 def main():
-    playback_options = (
-        "A first install uses FE24 with normal Bluetooth scanning and no sudo. "
-        "The optional Classic page scan hold used for the clean FE24 endurance runs "
-        "needs one-time administrator setup and may delay incoming Classic Bluetooth "
-        "connections. See the setup guide for measurements and the experimental FE29 option."
-    )
-    parser = argparse.ArgumentParser(description=__doc__, epilog=playback_options)
+    parser = argparse.ArgumentParser(description=__doc__, epilog=PLAYBACK_OPTIONS,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("action", choices=["check", "install", "update", "rollback", "recover", "status", "uninstall"])
+    parser.add_argument("--profile", choices=("fe29", "fe24-scan-hold", "fe24-normal"),
+                        help="choose a playback profile with install")
     args = parser.parse_args()
+    if args.profile is not None and args.action != "install":
+        parser.error("--profile is available with install only")
     if args.action == "status":
         return report_status()
     if os.geteuid() == 0:
@@ -780,7 +848,7 @@ def main():
             raise RuntimeError("If the installer stopped during activation, run install.py recover before checking.")
         check_ownership()
         preflight(HERE, report=True)
-        print(playback_options)
+        print(PLAYBACK_OPTIONS)
         return 0
     with (Path(runtime) / (NAME + "-installer.lock")).open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -795,8 +863,6 @@ def main():
             return 0
         check_ownership()
         package_id = preflight(HERE) if args.action in ("install", "update") else None
-        if args.action == "install":
-            print(playback_options, flush=True)
         ROOT.mkdir(parents=True, mode=0o700, exist_ok=True)
         if args.action == "rollback":
             target = installed("previous")
@@ -807,7 +873,14 @@ def main():
         elif args.action == "uninstall":
             uninstall()
         else:
-            activate(stage(package_id))
+            choice = args.profile
+            if args.action == "install":
+                print(PLAYBACK_OPTIONS, flush=True)
+                if choice is None and installed("current") is None and read_profile() is None:
+                    choice = "fe29"
+            target = stage(package_id)
+            profile = None if choice is None else prepare_profile(target, choice)
+            activate(target, profile)
             desktop_launcher()
             print(f"Open DualSense Edge Audio in Desktop Mode or visit {PANEL_URL} on the Deck.")
         return 0

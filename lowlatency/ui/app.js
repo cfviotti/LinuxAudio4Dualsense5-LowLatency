@@ -401,6 +401,7 @@ function drawClassicScan(scan) {
   list(el("classic-scan-readback"), {
     "Built-in adapter": readback,
     "Read from adapter at": observed,
+    "At service startup": scan.requested_at_start ? "Request a pause" : "SteamOS controls scanning",
     ...(scan.restored_at_ms ? { "Last confirmed restoration": timeFormat.format(scan.restored_at_ms) } : {}),
     "Experiment": scan.message,
   });
@@ -409,7 +410,7 @@ function drawClassicScan(scan) {
   const blocker = scan.requested ? "" : captureBlocker();
   control.disabled = !scan.requested && (!scan.helper_available || scan.state === "restoring" || !!blocker);
   el("classic-scan-note").textContent = blocker
-    || (scan.helper_available ? "An active hold ends when you unplug the Edge headset, switch outputs, or close the service."
+    || (scan.helper_available ? "This switch applies to the current session. An active hold ends when you unplug the Edge headset, switch outputs, or close the service."
       : "The optional Deck scan helper is required to enable this experiment.");
 }
 

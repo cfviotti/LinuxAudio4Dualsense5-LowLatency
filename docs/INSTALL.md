@@ -1,19 +1,18 @@
 # Steam Deck setup
 
-The installer release is in draft. To try the current code, build an
-x86-64 package locally or use an Actions review artifact. If you already
-have a draft package, use the supplied archive and checksum.
-[Get a package for review](BUILD.md#transfer-a-candidate-from-github-actions)
+Download the x86-64 package and its SHA-256 checksum from GitHub.
+[Releases](https://github.com/cfviotti/LinuxAudio4Dualsense5-LowLatency/releases) · [Build from source](BUILD.md)
 
 ## Choose how to run playback
 
 | Option | What to expect |
 | --- | --- |
-| **Default — FE24, normal Bluetooth scanning** | Install as your regular SteamOS user. No `sudo` is needed. SteamOS keeps managing Bluetooth connections. The eight-minute reference run with normal scanning had four suspected audio interruptions. |
-| **Optional — FE24 with Classic page scan paused** | This is the configuration used for two clean eight-minute reference runs. Set up the helper once with administrator access, then enable the option in Diagnostics. While active, it may delay incoming connections from other Classic Bluetooth devices. [Setup and measurements](RADIO.md) |
-| **Experimental — FE29, normal Bluetooth scanning** | Available through Tuning without `sudo`. It finished one clean eight-minute run at 9.88 ms p90 over wired. The repeat ended early, so stability is still unverified. [FE29 results](RADIO.md#experimental-option-without-the-helper) |
+| **1. FE29 · default without `sudo`** | **9.88 ms p90 over wired** in one clean eight-minute run. The repeat stopped early after a sender timing error. [FE29 results](RADIO.md#fe29-with-normal-scanning) |
+| **2. FE24 · lowest verified delay with clean runs** | **4.75–4.88 ms p90 over wired**, with zero detected interruptions in two eight-minute runs. The installer sets up a scoped helper with `sudo` once. Incoming Classic Bluetooth connections may take longer while the pause is active. [Setup and measurements](RADIO.md) |
+| **3. FE24 · lower delay without `sudo`** | **5.62 ms p90 over wired**, with four suspected interruptions in one eight-minute run. Choose this if you want to try the lower delay with ordinary scanning. [FE24 results](RADIO.md#what-fe24-measurements-support) |
 
-You can start with the default and change these options later.
+These are measurements on the research Deck relative to its wired jack. All
+three options install a ready-to-use profile from the terminal.
 
 ## Install the package
 
@@ -51,9 +50,21 @@ When LowLatency is stopped or absent, the check also looks for another
 program using the panel's local port 43131. Close that program before
 retrying. A running LowLatency service already uses this port.
 
-```sh
-python3 -B install.py install
-```
+Run **one** command from the extracted package:
+
+| Choose | Command |
+| --- | --- |
+| FE29 without `sudo` | `python3 -B install.py install --profile fe29` |
+| FE24 with the scan helper | `python3 -B install.py install --profile fe24-scan-hold` |
+| FE24 without the helper | `python3 -B install.py install --profile fe24-normal` |
+
+`python3 -B install.py install` selects FE29 on an empty account. On an
+existing install, it keeps the saved profile. To switch later, run the
+command with the profile you want. This replaces the active settings and
+restarts the player. Saved entries in **My recipes** are kept. The scan-hold
+choice requests the pause each time the player starts. The other choices
+leave scanning to SteamOS. The in-panel switch applies for the current
+session.
 
 Pair and connect a DualSense Edge over Bluetooth in SteamOS. Plug your headphones into the
 controller and choose **DualSense Edge headphones (BT-LL)** as your
@@ -169,8 +180,8 @@ a second stream. Restart the LowLatency user service from the Deck with
 change the saved profile.
 
 The installer targets the normal SteamOS user account. It uses stock
-HID access, PipeWire, BlueZ and the user's systemd session. The default
-leaves Bluetooth scanning under normal system control.
+HID access, PipeWire, BlueZ and the user's systemd session. FE29 and
+FE24 with normal scanning leave Bluetooth scanning under system control.
 
 Playback checks that the selectable Edge output belongs to the current
 sender. If SteamOS cannot report outputs, the panel shows that it is
