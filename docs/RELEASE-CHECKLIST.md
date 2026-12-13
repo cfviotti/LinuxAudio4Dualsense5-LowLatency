@@ -264,6 +264,15 @@ recovery and tuning behavior.
 - Check live readback in multiple browser windows, reconnects, mode changes,
   invalid imports, and an unsuccessful apply. Check keyboard, touch and
   controller navigation at Deck and desktop widths.
+- At 320, 390 and 1280 CSS pixels, confirm all workspace links are visible
+  without horizontal page scrolling. Open a workspace with Enter, then
+  Tab. Focus should land on the destination heading first and continue
+  into its controls. Check the same heading and active navigation state
+  when using browser Back and Forward.
+- While following a sweep, focus an arm's **Inspect** button and let new
+  results arrive. Focus should stay on the same arm while it is listed.
+  If the arm leaves the displayed results, focus should move to the
+  scrollable results region. A refresh should leave focus elsewhere alone.
 - Open Playback before any sound reaches the Edge. Check that SteamOS can
   show the output while **Startup reset** still waits. In the isolated
   sender harness, supply a different callback size, then a matching

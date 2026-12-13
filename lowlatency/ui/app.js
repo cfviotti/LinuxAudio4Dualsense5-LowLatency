@@ -60,7 +60,7 @@ function list(element, entries) {
   element.replaceChildren(...rows);
 }
 
-function showPage() {
+function showPage({ focus = false } = {}) {
   const id = ["playback", "tuning", "harness", "sweeps", "diagnostics"].find((page) => location.hash === "#" + page) || "playback";
   document.querySelectorAll("main section").forEach((page) => { page.hidden = page.id !== id; });
   const table = el("profile-readback");
@@ -70,6 +70,12 @@ function showPage() {
     if (link.hash === "#" + id) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
+  if (focus) {
+    const heading = el(id).querySelector("h2");
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: "start" });
+  }
 }
 
 function label(recipe) {
@@ -1391,7 +1397,11 @@ function drawSweepPage() {
   const pageKey = [page?.run, rows[0]?.number, rows.at(-1)?.number].join("/");
   if (pageKey === renderedSweepRange) return;
   renderedSweepRange = pageKey;
-  el("sweep-results").replaceChildren(...rows.map((row) => {
+  const table = el("sweep-results");
+  const active = document.activeElement;
+  const focusedArm = table.contains(active) ? active.dataset.sweepArm : undefined;
+  let replacement;
+  table.replaceChildren(...rows.map((row) => {
     const result = row.capture;
     const stats = result.summary?.delay_ms;
     const continuity = (result.summary || result.observed_summary)?.continuity;
@@ -1409,6 +1419,8 @@ function drawSweepPage() {
     inspect.type = "button";
     inspect.className = "secondary";
     inspect.textContent = String(row.number);
+    inspect.dataset.sweepArm = page.run + "/" + row.number;
+    if (inspect.dataset.sweepArm === focusedArm) replacement = inspect;
     inspect.setAttribute("aria-label", "Inspect arm " + row.number);
     inspect.addEventListener("click", () => inspectSweepArm(page, row));
     arm.append(inspect);
@@ -1420,6 +1432,7 @@ function drawSweepPage() {
     }
     return tr;
   }));
+  if (focusedArm) (replacement ?? table.closest(".table-scroll")).focus();
 }
 
 async function readSweepPage(run, before) {
@@ -2393,7 +2406,7 @@ async function init() {
   setTimeout(poll, 1250);
 }
 
-window.addEventListener("hashchange", showPage);
+window.addEventListener("hashchange", () => showPage({ focus: true }));
 el("reload-panel").addEventListener("click", () => location.reload());
 showPage();
 init().catch((error) => {

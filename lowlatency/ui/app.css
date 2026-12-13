@@ -2,6 +2,7 @@
   font: 16px/1.5 "Inter", system-ui, sans-serif;
   color: #f7f5f0;
   background: #11140f;
+  scroll-padding-top: 4rem;
   --muted: #b8bdb1;
   --line: #41493c;
   --surface: #1d231a;
@@ -19,10 +20,14 @@ h1 { font-size: clamp(2rem, 5vw, 3rem); }
 h2 { font-size: 1.25rem; }
 p { color: var(--muted); margin: .75rem 0; }
 .status { margin: 0; padding: .5rem .75rem; border: 1px solid var(--line); border-radius: .5rem; animation: none; }
-nav { display: flex; align-items: center; gap: 1.2rem; margin-bottom: 1.4rem; border-bottom: 1px solid var(--line);
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.2rem; margin-bottom: 1.4rem; border-bottom: 1px solid var(--line);
   position: sticky; top: 0; z-index: 2; background: #11140f; }
 nav a { display: inline-flex; align-items: center; min-height: 3.2rem; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; }
 nav a[aria-current] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 650; }
+@media (max-width: 480px) {
+  :root { scroll-padding-top: 6.25rem; }
+  nav a { min-height: 2.75rem; }
+}
 .layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr)); gap: 1rem; }
 #sweeps > .layout { grid-template-columns: minmax(0, 1fr); }
 .tuning-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .94fr); gap: 1rem; align-items: start; }
@@ -90,7 +95,6 @@ details { margin-bottom: .9rem; }
 .reference-line { color: var(--muted); }
 .marker-line { color: #f2cf75; }
 #latency-plot { display: block; width: 100%; height: clamp(14rem, 40vw, 21rem); }
-nav { overflow-x: auto; white-space: nowrap; scrollbar-width: thin; }
 .advanced-fields, .axis {
   border: 1px solid var(--line);
   border-radius: .45rem;
