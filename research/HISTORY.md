@@ -348,3 +348,18 @@ and exposed its output with normal scanning on. The trial preserved
 the existing Bluetooth pairing and restored the previous audio
 configuration after uninstall. First pairing on a clean SteamOS
 installation and audio after that first pairing remain unverified.
+
+### Physical PS input during FE24 playback
+
+On December 13, 2026 UTC, a physical PS press on the Bluetooth Edge
+opened Steam's side menu in Gaming Mode while draft `9aed5ac`
+was sending the Program probe with FE24 and the optional scan hold.
+A non-grabbing Linux input observer recorded one hardware press and
+release. The paired analog intervals before and after the input
+window measured 5.38/6.00 and 4.25/4.38 ms median/p90 over wired.
+All 31 windows per interval matched, with zero detected cuts or
+unresolved windows in those intervals.
+
+The test verified the PS button reaching Steam during the running
+probe. Face buttons, sticks, input latency, Steam menu audio and
+the waveform at the instant of the press were outside its scope.
