@@ -99,19 +99,18 @@ that will be uploaded. [Release checklist](RELEASE-CHECKLIST.md)
 ## Transfer a candidate from GitHub Actions
 
 A local build and an Actions build are both usable as review candidates.
-GitHub starts with Actions disabled on a new fork. Once Actions is enabled
-and the reviewed branch is present on the fork, dispatch by workflow file
-and explicit branch. GitHub discovers manual workflows on the default
-branch. The fork's upstream `main` has the same filename and a manual
-entry point alongside its tag publisher. Review the workflow on the
-candidate branch first, then compare the completed run's head commit
-with the commit you intend to package.
+The fork's default branch is `low-latency`, where GitHub discovers the
+manual **Steam Deck package** workflow. The workflow uploads an artifact
+for review. Publishing the release is a separate step. Enable Actions
+if running this workflow on a new fork. Review the workflow on the
+branch you intend to build and check the run's head commit before
+downloading its artifact.
 
 ```sh
 gh workflow run release.yml --repo cfviotti/LinuxAudio4Dualsense5-LowLatency --ref low-latency
 ```
 
-[Fork workflow on main](https://github.com/cfviotti/LinuxAudio4Dualsense5-LowLatency/blob/main/.github/workflows/release.yml)
+[Steam Deck package workflow](https://github.com/cfviotti/LinuxAudio4Dualsense5-LowLatency/blob/low-latency/.github/workflows/release.yml)
 · [GitHub CLI workflow dispatch](https://cli.github.com/manual/gh_workflow_run)
 · [GitHub manual workflow requirements](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
 · [Workflows on forks](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflows-in-forked-repositories)
