@@ -32,7 +32,7 @@ FIELDS = {
     "leds": {"label": "Audio-reactive LEDs", "type": "boolean", "default": False,
              "modes": ["features"], "apply": "restart"},
     "mic": {"label": "Controller microphone", "type": "boolean", "default": False,
-            "description": "Experimental. Steam requested a disconnect during a physical trial. Use your app or the controller to mute.",
+            "description": "Experimental. The Edge disconnected in two SteamOS trials with the microphone enabled. Use your app or the controller to mute.",
             "modes": ["features"], "apply": "restart"},
     "analyser": {"label": "Spectrum and meters", "type": "boolean", "default": False,
                  "modes": ["features"], "apply": "restart"},

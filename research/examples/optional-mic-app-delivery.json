@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "measurement_date": "2026-12-13",
+  "scope": "Optional Edge microphone app-delivery check on SteamOS with existing Bluetooth pairing",
+  "archive": {
+    "source_revision": "76417cb58396c7bd3704872834d789a0c49b0ebb",
+    "manifest_sha256": "22c405a4048cadc3b30fb5fd2a8a02baeb1a7debc2dd2a3cecda502306778408",
+    "executable_sha256": "c8ad09bd4e6f96dc04656dba050fbc9252262caf6d2a5698ec01f793bc2baeef"
+  },
+  "normal_page_scan_confirmed_before_disconnect": true,
+  "playback_probe_played": false,
+  "raw_samples_retained": false,
+  "source_owned_by_optional_sender": true,
+  "decoded_frames_before_disconnect": 37,
+  "steam_guide_notifications_before_disconnect": 5,
+  "bluetooth_disconnected": true,
+  "app_delivery": "unverified",
+  "microphone_off_request_after_disconnect": "failed",
+  "recovery": {
+    "existing_pairing_reconnected": true,
+    "previous_output_selected": true,
+    "default_input_unchanged": true,
+    "lab_source_removed": true
+  }
+}

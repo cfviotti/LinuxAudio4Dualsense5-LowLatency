@@ -89,6 +89,21 @@ the signal remain unconfirmed. The powered-off or abruptly disconnected
 controller may never receive the shutdown reports. The opt-in feature
 exposes input to local apps without saving microphone audio itself.
 
+The `76417cb` release archive repeated the physical check with only
+the microphone option enabled and no playback. The exact sender
+owned a source and decoded **37 frames**. Steam logged five Guide
+notifications in the same second as the controller disconnect.
+There was no intentional button press during the check. The short
+receiver did not complete its delivery check, and the trial kept
+no microphone samples. The original pairing reconnected after a
+PS-button press, the temporary source disappeared, and the original
+input and headphone output returned. [Release-build result](examples/optional-mic-app-delivery.json)
+
+A proposed Linux `hid-playstation` patch filters microphone reports
+before they reach the gamepad parser. That mechanism could explain
+the Guide notifications. The test did not trace individual reports
+through Steam or exercise the proposed patch on SteamOS. [Linux input driver patch discussion](https://lkml.iu.edu/hypermail/linux/kernel/2611.3/03724.html)
+
 ## Earlier microphone checks across senders
 
 The inspected Neo decoder used all bytes after its three-byte header.

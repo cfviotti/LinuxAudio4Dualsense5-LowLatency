@@ -5905,6 +5905,21 @@
           "blob": "2941300b45fc8a7701fd59c1820afa0534d2f039"
         }
       ]
+    },
+    {
+      "id": "optional-mic-release-app-delivery",
+      "date": "2026-12-13",
+      "name": "Optional microphone source and Bluetooth disconnect on the release build",
+      "evidence_kind": "physical microphone decode telemetry, Steam controller log and link restoration",
+      "archive": "OPTIONAL-AUDIO.md#microphone-output-and-coexistence",
+      "example": "examples/optional-mic-app-delivery.json",
+      "provenance": [
+        {
+          "path": "notes/linuxaudio-lowlatency-release-draft.md",
+          "last_revision": "7d724ad876023075fc9378453ed6bb0265f67e9d",
+          "blob": "796d0f719fafea617f56851a21548bba6db9dea5"
+        }
+      ]
     }
   ]
 }
