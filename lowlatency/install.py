@@ -757,7 +757,13 @@ def report_status():
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    playback_options = (
+        "A first install uses FE24 with normal Bluetooth scanning and no sudo. "
+        "The optional Classic page scan hold used for the clean FE24 endurance runs "
+        "needs one-time administrator setup and may delay incoming Classic Bluetooth "
+        "connections. See the setup guide for measurements and the experimental FE29 option."
+    )
+    parser = argparse.ArgumentParser(description=__doc__, epilog=playback_options)
     parser.add_argument("action", choices=["check", "install", "update", "rollback", "recover", "status", "uninstall"])
     args = parser.parse_args()
     if args.action == "status":
@@ -774,6 +780,7 @@ def main():
             raise RuntimeError("If the installer stopped during activation, run install.py recover before checking.")
         check_ownership()
         preflight(HERE, report=True)
+        print(playback_options)
         return 0
     with (Path(runtime) / (NAME + "-installer.lock")).open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -788,6 +795,8 @@ def main():
             return 0
         check_ownership()
         package_id = preflight(HERE) if args.action in ("install", "update") else None
+        if args.action == "install":
+            print(playback_options, flush=True)
         ROOT.mkdir(parents=True, mode=0o700, exist_ok=True)
         if args.action == "rollback":
             target = installed("previous")

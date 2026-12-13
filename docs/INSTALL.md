@@ -5,6 +5,18 @@ x86-64 package locally or use an Actions review artifact. If you already
 have a draft package, use the supplied archive and checksum.
 [Get a package for review](BUILD.md#transfer-a-candidate-from-github-actions)
 
+## Choose how to run playback
+
+| Option | What to expect |
+| --- | --- |
+| **Default — FE24, normal Bluetooth scanning** | Install as your regular SteamOS user. No `sudo` is needed. SteamOS keeps managing Bluetooth connections. The eight-minute reference run with normal scanning had four suspected audio interruptions. |
+| **Optional — FE24 with Classic page scan paused** | This is the configuration used for two clean eight-minute reference runs. Set up the helper once with administrator access, then enable the option in Diagnostics. While active, it may delay incoming connections from other Classic Bluetooth devices. [Setup and measurements](RADIO.md) |
+| **Experimental — FE29, normal Bluetooth scanning** | Available through Tuning without `sudo`. It finished one clean eight-minute run at 9.88 ms p90 over wired. The repeat ended early, so stability is still unverified. [FE29 results](RADIO.md#experimental-option-without-the-helper) |
+
+You can start with the default and change these options later.
+
+## Install the package
+
 Put the archive and its `.sha256` file in the same directory. Open a
 terminal there and verify the archive.
 
