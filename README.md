@@ -82,11 +82,12 @@ P90 is the value that about 90% of measured windows were at or below.
 The individual jack readings also include an uncalibrated offset from
 the Windows capture setup. The paired difference is the clearest result
 from this rig. Game input timing, the Remote Play network path, and direct
-comparisons with PS5 or aptX LL remain outside these measurements. Local
-Sonic Mania timing recovered after closing the game in the earlier
-package. A separate probe on `5b521d7` detected no cuts across one
-hold renewal. Physical game input and Remote Play on this package
-remain open.
+comparisons with PS5 or aptX LL remain outside these measurements.
+On `5b521d7` with the scan hold, the same probe measured **6.00,
+3.62 and 4.88 ms p90 over wired** before, during and after local
+Sonic Mania. Each 12-second window had zero detected cuts. A separate
+probe detected no cuts across one hold renewal. Physical game input
+and Remote Play on this package remain open.
 [Full endurance readings](research/HISTORY.md#4-qualification-and-its-limits) · [Results and evidence](research/README.md) · [Capture method](research/CAPTURE-FORMAT.md)
 
 ## Advanced tuning and diagnostics

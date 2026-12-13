@@ -194,6 +194,26 @@ that span. Selecting the Deck output released the second hold.
 The adapter settings, prior output, and user services were restored.
 [Qualification and renewal receipt](examples/fe24-held-release-result.json)
 
+### Local Sonic Mania with the scan hold
+
+On the same `5b521d7` archive, one continuous Program probe covered local
+Sonic Mania launch and exit under a single scan hold. Sonic's normal
+audio reached the Edge sink. The test then muted only Sonic's stream
+while recording the same probe at both headphone jacks.
+
+| 12-second phase | Edge over wired median / p90 | Matched windows | Detected Edge-only cuts |
+|---|---:|---:|---:|
+| Before Sonic | 5.50 / 6.00 ms | 47 | 0 |
+| Sonic running | 3.00 / 3.62 ms | 47 | 0 |
+| After Sonic | 4.88 / 4.88 ms | 47 | 0 |
+
+All scored windows matched and none registered an unresolved event.
+The timing result describes the probe while the game was open.
+Normal game audio at the physical jack and controller input require
+separate checks. The test restored game mute and gain before exit and
+verified the previous system output, service settings and scan policy.
+[Scored example](examples/fe24-held-sonic-result.json)
+
 ### What the normal-scan cuts looked like
 
 Separate diagnostics kept the original 44.1 kHz stereo samples and

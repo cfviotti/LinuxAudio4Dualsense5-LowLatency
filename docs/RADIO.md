@@ -99,3 +99,11 @@ restored scanning again when playback left the Edge output. The
 57 scored seconds around that renewal had zero detected cuts and
 unresolved windows. These checks cover one Deck and one renewal.
 [Historical bracket method](../research/SYSTEM-POLICY.md#the-physical-scan-bracket) · [Release archive result](../research/examples/fe24-held-release-result.json)
+
+### Experimental option without the helper
+
+FE29 in Tuning completed one 480-second run with normal scanning at
+9.62 ms median and 9.88 ms p90 over wired, with zero detected cuts.
+In the repeat, the sender stopped after waking too late for a playback
+deadline. The capture ended after about 25 seconds, so FE29 remains
+experimental. The reason for the late wake is unknown.

@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "measurement_date": "2026-12-13",
+  "scope": "Paired analog Program probe before, during and after local Sonic Mania",
+  "archive": {
+    "source_revision": "5b521d7a77d5d10149a462c20c7866f1a15c6e57",
+    "archive_sha256": "b15c0f29e9a750d7cb2226a1ce61e4383f404fd79d6361628318af40bb31cab1",
+    "manifest_sha256": "2b214de3c42cae15aa9e210d10c79320424e8156335c14a2a6bf8b502e0e3fae",
+    "sender_sha256": "e0daa213dd2c450f135bb5e795b720579b9c4aab325cdbd79534d8a8d6d2d9c0",
+    "probe_sha256": "9ca6c87fcc26e1a1b0e0c44e609c79f070bfa473409b69f77e384d455308eb1b"
+  },
+  "scan": "held",
+  "capture_settings": {
+    "probe_route": "bluetooth",
+    "probe": "program",
+    "level_db": -30,
+    "window_ms": 500,
+    "duration_s": 180
+  },
+  "analysis_rate": 8000,
+  "same_launch_stream_and_prime": true,
+  "game_audio_observed_at_edge_sink": true,
+  "game_stream_muted_for_probe": true,
+  "restoration_verified": true,
+  "phases": [
+    {
+      "phase": "before_game",
+      "adc_interval_s": [
+        3.0,
+        15.0
+      ],
+      "coverage_s": 12.0,
+      "matched_windows": 47,
+      "full_matched_coverage": true,
+      "full_timed_coverage": true,
+      "deck_ms": {
+        "median": 29.51,
+        "p90": 29.81,
+        "n": 47
+      },
+      "edge_ms": {
+        "median": 35.31,
+        "p90": 35.6,
+        "n": 47
+      },
+      "added_ms": {
+        "median": 5.5,
+        "p90": 6.0,
+        "n": 47
+      },
+      "uncertainty_ms": {
+        "median": 1.58,
+        "p90": 1.81,
+        "n": 47
+      },
+      "edge_only_clusters": 0,
+      "unresolved_event_windows": 0
+    },
+    {
+      "phase": "game_running",
+      "adc_interval_s": [
+        38.25,
+        50.25
+      ],
+      "coverage_s": 12.0,
+      "matched_windows": 47,
+      "full_matched_coverage": true,
+      "full_timed_coverage": true,
+      "deck_ms": {
+        "median": 28.62,
+        "p90": 29.04,
+        "n": 47
+      },
+      "edge_ms": {
+        "median": 31.53,
+        "p90": 32.0,
+        "n": 47
+      },
+      "added_ms": {
+        "median": 3.0,
+        "p90": 3.62,
+        "n": 47
+      },
+      "uncertainty_ms": {
+        "median": 1.44,
+        "p90": 1.63,
+        "n": 47
+      },
+      "edge_only_clusters": 0,
+      "unresolved_event_windows": 0
+    },
+    {
+      "phase": "after_game",
+      "adc_interval_s": [
+        65.25,
+        77.25
+      ],
+      "coverage_s": 12.0,
+      "matched_windows": 47,
+      "full_matched_coverage": true,
+      "full_timed_coverage": true,
+      "deck_ms": {
+        "median": 28.9,
+        "p90": 29.46,
+        "n": 47
+      },
+      "edge_ms": {
+        "median": 33.71,
+        "p90": 34.33,
+        "n": 47
+      },
+      "added_ms": {
+        "median": 4.88,
+        "p90": 4.88,
+        "n": 47
+      },
+      "uncertainty_ms": {
+        "median": 2.14,
+        "p90": 2.42,
+        "n": 47
+      },
+      "edge_only_clusters": 0,
+      "unresolved_event_windows": 0
+    }
+  ]
+}

@@ -5890,6 +5890,21 @@
           "blob": "aa67268bdb6ad42581202bf25c2eaf13e7955deb"
         }
       ]
+    },
+    {
+      "id": "fe24-held-release-sonic",
+      "date": "2026-12-13",
+      "name": "Local Sonic Mania before, during and after with held-scan FE24",
+      "evidence_kind": "physical paired analog probe and monitored game route",
+      "archive": "HISTORY.md#local-sonic-mania-with-the-scan-hold",
+      "example": "examples/fe24-held-sonic-result.json",
+      "provenance": [
+        {
+          "path": "notes/linuxaudio-lowlatency-release-draft.md",
+          "last_revision": "10c0d75e0c09a93c7e2baf01bdcca960ddf9e233",
+          "blob": "2941300b45fc8a7701fd59c1820afa0534d2f039"
+        }
+      ]
     }
   ]
 }
