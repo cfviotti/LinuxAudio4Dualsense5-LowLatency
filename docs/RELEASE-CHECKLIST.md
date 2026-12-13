@@ -1,13 +1,53 @@
 # Release checklist
 
-The current branch stages the first usable headphone workflow and a new
-settings interface. The milestones below are part of the same release project.
+The installer release is in draft. Use the sequence below to finish
+qualification on a clean SteamOS test setup. The detailed procedures
+cover exact builds, recovery cases and measurement methods.
 
-Tie the playback qualification to one package revision. Start with the
-archive receipt and the clean SteamOS install. Then qualify continuous
-headphone playback and check one local game and one Remote Play stream.
-Use a second verified package for the update and rollback checks.
-Keep results tied to the exact build and feature exercised.
+## Next release checks in order
+
+The `9aed5ac` draft has evidence from a prepared Deck with an existing
+Bluetooth bond. It waited correctly when the Edge was disconnected.
+It also passed the Remote Play timing, PS-button, wired-volume-slider,
+and physical Harness checks. The newer `3005af1` review build passed
+live output-name checks. Keep each result with its source and manifest.
+[Hardware results](../research/HISTORY.md#4-qualification-and-its-limits) · [Newest verified review build](https://github.com/cfviotti/LinuxAudio4Dualsense5-LowLatency/actions/runs/49055364358)
+
+1. **Verify the archives.** Pick the shipping candidate and a distinct
+   predecessor. Verify both against their source commits and compare the
+   running sender to the candidate manifest. Preserve the existing
+   research Deck pairing and use a separate unpaired SteamOS test setup
+   for first-use qualification.
+2. **Install and pair.** Install as the regular user before the first
+   pairing. The service should wait with no Edge output. Pair in SteamOS,
+   plug the headset into the Edge, choose the new output, and confirm
+   stereo playback at the jack without launching a second sender.
+3. **Exercise the everyday controls.** Hear ordinary game audio at the
+   Edge jack and verify face buttons and both sticks in a local game
+   and a Windows stream. Check native game rumble. Try headset unplug
+   and replug, controller idle sleep and wake, Deck suspend and resume,
+   and reboot. Confirm the expected output and sound return, gain and
+   mute are preserved, and the scan hold restores or reapplies as
+   appropriate. Check Steam menu sounds before and after game exit,
+   physical volume buttons, and the Deck's speakers and wired jack.
+   Check panel touch and controller navigation. Desktop Mode launcher
+   testing is deferred.
+4. **Run the exact candidate's latency and recovery checks.** With
+   the tested FE24 scan hold, require 480 continuous scored seconds,
+   paired p90 below 11 ms, zero detected Edge-only cuts, and zero
+   unresolved windows. Check hold renewal and route-away restoration.
+   Measure before, during and after one local game and one Windows
+   stream using a consistent probe. Verify the actual sender profile
+   and restore the game's audio settings.
+5. **Exercise update, rollback, and removal.** Use the two distinct
+   archives below. Verify the active manifest and launch path after each
+   transition. Restore the normal SteamOS outputs after uninstall and
+   verify actual menu audio and volume behavior there as well. For any
+   optional feature described as working, retain its own physical result.
+   [Compatibility and current limitations](COMPATIBILITY.md)
+6. **Complete the release.** Review the public evidence and tag the source
+   commit of the qualified archive. Verify the uploaded installer,
+   checksum, receipt, and all public download links.
 
 [Package and archive](#complete-the-package-and-archive) · [Clean install and rollback](#first-install-and-two-version-rollback) · [Detailed verification](#verify-when-the-hardware-rig-is-available) · [Headphone and gameplay qualification](#qualify-the-fe24-headphone-profile) · [Publication](#publish)
 
