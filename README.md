@@ -86,9 +86,15 @@ comparisons with PS5 or aptX LL remain outside these measurements.
 On `5b521d7` with the scan hold, the same probe measured **6.00,
 3.62 and 4.88 ms p90 over wired** before, during and after local
 Sonic Mania. Each 12-second window had zero detected cuts. A separate
-probe detected no cuts across one hold renewal. Physical game input
-and Remote Play on this package remain open.
-[Full endurance readings](research/HISTORY.md#4-qualification-and-its-limits) · [Results and evidence](research/README.md) · [Capture method](research/CAPTURE-FORMAT.md)
+probe detected no cuts across one hold renewal.
+
+On draft archive `9aed5ac`, Resident Evil 4 streamed from Windows in
+Gaming Mode with the scan hold active. The Edge added **5.25, 5.50 and
+6.00 ms p90 over wired** before, during and after the stream. The test
+muted game audio while the shared probe played. No cuts were detected
+in the three 12-second scoring intervals. Physical game input remains
+open for this package.
+[Remote Play measurements](research/HISTORY.md#windows-remote-play-in-gaming-mode) · [Full endurance readings](research/HISTORY.md#4-qualification-and-its-limits) · [Capture method](research/CAPTURE-FORMAT.md)
 
 ## Advanced tuning and diagnostics
 

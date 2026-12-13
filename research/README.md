@@ -14,6 +14,11 @@ headphone jack is the test output.
 | Upstream LinuxAudio adapted to recognize the Edge device ID, ordinary scan | 47.62 / 50.00 ms | Zero detected cuts in the same 30-second comparison |
 | [Native USB Edge audio, separate 30-second run](MEASUREMENT-HISTORY.md#native-usb-and-bluetooth-through-the-same-recorder) | 43.00 / 43.12 ms | Zero detected cuts |
 
+The [Gaming Mode Remote Play test](HISTORY.md#windows-remote-play-in-gaming-mode)
+compared FE24 before, during and after one live Windows stream with
+the optional scan hold. It includes the paired delay and both individual
+jack estimates.
+
 The wired and Edge absolute readings include the Windows capture timing
 reference and an uncalibrated common offset. The difference uses the
 same ADC clock. It does not measure game input, streaming network delay,

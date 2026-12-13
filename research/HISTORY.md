@@ -270,3 +270,38 @@ like Neo, PadForge, vDS, Decky DualSense Wired and DS5Dongle helped
 clarify packet layout, timing, haptics and how to test the physical
 output. Their measurements use different signal paths and conditions.
 [Prior art](PRIOR-ART.md) · [Run index](index.json)
+
+### Windows Remote Play in Gaming Mode
+
+On December 13, 2026 UTC, the exact `9aed5ac` draft archive ran
+Resident Evil 4 over Steam Remote Play on the prepared Deck. The Edge
+used the Deck's built-in Bluetooth, its existing pairing and the
+optional Classic Bluetooth page-scan hold.
+
+The active stream delivered game audio to the Edge sink. The test
+then muted only that input while the same continuous Program probe
+played through both jacks. Windows Line In captured both channels.
+The probe level was −30 dBFS, with 500 ms analysis windows. Each
+12-second scoring span began three seconds into its marked phase.
+
+| Phase | Deck jack median / p90 | Edge jack median / p90 | Edge minus Deck median / p90 |
+|---|---:|---:|---:|
+| Before streaming | 29.80 / 29.90 ms | 34.50 / 34.62 ms | 4.62 / 5.25 ms |
+| Stream active | 29.38 / 29.54 ms | 34.73 / 34.94 ms | 5.25 / 5.50 ms |
+| After disconnect | 29.20 / 29.62 ms | 35.08 / 35.45 ms | 5.88 / 6.00 ms |
+
+All 47 windows matched in each span. The detector found zero Edge-only
+cuts and zero unresolved windows. An offline replay using the full
+marked phases found a +0.56 ms change in paired median from before
+launch to after exit and 512-frame Edge callbacks throughout. The
+streaming client's own callback request was unverified. The original
+game mute and gain, Steam launch choice and Deck audio route were
+restored after the test.
+
+The individual jack estimates include an uncalibrated common recorder
+offset. The paired result measures the Edge's added playback delay on
+the Deck. The stream's network delay, game-input response and clean
+first-time pairing were outside the test. You can reproduce the
+comparison with the same probe and recorder settings, one continuous
+capture, and the gameplay markers.
+[Gameplay qualification method](../docs/RELEASE-CHECKLIST.md#qualify-the-fe24-headphone-profile)
