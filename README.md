@@ -6,7 +6,7 @@ hearing obvious audio delay. I vibe-coded it in my free time for my own
 setup. In an eight-minute test with the optional Classic Bluetooth
 scan hold, the Edge jack was **4.75 ms behind the Deck’s wired jack at
 p90**, with zero detected interruptions. Ordinary scanning had
-similarly low delay and intermittent cuts on the same Deck.
+similarly low delay and flagged possible interruptions on the same Deck.
 I’m sharing the software and the investigation so people and coding
 agents can reproduce the measurements, question the results and bring
 useful changes to projects they maintain. I don’t plan to actively

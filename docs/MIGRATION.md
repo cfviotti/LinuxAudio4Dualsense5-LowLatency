@@ -8,7 +8,7 @@ A measurement from an older executable still belongs to that executable.
 
 | Old picker workflow | Release path and verification status |
 |---|---|
-| Final FE24 Feedback 512 | **Restore tested FE24** selects the sealed source recipe. Only the historical binary has the qualification results. The release build needs its own check. |
+| Final FE24 Feedback 512 | **Restore tested FE24** selects the sealed source recipe. The `814c4cb` and `5b521d7` packages passed the eight-minute waveform check with the optional scan hold. [Packaged measurements](../research/HISTORY.md#4-qualification-and-its-limits) |
 | Final FE24 Lab | **Compact tuning lab** edits the whole recipe. It adds codec, packet pacing, polling, clock trim and telemetry cadence. The UI reads the sender's submitted settings when playback supplies fresh report data. |
 | Live and restart comparisons while editing | **Start a fresh sender on Apply** forces a new sender even for an edit that would normally update live. **Diagnostics → Restart sender** reopens the same recipe. The compact sender restarts for FE changes. |
 | Packet timing and listening markers | Tuning shows actual sender windows next to the controls. Browser refresh is independent of the sender interval. Listening markers stay on the host timeline, and jack timing comes from the separate paired capture. [Tuning guide](TUNING.md#watch-a-change-while-you-tune) |
@@ -48,7 +48,9 @@ On the research Deck, Gaming Mode displayed **DualSense Edge headphones
 qualified FE24 profile reported its private 512-frame driver. A silent
 routing check linked both harness channels, changed the default sink's
 volume and restored the previous Edge volume and mute. These observations
-describe the historical installation. The release package carries the
-output name in its own launcher and needs its own Gaming Mode check.
+describe the historical installation. The draft package `9aed5ac` used
+the same output name in its Gaming Mode Remote Play test with an existing
+pairing. Clean first setup, physical controller input and Steam menu
+audio still need verification. [Packaged Remote Play check](../research/HISTORY.md#windows-remote-play-in-gaming-mode)
 [Historical service override](../research/archive/product/local_winner_setup/50-output-name.conf) ·
 [Original records](../research/index.json)
