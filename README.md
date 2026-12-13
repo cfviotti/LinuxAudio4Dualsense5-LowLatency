@@ -22,8 +22,9 @@ December 2026. [GeorgLegato’s LinuxAudio4Dualsense5](https://github.com/GeorgL
 
 Install, update, rollback and uninstall passed on the prepared research
 Deck. First setup and pairing on a clean SteamOS installation remain open.
-To try the local build, build the package from this branch.
-[Build from source](docs/BUILD.md)
+The installer release is in draft. For testing, build from source or
+use a GitHub Actions review artifact.
+[Build from source](docs/BUILD.md) · [Review builds](docs/BUILD.md#transfer-a-candidate-from-github-actions)
 
 1. Verify and extract the package. Run the installer once from your regular
    SteamOS account.

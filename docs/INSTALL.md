@@ -1,7 +1,12 @@
 # Steam Deck setup
 
-Download the x86-64 release archive and its `.sha256` file to the same
-directory. Open a terminal there and verify the archive.
+The installer release is in draft. To try the current code, build an
+x86-64 package locally or use an Actions review artifact. If you already
+have a draft package, use the supplied archive and checksum.
+[Get a package for review](BUILD.md#transfer-a-candidate-from-github-actions)
+
+Put the archive and its `.sha256` file in the same directory. Open a
+terminal there and verify the archive.
 
 ```sh
 sha256sum -c dualsense-edge-lowlatency-x86_64.tar.gz.sha256
@@ -44,6 +49,8 @@ audio output. Pairing may happen before or after installation. The
 service waits for one connected Edge with headphones and publishes a
 selectable PipeWire output. SteamOS manages the default audio route and
 exposes the controller's native USB audio separately when connected by cable.
+Installation and reconnect have been tested on a prepared Deck. First
+pairing on clean SteamOS remains unverified.
 
 Open **DualSense Edge Audio** from the Desktop Mode application menu.
 It opens the Deck’s browser at <http://127.0.0.1:43131/>. You can also enter
