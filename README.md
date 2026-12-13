@@ -35,10 +35,16 @@ To try the local build, build the package from this branch.
 The installer adds a user service and a **DualSense Edge Audio** launcher
 in Desktop Mode. It stores the program and recipes in your home
 directory. Install, update, rollback and uninstall run from the
-regular account. SteamOS keeps its normal Bluetooth scanning policy by
-default. The optional scan experiment uses a separate administrator step
-and can delay new Classic Bluetooth connections during a pause.
-[Installation, rollback and removal](docs/INSTALL.md) · [Bluetooth scan experiment](docs/RADIO.md)
+regular account.
+
+To reproduce the tested FE24 setup, install the optional page-scan
+helper once with administrator permission and turn the hold on in
+**Diagnostics → Classic Bluetooth page scan**. The helper can pause
+scanning while the Edge headphone output is selected. New Classic
+Bluetooth devices can take longer to connect during a pause. The hold
+starts off after a service restart. Turn it on again in Diagnostics
+without entering your password.
+[Installation, rollback and removal](docs/INSTALL.md) · [Page-scan hold setup](docs/RADIO.md)
 
 ## What changed from upstream
 

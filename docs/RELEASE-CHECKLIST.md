@@ -9,7 +9,7 @@ headphone playback and check one local game and one Remote Play stream.
 Use a second verified package for the update and rollback checks.
 Keep results tied to the exact build and feature exercised.
 
-[Package and archive](#complete-the-package-and-archive) · [Clean install and rollback](#first-install-and-two-version-rollback) · [Detailed verification](#verify-when-the-hardware-rig-is-available) · [Headphone and gameplay qualification](#qualify-the-default-headphone-profile) · [Publication](#publish)
+[Package and archive](#complete-the-package-and-archive) · [Clean install and rollback](#first-install-and-two-version-rollback) · [Detailed verification](#verify-when-the-hardware-rig-is-available) · [Headphone and gameplay qualification](#qualify-the-fe24-headphone-profile) · [Publication](#publish)
 
 ## Complete the package and archive
 
@@ -49,7 +49,7 @@ a transition between versions. [Verify a package](BUILD.md#verify-a-package-agai
    into the controller and select **DualSense Edge headphones (BT-LL)**
    in Gaming Mode. Check menu sound, controller input and volume before
    starting the paired recorder. [Normal install](INSTALL.md)
-2. Complete the candidate's [headphone and gameplay qualification](#qualify-the-default-headphone-profile).
+2. Complete the candidate's [headphone and gameplay qualification](#qualify-the-fe24-headphone-profile).
    Save its evidence before changing packages. Keep that evidence with
    the candidate's receipt.
 3. With playback idle and any capture closed, use the commands below.
@@ -88,7 +88,7 @@ those differences and their own evidence.
 
 ## Verify when the hardware rig is available
 
-Follow the [candidate qualification procedure](#qualify-the-default-headphone-profile)
+Follow the [candidate qualification procedure](#qualify-the-fe24-headphone-profile)
 for the playback result. The checks below also cover package integrity,
 recovery and tuning behavior.
 

@@ -284,7 +284,7 @@ from matching source files. It checks the loaded probe and scoring code
 against the archive verifier receipt before scoring. The result records
 those source digests, the window export digest and the archive
 verification receipt digest so a review can use the same inputs.
-[Release qualification procedure](../docs/RELEASE-CHECKLIST.md#qualify-the-default-headphone-profile)
+[Release qualification procedure](../docs/RELEASE-CHECKLIST.md#qualify-the-fe24-headphone-profile)
 
 Add `--public-summary` to generate a release attachment with the same
 verdict and exit status. It includes aggregate timing, coverage and
