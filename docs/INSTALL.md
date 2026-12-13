@@ -49,8 +49,10 @@ audio output. Pairing may happen before or after installation. The
 service waits for one connected Edge with headphones and publishes a
 selectable PipeWire output. SteamOS manages the default audio route and
 exposes the controller's native USB audio separately when connected by cable.
-Installation and reconnect have been tested on a prepared Deck. First
-pairing on clean SteamOS remains unverified.
+On the prepared Deck, the draft installed and waited with the existing
+Edge disconnected. The headphone output appeared when that Edge
+reconnected. First pairing on clean SteamOS remains unverified.
+[Installation observations](../research/HISTORY.md#installation-with-a-disconnected-edge)
 
 Open **DualSense Edge Audio** from the Desktop Mode application menu.
 It opens the Deck’s browser at <http://127.0.0.1:43131/>. You can also enter

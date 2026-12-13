@@ -336,3 +336,15 @@ all three conditions. Each trial restored the original route and
 volume. This verifies the software slider and the wired signal level.
 The hardware volume buttons, speakers and live Steam menu sounds
 remain separate checks.
+
+### Installation with a disconnected Edge
+
+On December 13, 2026 UTC, draft `9aed5ac` was installed as a regular
+user on the prepared SteamOS Deck while its already-paired Edge was
+disconnected. The service entered its waiting state with no sender
+process or Edge output. The ordinary Deck output stayed selected.
+After a PS press, the same service detected the Edge headphone jack
+and exposed its output with normal scanning on. The trial preserved
+the existing Bluetooth pairing and restored the previous audio
+configuration after uninstall. First pairing on a clean SteamOS
+installation and audio after that first pairing remain unverified.
