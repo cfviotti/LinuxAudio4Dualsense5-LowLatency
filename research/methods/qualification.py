@@ -8,6 +8,7 @@ from score import RATE, scored
 DURATION = 480
 SETTLE = 2
 WINDOW_MS = 500
+SCAN_STATES = {"ordinary": (True, "off", False), "held": (False, "held", True)}
 
 
 def archive_identity(verification):
@@ -32,10 +33,11 @@ def matches_binary(build, identity, name, digest_key):
             and package.get("source_revision") == identity["source_revision"])
 
 
-def fe24_launch(context, identity):
+def fe24_launch(context, identity, *, scan="ordinary"):
     sender = context.get("sender")
-    if (not isinstance(sender, dict) or context.get("page_scan") is not True
-            or context.get("scan_experiment_state") != "off" or context.get("scan_experiment_requested") is not False):
+    page_scan, state, requested = SCAN_STATES[scan]
+    if (not isinstance(sender, dict) or context.get("page_scan") is not page_scan
+            or context.get("scan_experiment_state") != state or context.get("scan_experiment_requested") is not requested):
         return None
     settings = sender.get("settings")
     if not isinstance(settings, dict):
@@ -131,7 +133,9 @@ def complete_event_evidence(row):
     return True
 
 
-def qualify(capture, verification, *, expected_probe, expected_recorder):
+def qualify(capture, verification, *, expected_probe, expected_recorder, scan="ordinary"):
+    if scan not in SCAN_STATES:
+        raise ValueError("Choose ordinary scanning or a confirmed page-scan hold.")
     identity = archive_identity(verification)
     rows = capture.get("windows") if isinstance(capture, dict) else None
     if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
@@ -140,7 +144,7 @@ def qualify(capture, verification, *, expected_probe, expected_recorder):
 
     def start_ready(row):
         context = window_context(contexts, row)
-        return context is not None and fe24_launch(context, identity) is not None
+        return context is not None and fe24_launch(context, identity, scan=scan) is not None
 
     try:
         summary = scored(rows, settle_s=SETTLE, duration_s=DURATION, start_ready=start_ready)
@@ -171,9 +175,10 @@ def qualify(capture, verification, *, expected_probe, expected_recorder):
     if any(right - left != hop_frames for left, right in zip(ends, ends[1:])):
         issues.append("The scored span is missing an expected 250 ms detector step.")
     contexts = scored_contexts(contexts, selected)
-    launches = {fe24_launch(context, identity) for context in contexts}
+    launches = {fe24_launch(context, identity, scan=scan) for context in contexts}
     if len(launches) != 1 or None in launches:
-        issues.append("Every scored window needs scan-on readback and the same confirmed FE24 launch, stream and re-prime, with compact byte 8 at 32.")
+        condition = "ordinary scan-on readback" if scan == "ordinary" else "confirmed page-scan hold readback"
+        issues.append(f"Every scored window needs {condition} and the same confirmed FE24 launch, stream and re-prime, with compact byte 8 at 32.")
 
     if not summary["full_matched_coverage"] or summary.get("unanchored_windows"):
         issues.append("The export lacks 480 continuous seconds of verified paired waveform coverage.")
@@ -185,7 +190,7 @@ def qualify(capture, verification, *, expected_probe, expected_recorder):
     if selected and not all(complete_event_evidence(row) for row in selected):
         issues.append("Some scored windows lack complete, classified branch event evidence.")
 
-    return {"checks_met": not issues, "issues": issues, "archive": identity,
+    return {"checks_met": not issues, "issues": issues, "archive": identity, "scan": scan,
             "page_scan_timing_before_probe": capture.get("page_scan_timing"),
             "probe_source_geometry": capture.get("source_geometry"),
             "probe_build": probe_build, "recorder_source_sha256": recorder_source,
@@ -208,6 +213,7 @@ def public_summary(verdict):
         scan_timing = {key: timing[key] for key in slots}
     recorder_source = verdict["expected_recorder_source_sha256"]
     return {"schema": 1, "scope": "FE24 headphone endurance capture", "target_s": DURATION,
+            "scan": verdict["scan"],
             "checks_met": verdict["checks_met"], "issues": verdict["issues"], "archive": verdict["archive"],
             "page_scan_timing_before_probe": scan_timing, "expected_recorder_source_sha256": recorder_source,
             "recorder_source_matches": verdict["recorder_source_sha256"] == recorder_source,

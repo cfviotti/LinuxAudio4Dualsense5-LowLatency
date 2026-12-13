@@ -605,7 +605,7 @@ recovery and tuning behavior.
   not shown as confirmed. Select the microphone in a receiving app and
   check delivery independently of the sender count and alongside game input.
 
-## Qualify the default headphone profile
+## Qualify the FE24 headphone profile
 
 1. **Identify the running candidate.** Save the output of the archive
    verifier and the extracted `BUILD.json` and `MANIFEST.json`. Start
@@ -629,14 +629,14 @@ recovery and tuning behavior.
 2. **Confirm the route and scan condition.** Use the built-in adapter,
    the Edge headset jack and the sealed FE24 recipe. Check actual
    sender readback for FE 24, report `0x34`, compact byte 8 at 32,
-   and 512 callback frames.
-   Check Diagnostics and the saved capture context for ordinary page
-   scanning on, with the optional scan hold inactive. Record unknown
-   radio readback as unknown. If the export has pre-probe scan timing,
-   retain the programmed interval and window in slots. Describe any
-   measured fast scan separately from the historical standard-rate
-   condition. The historical held-scan measurement
-   remains a separate result even if the sender hashes match.
+   and 512 callback frames. To reproduce the qualified setup,
+   enable the page-scan hold and check that Diagnostics and the
+   saved capture confirm it is active. Verify restoration separately
+   after the playback route, jack or controller changes. For an
+   ordinary-scan comparison, confirm that page scanning is on and
+   the hold is inactive. Record unknown radio readback as unknown.
+   Retain the scan interval and window in slots where available.
+   [Page-scan hold setup and restoration](RADIO.md)
 3. **Measure sustained playback.** Calibrate the stereo channel
    map and keep the recorder, probe and gains fixed. In Harness choose
    Edge Bluetooth, Program, −30 dBFS, 500 ms windows and 488 seconds.
@@ -676,12 +676,14 @@ the receipt, that file is one directory above the extracted package.
 
 ```sh
 python3 -B research/methods/replay.py qualify /path/to/exported-windows.json \
-  --verification /path/to/verification.json
+  --verification /path/to/verification.json --scan held
 ```
 
+Use `--scan ordinary` for a normal-scanning comparison.
 The offline command checks the scored windows, the exact probe executable
-and the Windows recorder source against the verified archive. It checks the sampled scan state
-and whether the optional hold was off. It requires every expected 250 ms
+and the Windows recorder source against the verified archive. It checks
+the selected scan state and whether the optional hold was requested.
+It requires every expected 250 ms
 detector step and both branch event lists. Record the local digest of the
 source sent to Windows with the verdict. It identifies the bytes the
 Deck uploaded. Record gameplay and startup listening outcomes separately.
@@ -708,14 +710,16 @@ by another one, a reordered observation list and an additional completed
 re-prime in the scored span. Check that a final observation recorded after
 the scored span leaves its earlier windows eligible.
 
-Call the **sub-11 ms ordinary-scan endurance result** qualified only if
+Call the **sub-11 ms endurance result** qualified for its recorded scan condition only if
 this run has continuous verified waveform coverage for 480 seconds in
 one capture domain, Edge-minus-Deck p90 below 11 ms, and zero detected
 Edge-only clusters or unresolved event windows. Report waveform flags and
 listening observations in their own terms. Include absolute estimates
 when their clock basis is available, and report their uncertainty. The
-30-second historical ordinary-scan comparison established a timing
-estimate and detected an interruption. [Historical results](../research/HISTORY.md#4-qualification-and-its-limits)
+packaged held-scan capture passed those waveform and timing checks for
+one lease. Verify a renewal on the shipping package before making a
+claim about uninterrupted operation across leases.
+[Historical results](../research/HISTORY.md#4-qualification-and-its-limits)
 
 ## Publish
 

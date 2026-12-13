@@ -105,6 +105,8 @@ def main():
     qualify_command.add_argument("input", type=Path)
     qualify_command.add_argument("--verification", type=Path, required=True,
                                  help="JSON receipt from the source-based archive verifier")
+    qualify_command.add_argument("--scan", choices=qualification.SCAN_STATES, default="ordinary",
+                                 help="require ordinary scanning or a confirmed page-scan hold throughout the scored interval")
     qualify_command.add_argument("--public-summary", action="store_true",
                                  help="print the verdict, aggregate measurements and verified build identity")
     match_command = actions.add_parser("match", help="match a 44.1 or 48 kHz stereo PCM WAV")
@@ -153,7 +155,7 @@ def main():
             recorder = expected_recorder_source(verification)
             _, _, pcm = waveform.probe(waveform.normalize_options({"probe": "program", "level_db": -30}))
             result = qualification.qualify(json.loads(raw), verification, expected_probe=sha256(pcm).hexdigest(),
-                                           expected_recorder=recorder)
+                                           expected_recorder=recorder, scan=args.scan)
             if args.public_summary:
                 result = qualification.public_summary(result)
             else:
