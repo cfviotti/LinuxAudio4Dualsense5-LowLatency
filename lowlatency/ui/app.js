@@ -340,7 +340,7 @@ function drawOutput(playback, settings) {
   const available = playback.edge_output;
   output.hidden = !available;
   output.textContent = available || "";
-  el("system-output").textContent = playback.output || "Unavailable";
+  el("system-output").textContent = playback.output_label || playback.output || "Unavailable";
 
   const controller = playback.controller;
   const jack = playback.headset_jack;

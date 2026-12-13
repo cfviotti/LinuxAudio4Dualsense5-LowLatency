@@ -17,7 +17,7 @@ import zlib
 
 from descriptor import DescriptorError, report_shapes
 from device import (SENDER_INSTANCE, CleanupUnconfirmed, ControllerDiscovery, connected_devices, known_competing_writer,
-                    microphone_status, sink_status, sinks, stop_child)
+                    microphone_status, sink_description, sink_status, sinks, stop_child)
 from provenance import read_manifest, running_binary
 from sender_state import StartupPrime, atomic_write, packet_snapshot
 from settings import BASS_FIELDS, FEATURES, FIELDS, MODES, TUNING_FIELDS, RevisionMismatch, Settings, editable, report_id
@@ -227,6 +227,7 @@ class Playback:
                                    and result.get("sender_generation") == desired["sender_generation"]
                                    and result["running"] == desired["settings"])
         result["output"] = output
+        result["output_label"] = sink_description(output)
         result["edge_output"] = sink_name(result["running"]) if result["output_ready"] else None
         return result
 

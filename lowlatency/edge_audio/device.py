@@ -1,11 +1,13 @@
 """Bluetooth Edge discovery and bounded child-process cleanup."""
 
 from dataclasses import dataclass
+from functools import lru_cache
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
+import time
 
 HID_ID = '0005:0000054c:00000df2'
 MAC = re.compile(r'(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\Z')
@@ -114,13 +116,33 @@ def sinks():
     return {row.split('\t')[1] for row in lines if len(row.split('\t')) > 1}
 
 
-def audio_node_status(kind, name, instance, media_class=None):
-    """Check the Pulse-visible graph for one node owned by this sender."""
+def audio_nodes(kind):
     try:
         rows = json.loads(command(['pactl', '-f', 'json', 'list', kind], timeout=1))
     except (OSError, subprocess.SubprocessError, ValueError):
         return None
     if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+        return None
+    return rows
+
+
+@lru_cache(maxsize=1)
+def sink_descriptions(refresh_slot):
+    """Share a short-lived description lookup across panel polling requests."""
+    return {row['name']: row['description'].strip()
+            for row in (audio_nodes('sinks') or [])
+            if isinstance(row.get('name'), str)
+            and isinstance(row.get('description'), str) and row['description'].strip()}
+
+
+def sink_description(name):
+    return sink_descriptions(int(time.monotonic()) // 2).get(name) if name else None
+
+
+def audio_node_status(kind, name, instance, media_class=None):
+    """Check the Pulse-visible graph for one node owned by this sender."""
+    rows = audio_nodes(kind)
+    if rows is None:
         return None
     matching = [row for row in rows if row.get('name') == name]
     if len(matching) != 1:
